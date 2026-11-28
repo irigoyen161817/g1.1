@@ -263,13 +263,6 @@ Sirve para comprobar que el backend responde; el frontend no lo usa.
 
 La aplicación cuenta con un sistema de rutas gestionado por `react-router-dom`:
 
-| Ruta                         | Pantalla              | Componente principal  | Qué muestra                                                   |
-| :--------------------------- | :-------------------- | :-------------------- | :------------------------------------------------------------ |
-| `/`                          | Temáticas             | `SeleccionTematica`   | Una tarjeta por temática y el botón para ver el historial     |
-| `/cuestionario/:tematicaId`  | Cuestionario          | `PaginaCuestionario`  | Carga las preguntas y muestra `PantallaPregunta` o error 404  |
-| `/historial`                 | Historial             | `PanelHistorial`      | Resumen de partidas, dos gráficos y las últimas partidas      |
-| `*`                          | Redirección           | `Navigate to="/"`     | Cualquier otra ruta redirige a la selección de temáticas      |
-
 Así se pasa de una a otra:
 
 ```mermaid
@@ -280,12 +273,14 @@ flowchart LR
   T <-->|ver historial / volver| H["/historial"]
 ```
 
-| Pantalla     | Componente principal  | Qué muestra                                                   | Componentes hijos                                                                      |
-| :----------- | :-------------------- | :------------------------------------------------------------ | :------------------------------------------------------------------------------------- |
-| Temáticas    | `SeleccionTematica`   | Una tarjeta por temática y el botón para ver el historial     | `Encabezado`, `TarjetaTematica`, `AccesoHistorial`                                     |
-| Cuestionario | `PaginaCuestionario`  | Carga y muestra el cuestionario o 404                         | `Encabezado`, `PantallaPregunta` (con `ProgresoCuestionario`, `TarjetaPregunta`, `ControlesPregunta`, `ResumenCuestionario`) |
-| Resumen      | `ResumenCuestionario` | La nota, los aciertos y fallos, y el detalle de cada pregunta | `DetallePregunta`                                                                      |
-| Historial    | `PanelHistorial`      | Resumen de partidas, dos gráficos y las últimas partidas      | `Encabezado`, `EvolucionHistorial` (líneas), `EstadisticasCategorias` (barras)         |
+| Ruta                         | Pantalla     | Componente principal  | Qué muestra                                                   | Componentes hijos                                                                      |
+| :--------------------------- | :----------- | :-------------------- | :------------------------------------------------------------ | :------------------------------------------------------------------------------------- |
+| `/`                          | Temáticas    | `SeleccionTematica`   | Una tarjeta por temática y el botón para ver el historial     | `Encabezado`, `TarjetaTematica`, `AccesoHistorial`                                     |
+| `/cuestionario/:tematicaId`  | Cuestionario | `PaginaCuestionario`  | Carga y muestra el cuestionario o 404                         | `Encabezado`, `PantallaPregunta` (con `ProgresoCuestionario`, `TarjetaPregunta`, `ControlesPregunta`, `ResumenCuestionario`) |
+| —                            | Resumen      | `ResumenCuestionario` | La nota, los aciertos y fallos, y el detalle de cada pregunta | `DetallePregunta`                                                                      |
+| `/historial`                 | Historial    | `PanelHistorial`      | Resumen de partidas, dos gráficos y las últimas partidas      | `Encabezado`, `EvolucionHistorial` (líneas), `EstadisticasCategorias` (barras)         |
+
+La redirección `*` → `/` lleva cualquier otra ruta a la selección de temáticas.
 
 - **Navegación:** gestionada mediante `react-router-dom` v7 con `BrowserRouter`, `Routes` y `Route` en `App.jsx`, permitiendo recargar o compartir la URL y usar el botón "atrás" del navegador. `SeleccionTematica` y `PanelHistorial` navegan utilizando `useNavigate`. El resumen sigue siendo un estado dentro del cuestionario.
 - **Utilidades compartidas (`src/utils.js`):** `formatearNota`, `formatearFecha` y `obtenerClaseNota` (color de la nota), para que una misma nota se vea igual en el resumen, el historial y los gráficos.
