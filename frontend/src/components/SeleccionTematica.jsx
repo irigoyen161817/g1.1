@@ -34,9 +34,6 @@ function SeleccionTematica() {
   }, [])
 
   const seleccionarTematica = (tematica) => {
-    if (!tematica || !tematica.id) {
-      return
-    }
     navigate(`/cuestionario/${encodeURIComponent(tematica.id)}`)
   }
 

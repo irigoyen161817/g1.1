@@ -57,44 +57,42 @@ function PaginaCuestionario() {
     navigate('/')
   }
 
+  let contenido
+
   if (estaCargando) {
-    return (
-      <div className="aplicacion">
-        <Encabezado />
-        <main className="pagina-cuestionario-estado">
-          <p className="estado-cuestionario" role="status">
-            Cargando preguntas del cuestionario...
-          </p>
-        </main>
-      </div>
+    contenido = (
+      <main className="pagina-cuestionario-estado">
+        <p className="estado-cuestionario" role="status">
+          Cargando preguntas del cuestionario...
+        </p>
+      </main>
     )
-  }
-
-  if (mensajeError) {
-    return (
-      <div className="aplicacion">
-        <Encabezado />
-        <main className="pagina-cuestionario-estado">
-          <div className="alerta-error" role="alert">
-            <p>{mensajeError}</p>
-            <button className="boton-principal" type="button" onClick={volverAInicio}>
-              Volver a las temáticas
-            </button>
-          </div>
-        </main>
-      </div>
+  } else if (mensajeError) {
+    contenido = (
+      <main className="pagina-cuestionario-estado">
+        <div className="alerta-error" role="alert">
+          <p>{mensajeError}</p>
+          <button className="boton-principal" type="button" onClick={volverAInicio}>
+            Volver a las temáticas
+          </button>
+        </div>
+      </main>
     )
-  }
-
-  return (
-    <div className="aplicacion">
-      <Encabezado />
+  } else {
+    contenido = (
       <PantallaPregunta
         key={tematicaId}
         tematicaId={tematicaId}
         preguntas={preguntas}
         alSalir={volverAInicio}
       />
+    )
+  }
+
+  return (
+    <div className="aplicacion">
+      <Encabezado />
+      {contenido}
     </div>
   )
 }
