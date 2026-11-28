@@ -23,3 +23,7 @@ export function obtenerClaseNota(nota) {
 
   return esNotaAprobada(nota) ? 'nota-media' : 'nota-baja'
 }
+
+export function obtenerRutaCuestionario(tematicaId) {
+  return `/cuestionario/${encodeURIComponent(tematicaId)}`
+}

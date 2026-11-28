@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import AccesoHistorial from './AccesoHistorial'
 import Encabezado from './Encabezado'
 import TarjetaTematica from './TarjetaTematica'
+import { obtenerRutaCuestionario } from '../utils'
 import './SeleccionTematica.css'
 
 function SeleccionTematica() {
@@ -37,7 +38,7 @@ function SeleccionTematica() {
     if (!tematica || !tematica.id) {
       return
     }
-    navigate(`/cuestionario/${encodeURIComponent(tematica.id)}`)
+    navigate(obtenerRutaCuestionario(tematica.id))
   }
 
   return (

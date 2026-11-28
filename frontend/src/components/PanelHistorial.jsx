@@ -3,7 +3,13 @@ import { Link, useNavigate } from 'react-router-dom'
 import Encabezado from './Encabezado'
 import EstadisticasCategorias from './EstadisticasCategorias'
 import EvolucionHistorial from './EvolucionHistorial'
-import { esNotaAprobada, formatearFecha, formatearNota, obtenerClaseNota } from '../utils'
+import {
+  esNotaAprobada,
+  formatearFecha,
+  formatearNota,
+  obtenerClaseNota,
+  obtenerRutaCuestionario,
+} from '../utils'
 import './PanelHistorial.css'
 
 // El historial en memoria del backend crece con cada cuestionario y no se pagina, así que
@@ -175,7 +181,6 @@ function PanelHistorial() {
                 <h2 id="titulo-partidas">Partidas recientes</h2>
                 <ul>
                   {partidasRecientes.map((partida) => {
-                    // Los cuestionarios con nota inferior a 5 se consideran suspensos y permiten reintentar directamente la temática
                     const estaSuspendida = !esNotaAprobada(partida.nota)
 
                     return (
@@ -193,7 +198,7 @@ function PanelHistorial() {
                           </span>
                           {estaSuspendida && (
                             <Link
-                              to={`/cuestionario/${encodeURIComponent(partida.tematicaId)}`}
+                              to={obtenerRutaCuestionario(partida.tematicaId)}
                               className="boton-repetir-examen"
                               aria-label={`Repetir el examen de ${partida.tematicaNombre}`}
                             >
