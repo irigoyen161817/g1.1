@@ -131,7 +131,8 @@
 }
 
 .boton-historial-principal:focus-visible,
-.boton-volver-tematicas:focus-visible {
+.boton-volver-tematicas:focus-visible,
+.boton-repetir-examen:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px rgba(41, 82, 227, 0.25);
 }
@@ -335,14 +336,9 @@
 }
 
 .boton-repetir-examen:hover {
-  color: #ffffff;
+  color: var(--color-superficie);
   background: var(--color-acento);
   border-color: var(--color-acento);
-}
-
-.boton-repetir-examen:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(41, 82, 227, 0.25);
 }
 
 @media (min-width: 640px) {
