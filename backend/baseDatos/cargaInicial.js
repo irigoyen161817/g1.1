@@ -1,24 +1,24 @@
 const datosPreguntasPorDefecto = require('../datos/preguntas.json');
 
 // Inserta las tematicas y preguntas desde preguntas.json si la tabla tematicas se encuentra vacia
-function cargarDatosInicialesSiVacia(db, datos = datosPreguntasPorDefecto) {
-  const totalTematicas = db.prepare('SELECT COUNT(*) AS total FROM tematicas').get().total;
+function cargarDatosInicialesSiVacia(baseDatos, datos = datosPreguntasPorDefecto) {
+  const totalTematicas = baseDatos.prepare('SELECT COUNT(*) AS total FROM tematicas').get().total;
 
   if (totalTematicas > 0) {
     return;
   }
 
-  const insertarTematica = db.prepare(`
+  const insertarTematica = baseDatos.prepare(`
     INSERT INTO tematicas (id, nombre, descripcion, logo)
     VALUES (@id, @nombre, @descripcion, @logo)
   `);
 
-  const insertarPregunta = db.prepare(`
+  const insertarPregunta = baseDatos.prepare(`
     INSERT INTO preguntas (id, id_tematica, enunciado, opciones, respuesta_correcta)
     VALUES (@id, @id_tematica, @enunciado, @opciones, @respuesta_correcta)
   `);
 
-  db.transaction(() => {
+  baseDatos.transaction(() => {
     for (const categoria of datos.categorias) {
       insertarTematica.run({
         id: categoria.id,

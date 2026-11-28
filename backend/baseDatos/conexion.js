@@ -8,24 +8,26 @@ const RUTA_BASE_DATOS_POR_DEFECTO = path.join(__dirname, '..', 'datos', 'eduques
 
 // Inicializa la conexion SQLite, activa claves foraneas y WAL, y aplica migraciones y carga inicial
 function inicializarBaseDatos(ruta = RUTA_BASE_DATOS_POR_DEFECTO) {
-  if (ruta !== ':memory:') {
+  const esFichero = ruta !== ':memory:';
+
+  if (esFichero) {
     const carpeta = path.dirname(ruta);
     if (!fs.existsSync(carpeta)) {
       fs.mkdirSync(carpeta, { recursive: true });
     }
   }
 
-  const db = new Database(ruta);
-  db.pragma('foreign_keys = ON');
+  const baseDatos = new Database(ruta);
+  baseDatos.pragma('foreign_keys = ON');
 
-  if (ruta !== ':memory:') {
-    db.pragma('journal_mode = WAL');
+  if (esFichero) {
+    baseDatos.pragma('journal_mode = WAL');
   }
 
-  ejecutarMigraciones(db);
-  cargarDatosInicialesSiVacia(db);
+  ejecutarMigraciones(baseDatos);
+  cargarDatosInicialesSiVacia(baseDatos);
 
-  return db;
+  return baseDatos;
 }
 
 module.exports = {

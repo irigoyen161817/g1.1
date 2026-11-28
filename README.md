@@ -264,7 +264,7 @@ Devuelve las partidas corregidas en orden cronológico ascendente y las estadís
 }
 ```
 
-El historial se guarda en un array en memoria del backend. Es volátil (se pierde al reiniciar el servidor) y compartido por todos los clientes, por lo que las estadísticas agregan las partidas de todos los usuarios.
+El historial se almacena en la base de datos SQLite local del backend (`backend/datos/eduquest.db`). Es persistente entre reinicios del servidor y compartido por todos los clientes, por lo que las estadísticas agregan las partidas de todos los usuarios.
 
 #### `GET /api/mensajes`
 
@@ -325,7 +325,7 @@ La redirección `*` → `/` lleva cualquier otra ruta a la selección de temáti
 
 - **Persistencia en SQLite con migraciones versionadas:** se utiliza SQLite local embebido mediante `better-sqlite3` para almacenar las temáticas, preguntas e historial en `backend/datos/eduquest.db` sin requerir servicios externos ni servidores adicionales. El esquema se gestiona mediante una lista ordenada de migraciones versionadas y controladas por `PRAGMA user_version`. Si la base de datos está vacía al arrancar, se carga inicialmente desde `datos/preguntas.json`. Los tests utilizan una base en memoria (`:memory:`) para asegurar el aislamiento entre ejecuciones y evitar colisiones de estado.
 - **5 preguntas aleatorias por cuestionario:** la constante `PREGUNTAS_POR_CUESTIONARIO` de `backend/app.js` fija cuántas preguntas sirve `GET /api/preguntas` y cuántas respuestas exige `POST /api/corregir`. Así cada partida es distinta aunque se repita la temática, y una temática puede tener más preguntas en `preguntas.json` sin dejar de poder corregirse. El backend nunca envía la respuesta correcta al cliente, solo en la corrección.
-- **Aplicación separada del arranque (`app.js` e `index.js`):** `crearAplicacion()` monta las rutas sin hacer `listen`, así los tests usan la aplicación con `supertest` sin ocupar un puerto. El historial se crea dentro de cada aplicación, de modo que cada test parte de un historial vacío; el servidor real crea una sola aplicación, así que su comportamiento no cambia.
+- **Aplicación separada del arranque (`app.js` e `index.js`):** `crearAplicacion()` monta las rutas sin hacer `listen`, así los tests usan la aplicación con `supertest` sin ocupar un puerto. Cada aplicación abre su propia base y los tests usan `:memory:`, de modo que cada test parte de un historial vacío; el servidor real crea una sola aplicación, así que su comportamiento no cambia.
 - **Proxy de Vite en lugar de URLs absolutas:** el frontend llama a `/api/...` y Vite lo reenvía al backend, así no hay que configurar la URL del backend en el cliente.
 - **Enrutamiento declarativo con `react-router-dom`:** cada pantalla dispone de su propia URL (`/`, `/cuestionario/:tematicaId`, `/historial`), lo que permite recargar la página directamente y utilizar el historial del navegador ("atrás" / "adelante").
 - **Máximo de 10 partidas recientes:** el historial no está paginado y crece con cada cuestionario, así que el panel limita la lista (`MAXIMO_PARTIDAS_RECIENTES` en `PanelHistorial.jsx`).

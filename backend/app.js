@@ -1,6 +1,6 @@
 const express = require('express');
 const cors = require('cors');
-const { inicializarBaseDatos, RUTA_BASE_DATOS_POR_DEFECTO } = require('./baseDatos/conexion');
+const { inicializarBaseDatos } = require('./baseDatos/conexion');
 const { crearRepositorioTematicas } = require('./baseDatos/repositorioTematicas');
 const { crearRepositorioPreguntas } = require('./baseDatos/repositorioPreguntas');
 const { crearRepositorioHistorial } = require('./baseDatos/repositorioHistorial');
@@ -38,14 +38,15 @@ function calcularEstadisticasHistorial(entradasHistorial) {
   );
 }
 
-function crearAplicacion({ rutaBaseDatos = process.env.RUTA_BASE_DATOS || ':memory:' } = {}) {
+function crearAplicacion({ rutaBaseDatos = ':memory:' } = {}) {
   const aplicacion = express();
-  const db = inicializarBaseDatos(rutaBaseDatos);
-  const repositorioTematicas = crearRepositorioTematicas(db);
-  const repositorioPreguntas = crearRepositorioPreguntas(db);
-  const repositorioHistorial = crearRepositorioHistorial(db);
+  const baseDatos = inicializarBaseDatos(rutaBaseDatos);
+  const repositorioTematicas = crearRepositorioTematicas(baseDatos);
+  const repositorioPreguntas = crearRepositorioPreguntas(baseDatos);
+  const repositorioHistorial = crearRepositorioHistorial(baseDatos);
 
-  aplicacion.db = db;
+  aplicacion.baseDatos = baseDatos;
+  aplicacion.cerrar = () => baseDatos.close();
 
   aplicacion.use(cors());
   aplicacion.use(express.json());
@@ -89,9 +90,9 @@ function crearAplicacion({ rutaBaseDatos = process.env.RUTA_BASE_DATOS || ':memo
       .sort(() => Math.random() - 0.5)
       .slice(0, PREGUNTAS_POR_CUESTIONARIO)
       .map((pregunta) => {
-        const copia = { ...pregunta };
-        delete copia.respuestaCorrecta;
-        return copia;
+        const preguntaPublica = { ...pregunta };
+        delete preguntaPublica.respuestaCorrecta;
+        return preguntaPublica;
       });
 
     respuesta.json(preguntasPublicas);
@@ -208,6 +209,5 @@ function crearAplicacion({ rutaBaseDatos = process.env.RUTA_BASE_DATOS || ':memo
 module.exports = {
   crearAplicacion,
   PREGUNTAS_POR_CUESTIONARIO,
-  OPCIONES_POR_PREGUNTA,
-  RUTA_BASE_DATOS_POR_DEFECTO
+  OPCIONES_POR_PREGUNTA
 };

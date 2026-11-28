@@ -1,20 +1,24 @@
-function crearRepositorioHistorial(db) {
-  const insertar = db.prepare(`
+function crearRepositorioHistorial(baseDatos) {
+  const insertar = baseDatos.prepare(`
     INSERT INTO historial (id, fecha, id_tematica, nombre_tematica, aciertos, total, nota)
     VALUES (@id, @fecha, @id_tematica, @nombre_tematica, @aciertos, @total, @nota)
   `);
 
-  const consultaTodas = db.prepare(`
+  const consultaTodas = baseDatos.prepare(`
     SELECT id, fecha, id_tematica AS tematicaId, nombre_tematica AS tematicaNombre, aciertos, total, nota
     FROM historial
     ORDER BY rowid ASC
   `);
 
+  const consultaMaximoId = baseDatos.prepare(
+    'SELECT MAX(CAST(substr(id, 6) AS INTEGER)) AS maximoId FROM historial'
+  );
+
   return {
-    guardar({ id, fecha, tematicaId, tematicaNombre, aciertos, total, nota }) {
+    guardar({ id, tematicaId, tematicaNombre, aciertos, total, nota }) {
       const entrada = {
         id,
-        fecha: fecha || new Date().toISOString(),
+        fecha: new Date().toISOString(),
         tematicaId,
         tematicaNombre,
         aciertos,
@@ -38,21 +42,9 @@ function crearRepositorioHistorial(db) {
       return consultaTodas.all();
     },
     obtenerSiguienteId() {
-      // Determina el identificador siguiente buscando el maximo sufijo numerico en 'hist-X'
-      const filas = db.prepare('SELECT id FROM historial').all();
-      let maximoNumero = 0;
-
-      for (const { id } of filas) {
-        const coincidencia = id.match(/^hist-(\d+)$/);
-        if (coincidencia) {
-          const numero = Number(coincidencia[1]);
-          if (numero > maximoNumero) {
-            maximoNumero = numero;
-          }
-        }
-      }
-
-      return `hist-${maximoNumero + 1}`;
+      const fila = consultaMaximoId.get();
+      const siguiente = (fila?.maximoId || 0) + 1;
+      return `hist-${siguiente}`;
     }
   };
 }

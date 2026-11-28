@@ -4,8 +4,8 @@ const migraciones = [
   {
     version: 1,
     nombre: 'crear_tablas_iniciales',
-    ejecutar(db) {
-      db.exec(`
+    ejecutar(baseDatos) {
+      baseDatos.exec(`
         CREATE TABLE IF NOT EXISTS tematicas (
           id TEXT PRIMARY KEY,
           nombre TEXT NOT NULL,
@@ -15,20 +15,24 @@ const migraciones = [
 
         CREATE TABLE IF NOT EXISTS preguntas (
           id TEXT PRIMARY KEY,
-          id_tematica TEXT NOT NULL REFERENCES tematicas(id),
+          id_tematica TEXT NOT NULL,
           enunciado TEXT NOT NULL,
           opciones TEXT NOT NULL,
-          respuesta_correcta INTEGER NOT NULL
+          respuesta_correcta INTEGER NOT NULL,
+          CONSTRAINT fk_preguntas_tematica FOREIGN KEY (id_tematica) REFERENCES tematicas(id)
         );
+
+        CREATE INDEX IF NOT EXISTS idx_preguntas_id_tematica ON preguntas(id_tematica);
 
         CREATE TABLE IF NOT EXISTS historial (
           id TEXT PRIMARY KEY,
           fecha TEXT NOT NULL,
-          id_tematica TEXT NOT NULL REFERENCES tematicas(id),
+          id_tematica TEXT NOT NULL,
           nombre_tematica TEXT NOT NULL,
           aciertos INTEGER NOT NULL,
           total INTEGER NOT NULL,
-          nota REAL NOT NULL
+          nota REAL NOT NULL,
+          CONSTRAINT fk_historial_tematica FOREIGN KEY (id_tematica) REFERENCES tematicas(id)
         );
       `);
     }
@@ -36,14 +40,14 @@ const migraciones = [
 ];
 
 // Ejecuta las migraciones pendientes en orden dentro de una transaccion y actualiza user_version
-function ejecutarMigraciones(db) {
-  const versionActual = db.pragma('user_version', { simple: true });
+function ejecutarMigraciones(baseDatos) {
+  const versionActual = baseDatos.pragma('user_version', { simple: true });
 
   for (const migracion of migraciones) {
     if (migracion.version > versionActual) {
-      db.transaction(() => {
-        migracion.ejecutar(db);
-        db.pragma(`user_version = ${migracion.version}`);
+      baseDatos.transaction(() => {
+        migracion.ejecutar(baseDatos);
+        baseDatos.pragma(`user_version = ${migracion.version}`);
       })();
     }
   }

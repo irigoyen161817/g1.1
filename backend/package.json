@@ -11,6 +11,9 @@
     "format:check": "prettier --check .",
     "test": "node --test"
   },
+  "engines": {
+    "node": ">=22"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",

@@ -1,6 +1,8 @@
-function crearRepositorioTematicas(db) {
-  const consultaTodas = db.prepare('SELECT id, nombre, descripcion, logo FROM tematicas');
-  const consultaPorId = db.prepare(
+function crearRepositorioTematicas(baseDatos) {
+  const consultaTodas = baseDatos.prepare(
+    'SELECT id, nombre, descripcion, logo FROM tematicas ORDER BY rowid ASC'
+  );
+  const consultaPorId = baseDatos.prepare(
     'SELECT id, nombre, descripcion, logo FROM tematicas WHERE id = ?'
   );
 
@@ -12,6 +14,8 @@ function crearRepositorioTematicas(db) {
       return consultaPorId.get(id);
     },
     obtenerPorNombre(nombre) {
+      // Se filtra en JavaScript en lugar de usar COLLATE NOCASE en SQL porque SQLite
+      // solo aplica comparacion insensible a mayusculas sobre caracteres ASCII y no gestiona tildes
       const nombreBuscado = String(nombre).toLocaleLowerCase();
       return (
         consultaTodas

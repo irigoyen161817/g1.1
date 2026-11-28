@@ -1,9 +1,6 @@
-function crearRepositorioPreguntas(db) {
-  const consultaPorTematica = db.prepare(
+function crearRepositorioPreguntas(baseDatos) {
+  const consultaPorTematica = baseDatos.prepare(
     'SELECT id, enunciado, opciones, respuesta_correcta AS respuestaCorrecta FROM preguntas WHERE id_tematica = ?'
-  );
-  const consultaPorId = db.prepare(
-    'SELECT id, enunciado, opciones, respuesta_correcta AS respuestaCorrecta FROM preguntas WHERE id = ?'
   );
 
   function formatearPregunta(fila) {
@@ -23,10 +20,6 @@ function crearRepositorioPreguntas(db) {
     obtenerPorTematica(idTematica) {
       const filas = consultaPorTematica.all(idTematica);
       return filas.map(formatearPregunta);
-    },
-    obtenerPorId(id) {
-      const fila = consultaPorId.get(id);
-      return formatearPregunta(fila);
     }
   };
 }
