@@ -1,6 +1,8 @@
-const express = require('express');
+﻿const express = require('express');
 const cors = require('cors');
 const datosPreguntas = require('./datos/preguntas.json');
+const { inicializarBaseDatos } = require('./baseDatos/conexion');
+const { crearRutasAuth } = require('./autenticacion/autenticacionControlador');
 
 const PREGUNTAS_POR_CUESTIONARIO = 5;
 const OPCIONES_POR_PREGUNTA = 4;
@@ -35,8 +37,15 @@ function calcularEstadisticasHistorial(entradasHistorial) {
   );
 }
 
-function crearAplicacion() {
+function crearAplicacion({ rutaBaseDatos = ':memory:' } = {}) {
   const aplicacion = express();
+  const baseDatos = inicializarBaseDatos(rutaBaseDatos);
+  const { registro, login } = crearRutasAuth(baseDatos);
+
+  // cerrar permite a los tests liberar la conexion SQLite al terminar
+  aplicacion.cerrar = () => baseDatos.close();
+  // Exponer la base de datos facilita verificar el estado interno en los tests
+  aplicacion.baseDatos = baseDatos;
 
   // El historial vive dentro de cada aplicacion y no a nivel de modulo para que cada instancia
   // (por ejemplo, la de cada test) empiece con un historial vacio y no comparta estado con otras
@@ -76,6 +85,10 @@ function crearAplicacion() {
       marcaTiempo: new Date().toISOString()
     });
   });
+
+  // Rutas de autenticacion
+  aplicacion.post('/api/auth/registro', registro);
+  aplicacion.post('/api/auth/login', login);
 
   aplicacion.get('/api/tematicas', (peticion, respuesta) => {
     const tematicas = datosPreguntas.categorias.map(({ id, nombre, descripcion, logo }) => ({

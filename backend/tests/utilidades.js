@@ -1,4 +1,4 @@
-const request = require('supertest');
+﻿const request = require('supertest');
 const { PREGUNTAS_POR_CUESTIONARIO, OPCIONES_POR_PREGUNTA } = require('../app');
 const datosPreguntas = require('../datos/preguntas.json');
 
@@ -24,7 +24,32 @@ function enviarCorreccion(aplicacion, cuerpo) {
   return request(aplicacion).post('/api/corregir').send(cuerpo);
 }
 
+// Registra un usuario de prueba y hace login, devolviendo { token, usuario }
+// Util para los tests de endpoints protegidos que necesitan una sesion valida
+async function registrarYEntrar(aplicacion, { rol = 'alumno', correo } = {}) {
+  const correoUsuario =
+    correo || `test-${Date.now()}-${Math.random().toString(36).slice(2)}@ejemplo.com`;
+  const contrasena = 'contrasena-test-123';
+  const nombre = 'Usuario Test';
+
+  const respuestaRegistro = await request(aplicacion)
+    .post('/api/auth/registro')
+    .send({ nombre, correo: correoUsuario, contrasena, rol });
+
+  if (respuestaRegistro.status !== 201) {
+    throw new Error(
+      `registrarYEntrar: registro fallido (${respuestaRegistro.status}): ${JSON.stringify(respuestaRegistro.body)}`
+    );
+  }
+
+  return {
+    token: respuestaRegistro.body.token,
+    usuario: respuestaRegistro.body.usuario
+  };
+}
+
 module.exports = {
   respuestasDeTematica,
-  enviarCorreccion
+  enviarCorreccion,
+  registrarYEntrar
 };

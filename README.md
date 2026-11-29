@@ -42,8 +42,9 @@ npm run dev
 
 | Elemento     | Dónde                     | Valor por defecto       | Descripción                                                                                                                            |
 | :----------- | :------------------------ | :---------------------- | :------------------------------------------------------------------------------------------------------------------------------------- |
-| `PUERTO`     | Variable de entorno       | `3000`                  | Puerto en el que escucha el backend.                                                                                                   |
-| Proxy `/api` | `frontend/vite.config.js` | `http://localhost:3000` | En desarrollo, Vite reenvía al backend todas las peticiones que empiezan por `/api`, así que el frontend usa rutas relativas sin CORS. |
+| `PUERTO`          | Variable de entorno       | `3000`                      | Puerto en el que escucha el backend.                                                                                                                                                       |
+| `CLAVE_JWT`       | Variable de entorno       | *(clave de desarrollo)*     | Clave secreta con la que se firman los tokens JWT. Definir en producción; si no está definida, el servidor arranca con una clave de desarrollo y lo avisa por consola.                     |
+| Proxy `/api`      | `frontend/vite.config.js` | `http://localhost:3000`     | En desarrollo, Vite reenvía al backend todas las peticiones que empiezan por `/api`, así que el frontend usa rutas relativas sin CORS.                                                     |
 
 Si cambias `PUERTO`, actualiza también el `target` del proxy en `frontend/vite.config.js`.
 
@@ -70,12 +71,13 @@ npm test
 
 Cada fichero `*.test.js` de la API cubre un endpoint y prueba todos los códigos de estado que puede devolver:
 
-| Fichero             | Endpoint              | Casos                 |
-| :------------------ | :-------------------- | :-------------------- |
-| `tematicas.test.js` | `GET /api/tematicas`  | `200`                 |
-| `preguntas.test.js` | `GET /api/preguntas`  | `200` y `404`         |
-| `corregir.test.js`  | `POST /api/corregir`  | `200`, `400` y `404`  |
-| `historial.test.js` | `GET /api/historial`  | `200`                 |
+| Fichero                   | Endpoint o módulo                                                                | Casos                                                                                                                                       |
+| :------------------------ | :------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tematicas.test.js`       | `GET /api/tematicas`                                                             | `200`                                                                                                                                       |
+| `preguntas.test.js`       | `GET /api/preguntas`                                                             | `200` y `404`                                                                                                                               |
+| `corregir.test.js`        | `POST /api/corregir`                                                             | `200`, `400` y `404`                                                                                                                        |
+| `historial.test.js`       | `GET /api/historial`                                                             | `200`                                                                                                                                       |
+| `autenticacion.test.js`   | `POST /api/auth/registro`, `POST /api/auth/login`, `requerirSesion`, `requerirRol` | `201`, `400`, `409`, `200`, `401` y `403`; correo normalizado, hash de contraseña, token manipulado y caducado.                           |
 
 `racha.test.js` y `puntos.test.js` prueban las funciones puras de `backend/logica/` sin pasar por la API.
 
@@ -83,6 +85,7 @@ Cada test crea su propia aplicación con `crearAplicacion()`, con el historial v
 
 - `respuestasDeTematica(tematicaId, { correctas })`: genera un cuerpo válido para `POST /api/corregir` con tantas respuestas acertadas como indique `correctas` y el resto falladas. Lanza un error si la temática no existe en `datos/preguntas.json`.
 - `enviarCorreccion(aplicacion, cuerpo)`: envía el cuerpo a `POST /api/corregir` de esa aplicación.
+- `registrarYEntrar(aplicacion, { rol, correo })`: registra un usuario de prueba con el rol indicado, hace login y devuelve `{ token, usuario }`. Sirve para obtener un token válido en los tests de endpoints protegidos.
 
 Los tests toman el número de preguntas por cuestionario y de opciones por pregunta de las constantes que exporta `app.js` (`PREGUNTAS_POR_CUESTIONARIO` y `OPCIONES_POR_PREGUNTA`), así no se desincronizan si cambian.
 
