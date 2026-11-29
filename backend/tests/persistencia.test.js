@@ -5,7 +5,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
 const { crearAplicacion } = require('../app');
-const { inicializarBaseDatos } = require('../baseDatos/conexion');
+const { inicializarBaseDatos, RUTA_BASE_DATOS_MEMORIA } = require('../baseDatos/conexion');
 const { cargarDatosInicialesSiVacia } = require('../baseDatos/cargaInicial');
 const { migraciones } = require('../baseDatos/migraciones');
 const { respuestasDeTematica, enviarCorreccion } = require('./utilidades');
@@ -14,7 +14,7 @@ const datosPreguntas = require('../datos/preguntas.json');
 const TEMATICA_ID = 'cat-filosofia';
 
 test('las migraciones dejan user_version al dia y crean las tablas requeridas', () => {
-  const baseDatos = inicializarBaseDatos(':memory:');
+  const baseDatos = inicializarBaseDatos(RUTA_BASE_DATOS_MEMORIA);
   const userVersion = baseDatos.pragma('user_version', { simple: true });
 
   assert.equal(userVersion, migraciones.at(-1).version);
@@ -32,7 +32,7 @@ test('las migraciones dejan user_version al dia y crean las tablas requeridas', 
 });
 
 test('la carga inicial no duplica datos al reinicializar la base de datos', () => {
-  const baseDatos = inicializarBaseDatos(':memory:');
+  const baseDatos = inicializarBaseDatos(RUTA_BASE_DATOS_MEMORIA);
 
   const totalTematicasAntes = baseDatos
     .prepare('SELECT COUNT(*) AS total FROM tematicas')
