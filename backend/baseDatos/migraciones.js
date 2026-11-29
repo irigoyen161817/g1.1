@@ -1,8 +1,44 @@
-// Lista ordenada de migraciones versionadas del esquema de SQLite para usuarios
-// Cada migracion tiene un numero de version incremental unico y no debe modificarse una vez añadida
+// Lista ordenada de migraciones versionadas del esquema de SQLite
+// Cada migracion debe tener un numero de version incremental unico y no modificarse una vez añadida
 const migraciones = [
   {
     version: 1,
+    nombre: 'crear_tablas_iniciales',
+    ejecutar(baseDatos) {
+      baseDatos.exec(`
+        CREATE TABLE IF NOT EXISTS tematicas (
+          id TEXT PRIMARY KEY,
+          nombre TEXT NOT NULL,
+          descripcion TEXT NOT NULL,
+          logo TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS preguntas (
+          id TEXT PRIMARY KEY,
+          id_tematica TEXT NOT NULL,
+          enunciado TEXT NOT NULL,
+          opciones TEXT NOT NULL,
+          respuesta_correcta INTEGER NOT NULL,
+          CONSTRAINT fk_preguntas_tematica FOREIGN KEY (id_tematica) REFERENCES tematicas(id)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_preguntas_id_tematica ON preguntas(id_tematica);
+
+        CREATE TABLE IF NOT EXISTS historial (
+          id TEXT PRIMARY KEY,
+          fecha TEXT NOT NULL,
+          id_tematica TEXT NOT NULL,
+          nombre_tematica TEXT NOT NULL,
+          aciertos INTEGER NOT NULL,
+          total INTEGER NOT NULL,
+          nota REAL NOT NULL,
+          CONSTRAINT fk_historial_tematica FOREIGN KEY (id_tematica) REFERENCES tematicas(id)
+        );
+      `);
+    }
+  },
+  {
+    version: 2,
     nombre: 'crear_tabla_usuarios',
     ejecutar(baseDatos) {
       baseDatos.exec(`
@@ -11,17 +47,15 @@ const migraciones = [
           nombre TEXT NOT NULL,
           correo TEXT NOT NULL UNIQUE,
           hash_contrasena TEXT NOT NULL,
-          rol TEXT NOT NULL CHECK(rol IN ('alumno', 'docente')),
+          rol TEXT NOT NULL CHECK (rol IN ('alumno', 'docente')),
           fecha_creacion TEXT NOT NULL
         );
-
-        CREATE UNIQUE INDEX IF NOT EXISTS idx_usuarios_correo ON usuarios(correo);
       `);
     }
   }
 ];
 
-// Ejecuta las migraciones pendientes en orden y actualiza el pragma user_version
+// Ejecuta las migraciones pendientes en orden dentro de una transaccion y actualiza user_version
 function ejecutarMigraciones(baseDatos) {
   const versionActual = baseDatos.pragma('user_version', { simple: true });
 

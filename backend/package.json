@@ -11,12 +11,15 @@
     "format:check": "prettier --check .",
     "test": "node --test"
   },
+  "engines": {
+    "node": ">=22"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "bcryptjs": "^3.0.3",
+    "bcryptjs": "^3.0.2",
     "better-sqlite3": "^13.2.0",
     "cors": "^2.8.6",
     "express": "^5.2.1",
