@@ -1,3 +1,5 @@
+const PREFIJO_ID = 'hist-';
+
 function crearRepositorioHistorial(baseDatos) {
   const insertar = baseDatos.prepare(`
     INSERT INTO historial (id, fecha, id_tematica, nombre_tematica, aciertos, total, nota)
@@ -10,8 +12,9 @@ function crearRepositorioHistorial(baseDatos) {
     ORDER BY rowid ASC
   `);
 
+  // Extrae la parte numerica del id (tras el prefijo) para continuar la secuencia tras reiniciar
   const consultaMaximoId = baseDatos.prepare(
-    'SELECT MAX(CAST(substr(id, 6) AS INTEGER)) AS maximoId FROM historial'
+    `SELECT MAX(CAST(substr(id, ${PREFIJO_ID.length + 1}) AS INTEGER)) AS maximoId FROM historial`
   );
 
   return {
@@ -44,7 +47,7 @@ function crearRepositorioHistorial(baseDatos) {
     obtenerSiguienteId() {
       const fila = consultaMaximoId.get();
       const siguiente = (fila?.maximoId || 0) + 1;
-      return `hist-${siguiente}`;
+      return `${PREFIJO_ID}${siguiente}`;
     }
   };
 }

@@ -5,11 +5,11 @@ const { ejecutarMigraciones } = require('./migraciones');
 const { cargarDatosInicialesSiVacia } = require('./cargaInicial');
 
 const RUTA_BASE_DATOS_POR_DEFECTO = path.join(__dirname, '..', 'datos', 'eduquest.db');
+const RUTA_BASE_DATOS_MEMORIA = ':memory:';
 
 // Inicializa la conexion SQLite, activa claves foraneas y WAL, y aplica migraciones y carga inicial
 function inicializarBaseDatos(ruta = RUTA_BASE_DATOS_POR_DEFECTO) {
-  const esFichero = ruta !== ':memory:';
-
+  const esFichero = ruta !== RUTA_BASE_DATOS_MEMORIA;
   if (esFichero) {
     const carpeta = path.dirname(ruta);
     if (!fs.existsSync(carpeta)) {
@@ -32,5 +32,6 @@ function inicializarBaseDatos(ruta = RUTA_BASE_DATOS_POR_DEFECTO) {
 
 module.exports = {
   inicializarBaseDatos,
-  RUTA_BASE_DATOS_POR_DEFECTO
+  RUTA_BASE_DATOS_POR_DEFECTO,
+  RUTA_BASE_DATOS_MEMORIA
 };

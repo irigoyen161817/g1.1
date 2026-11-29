@@ -1,6 +1,6 @@
 const express = require('express');
 const cors = require('cors');
-const { inicializarBaseDatos } = require('./baseDatos/conexion');
+const { inicializarBaseDatos, RUTA_BASE_DATOS_MEMORIA } = require('./baseDatos/conexion');
 const { crearRepositorioTematicas } = require('./baseDatos/repositorioTematicas');
 const { crearRepositorioPreguntas } = require('./baseDatos/repositorioPreguntas');
 const { crearRepositorioHistorial } = require('./baseDatos/repositorioHistorial');
@@ -38,7 +38,7 @@ function calcularEstadisticasHistorial(entradasHistorial) {
   );
 }
 
-function crearAplicacion({ rutaBaseDatos = ':memory:' } = {}) {
+function crearAplicacion({ rutaBaseDatos = RUTA_BASE_DATOS_MEMORIA } = {}) {
   const aplicacion = express();
   const baseDatos = inicializarBaseDatos(rutaBaseDatos);
   const repositorioTematicas = crearRepositorioTematicas(baseDatos);
