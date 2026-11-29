@@ -70,12 +70,12 @@ npm test
 
 Cada fichero `*.test.js` de la API cubre un endpoint y prueba todos los códigos de estado que puede devolver:
 
-| Fichero             | Endpoint              | Casos                 |
-| :------------------ | :-------------------- | :-------------------- |
-| `tematicas.test.js` | `GET /api/tematicas`  | `200`                 |
-| `preguntas.test.js` | `GET /api/preguntas`  | `200` y `404`         |
-| `corregir.test.js`  | `POST /api/corregir`  | `200`, `400` y `404`  |
-| `historial.test.js` | `GET /api/historial`  | `200`                 |
+| Fichero             | Endpoint             | Casos                |
+| :------------------ | :------------------- | :------------------- |
+| `tematicas.test.js` | `GET /api/tematicas` | `200`                |
+| `preguntas.test.js` | `GET /api/preguntas` | `200` y `404`        |
+| `corregir.test.js`  | `POST /api/corregir` | `200`, `400` y `404` |
+| `historial.test.js` | `GET /api/historial` | `200`                |
 
 `racha.test.js` y `puntos.test.js` prueban las funciones puras de `backend/logica/` sin pasar por la API.
 
@@ -126,8 +126,11 @@ g1.1/
 │   └── src/
 │       ├── main.jsx            punto de entrada (importa las fuentes y index.css)
 │       ├── App.jsx             rutas principales de la aplicación (react-router-dom)
+│       ├── api.js              peticionApi: peticiones JSON a la API con token y errores del backend
+│       ├── ProveedorSesion.jsx sesión del usuario guardada en localStorage
+│       ├── contextoSesion.js   contexto de la sesión y hook useSesion
 │       ├── components/         un .jsx y un .css por componente
-│       ├── utils.js            funciones de formato compartidas
+│       ├── utils.js            funciones de formato compartidas y ruta de inicio de cada rol
 │       ├── index.css           reset, variables globales y botones compartidos
 │       └── vistaDiseno.css     variables del diseño "Cognitive Clarity"
 ├── scripts/                    arranque único y validadores de los hooks
@@ -276,17 +279,26 @@ flowchart LR
   T <-->|ver historial / volver| H["/historial"]
 ```
 
-| Ruta                         | Pantalla     | Componente principal  | Qué muestra                                                   | Componentes hijos                                                                      |
-| :--------------------------- | :----------- | :-------------------- | :------------------------------------------------------------ | :------------------------------------------------------------------------------------- |
-| `/`                          | Temáticas    | `SeleccionTematica`   | Una tarjeta por temática y el botón para ver el historial     | `Encabezado`, `TarjetaTematica`, `AccesoHistorial`                                     |
-| `/cuestionario/:tematicaId`  | Cuestionario | `PaginaCuestionario`  | Carga y muestra el cuestionario o 404                         | `Encabezado`, `PantallaPregunta` (con `ProgresoCuestionario`, `TarjetaPregunta`, `ControlesPregunta`, `ResumenCuestionario`) |
-| —                            | Resumen      | `ResumenCuestionario` | La nota, los aciertos y fallos, y el detalle de cada pregunta | `DetallePregunta`                                                                      |
-| `/historial`                 | Historial    | `PanelHistorial`      | Resumen de partidas, dos gráficos y las últimas partidas      | `Encabezado`, `EvolucionHistorial` (líneas), `EstadisticasCategorias` (barras)         |
+| Ruta                        | Pantalla         | Componente principal  | Qué muestra                                                      | Componentes hijos                                                                                                            |
+| :-------------------------- | :--------------- | :-------------------- | :--------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
+| `/`                         | Temáticas        | `SeleccionTematica`   | Una tarjeta por temática y el botón para ver el historial        | `Encabezado`, `TarjetaTematica`, `AccesoHistorial`                                                                           |
+| `/cuestionario/:tematicaId` | Cuestionario     | `PaginaCuestionario`  | Carga y muestra el cuestionario o 404                            | `Encabezado`, `PantallaPregunta` (con `ProgresoCuestionario`, `TarjetaPregunta`, `ControlesPregunta`, `ResumenCuestionario`) |
+| —                           | Resumen          | `ResumenCuestionario` | La nota, los aciertos y fallos, y el detalle de cada pregunta    | `DetallePregunta`                                                                                                            |
+| `/historial`                | Historial        | `PanelHistorial`      | Resumen de partidas, dos gráficos y las últimas partidas         | `Encabezado`, `EvolucionHistorial` (líneas), `EstadisticasCategorias` (barras)                                               |
+| `/login`                    | Inicio de sesión | `PaginaInicioSesion`  | Formulario de correo y contraseña                                | `TarjetaAutenticacion` (con `Encabezado`)                                                                                    |
+| `/registro`                 | Registro         | `PaginaRegistro`      | Formulario de nombre, correo, contraseña y rol (Alumno/Profesor) | `TarjetaAutenticacion` (con `Encabezado`)                                                                                    |
 
 La redirección `*` → `/` lleva cualquier otra ruta a la selección de temáticas.
 
 - **Navegación:** gestionada mediante `react-router-dom` v7 con `BrowserRouter`, `Routes` y `Route` en `App.jsx`, permitiendo recargar o compartir la URL y usar el botón "atrás" del navegador. `SeleccionTematica` y `PanelHistorial` navegan utilizando `useNavigate`. El resumen sigue siendo un estado dentro del cuestionario.
-- **Utilidades compartidas (`src/utils.js`):** `formatearNota`, `formatearFecha` y `obtenerClaseNota` (color de la nota), para que una misma nota se vea igual en el resumen, el historial y los gráficos.
+- **Utilidades compartidas (`src/utils.js`):** `formatearNota`, `formatearFecha` y `obtenerClaseNota` (color de la nota), para que una misma nota se vea igual en el resumen, el historial y los gráficos. `rutaInicioDeRol(rol)` devuelve `/` para el alumno y `/docente` para el docente.
+
+#### Sesión e inicio de sesión
+
+- **`peticionApi(ruta, { metodo, cuerpo, token })` (`src/api.js`):** envía el cuerpo como JSON y, si hay token, la cabecera `Authorization: Bearer <token>`. Si la respuesta no es correcta lanza un `Error` con el mensaje del backend (`error`) y el código HTTP en `estado`; si no hay conexión o el backend no responde con JSON, el mensaje es "No se pudo conectar con el servidor".
+- **`useSesion()`:** devuelve `{ token, usuario, estaAutenticado, iniciarSesion, cerrarSesion }`. `ProveedorSesion` envuelve la aplicación en `App.jsx` y guarda la sesión en `localStorage` con la clave `eduquest-sesion`, así se conserva al recargar. Si `localStorage` falla o tiene datos corruptos, la aplicación arranca sin sesión.
+- **Pantallas `/login` y `/registro`:** llaman a `POST /api/auth/login` y `POST /api/auth/registro`; si van bien inician la sesión y navegan a la ruta de inicio del rol, y si fallan muestran el mensaje del backend (por ejemplo, "Ya existe una cuenta con ese correo"). Cada pantalla enlaza con la otra.
+- Todavía no se protege ninguna ruta: sin sesión, el cuestionario y el historial funcionan igual que antes. `/docente` aún no existe, así que la redirección `*` lleva al docente a `/`.
 
 #### Racha y puntos
 
