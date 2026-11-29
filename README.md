@@ -69,7 +69,7 @@ Los tests de la API están en `backend/tests/` y usan el runner nativo de Node.j
 npm test
 ```
 
-Cada fichero `*.test.js` de la API cubre un endpoint y prueba todos los códigos de estado que puede devolver:
+Cada fichero `*.test.js` de la API cubre un endpoint y prueba todos los códigos de estado que puede devolver; `persistencia.test.js` prueba la base de datos:
 
 | Fichero                 | Endpoint o módulo            | Casos                                                                  |
 | :---------------------- | :--------------------------- | :--------------------------------------------------------------------- |
