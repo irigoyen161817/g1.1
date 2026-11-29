@@ -1,4 +1,5 @@
 export const NOTA_MINIMA_APROBADO = 5
+export const NOTA_MINIMA_ALTA = 8
 
 export function esNotaAprobada(nota) {
   return nota >= NOTA_MINIMA_APROBADO
@@ -17,7 +18,7 @@ export function formatearNota(nota) {
 }
 
 export function obtenerClaseNota(nota) {
-  if (nota >= 8) {
+  if (nota >= NOTA_MINIMA_ALTA) {
     return 'nota-alta'
   }
 

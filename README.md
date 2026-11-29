@@ -286,8 +286,8 @@ flowchart LR
 
 La redirección `*` → `/` lleva cualquier otra ruta a la selección de temáticas.
 
-- **Navegación:** gestionada mediante `react-router-dom` v7 con `BrowserRouter`, `Routes` y `Route` en `App.jsx`, permitiendo recargar o compartir la URL y usar el botón "atrás" del navegador. `SeleccionTematica` y `PanelHistorial` navegan utilizando `useNavigate`. El resumen sigue siendo un estado dentro del cuestionario.
-- **Utilidades compartidas (`src/utils.js`):** `formatearNota`, `formatearFecha`, `obtenerClaseNota` (color de la nota), `esNotaAprobada` (con umbral fijado en `NOTA_MINIMA_APROBADO = 5`) y `obtenerRutaCuestionario` (construcción centralizada de la ruta del cuestionario para una temática), para que los criterios de aprobado, formato y navegación sean consistentes en toda la aplicación.
+- **Navegación:** gestionada mediante `react-router-dom` v7 con `BrowserRouter`, `Routes` y `Route` en `App.jsx`, permitiendo recargar o compartir la URL y usar el botón "atrás" del navegador. `SeleccionTematica` navega mediante `useNavigate`, mientras que `PanelHistorial` combina `useNavigate` (botón de volver a las temáticas) con `<Link>` (botón para repetir exámenes suspendidos). El resumen sigue siendo un estado dentro del cuestionario.
+- **Utilidades compartidas (`src/utils.js`):** `formatearNota`, `formatearFecha`, `obtenerClaseNota` (color de la nota con umbrales en `NOTA_MINIMA_APROBADO = 5` y `NOTA_MINIMA_ALTA = 8`), `esNotaAprobada` y `obtenerRutaCuestionario` (construcción centralizada de la ruta del cuestionario para una temática), para que los criterios de aprobado, formato y navegación sean consistentes en toda la aplicación.
 
 #### Racha y puntos
 
