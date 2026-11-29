@@ -1,7 +1,6 @@
-const datosPreguntasPorDefecto = require('../datos/preguntas.json');
+const datosPreguntas = require('../datos/preguntas.json');
 
-// Inserta las tematicas y preguntas desde preguntas.json si la tabla tematicas se encuentra vacia
-function cargarDatosInicialesSiVacia(baseDatos, datos = datosPreguntasPorDefecto) {
+function cargarDatosInicialesSiVacia(baseDatos) {
   const totalTematicas = baseDatos.prepare('SELECT COUNT(*) AS total FROM tematicas').get().total;
 
   if (totalTematicas > 0) {
@@ -19,7 +18,7 @@ function cargarDatosInicialesSiVacia(baseDatos, datos = datosPreguntasPorDefecto
   `);
 
   baseDatos.transaction(() => {
-    for (const categoria of datos.categorias) {
+    for (const categoria of datosPreguntas.categorias) {
       insertarTematica.run({
         id: categoria.id,
         nombre: categoria.nombre,
