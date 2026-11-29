@@ -30,6 +30,11 @@ function PaginaRegistro() {
         metodo: 'POST',
         cuerpo: { nombre, correo, contrasena, rol },
       })
+
+      if (!datos?.token || !datos.usuario?.rol) {
+        throw new Error('Respuesta inesperada del servidor. Inténtalo de nuevo.')
+      }
+
       iniciarSesion(datos)
       navigate(rutaInicioDeRol(datos.usuario.rol), { replace: true })
     } catch (error) {
