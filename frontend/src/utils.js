@@ -17,3 +17,7 @@ export function obtenerClaseNota(nota) {
 
   return nota >= 5 ? 'nota-media' : 'nota-baja'
 }
+
+export function rutaInicioDeRol(rol) {
+  return rol === 'docente' ? '/docente' : '/'
+}
