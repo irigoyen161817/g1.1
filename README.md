@@ -73,7 +73,7 @@ npm test
 Cada fichero `*.test.js` de la API cubre un endpoint y prueba todos los códigos de estado que puede devolver; `persistencia.test.js` prueba la base de datos:
 
 | Fichero                 | Endpoint o módulo                   | Casos                                                                         |
-| :---------------------- | :---------------------------        | :---------------------------------------------------------------------------- |
+| :---------------------- | :---------------------------------- | :---------------------------------------------------------------------------- |
 | `tematicas.test.js`     | `GET /api/tematicas`                | `200`                                                                         |
 | `preguntas.test.js`     | `GET /api/preguntas`                | `200` y `404`                                                                 |
 | `corregir.test.js`      | `POST /api/corregir`                | `200`, `400` y `404`                                                          |
