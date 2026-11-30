@@ -329,12 +329,12 @@ flowchart LR
   H -->|repetir suspendido| C
 ```
 
-| Ruta                         | Pantalla     | Componente principal  | Qué muestra                                                   | Componentes hijos                                                                      |
-| :--------------------------- | :----------- | :-------------------- | :------------------------------------------------------------ | :------------------------------------------------------------------------------------- |
-| `/`                          | Temáticas    | `SeleccionTematica`   | Una tarjeta por temática y el botón para ver el historial     | `Encabezado`, `TarjetaTematica`, `AccesoHistorial`                                     |
-| `/cuestionario/:tematicaId`  | Cuestionario | `PaginaCuestionario`  | Carga y muestra el cuestionario o 404                         | `Encabezado`, `PantallaPregunta` (con `ProgresoCuestionario`, `TarjetaPregunta`, `ControlesPregunta`, `ResumenCuestionario`) |
-| —                            | Resumen      | `ResumenCuestionario` | La nota, los aciertos y fallos, y el detalle de cada pregunta | `DetallePregunta`                                                                      |
-| `/historial`                 | Historial    | `PanelHistorial`      | Resumen de partidas, dos gráficos, las últimas partidas y opción de repetir suspendidos | `Encabezado`, `EvolucionHistorial` (líneas), `EstadisticasCategorias` (barras)         |
+| Ruta                         | Pantalla     | Componente principal  | Qué muestra                                                                             | Componentes hijos                                                                                                            |
+| :--------------------------- | :----------- | :-------------------- | :-------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
+| `/`                          | Temáticas    | `SeleccionTematica`   | Una tarjeta por temática y el botón para ver el historial                               | `Encabezado`, `TarjetaTematica`, `AccesoHistorial`                                                                           |
+| `/cuestionario/:tematicaId`  | Cuestionario | `PaginaCuestionario`  | Carga y muestra el cuestionario o 404                                                   | `Encabezado`, `PantallaPregunta` (con `ProgresoCuestionario`, `TarjetaPregunta`, `ControlesPregunta`, `ResumenCuestionario`) |
+| —                            | Resumen      | `ResumenCuestionario` | La nota, los aciertos y fallos, y el detalle de cada pregunta                           | `DetallePregunta`                                                                                                            |
+| `/historial`                 | Historial    | `PanelHistorial`      | Resumen de partidas, dos gráficos, las últimas partidas y opción de repetir suspendidos | `Encabezado`, `EvolucionHistorial` (líneas), `EstadisticasCategorias` (barras)                                               |
 
 La redirección `*` → `/` lleva cualquier otra ruta a la selección de temáticas.
 
@@ -355,22 +355,22 @@ La lógica de gamificación está en `backend/logica/` como funciones puras, sin
 
 ### Dependencias
 
-| Aplicación | Dependencia                                                 | Uso                                           |
-| :--------- | :---------------------------------------------------------- | :-------------------------------------------- |
+| Aplicación | Dependencia                                                 | Uso                                                |
+| :--------- | :---------------------------------------------------------- | :--------------------------------------------      |
 | Backend    | `bcryptjs`                                                  | Cifrado seguro de contraseñas antes de guardarlas. |
 | Backend    | `jsonwebtoken`                                              | Firma y verificación de tokens JWT (`HS256`).      |
-| Backend    | `express`                                                   | Servidor HTTP y API.                          |
-| Backend    | `cors`                                                      | Permite peticiones desde otro origen.         |
-| Backend    | `better-sqlite3`                                            | Motor SQLite local y persistencia de datos.   |
-| Backend    | `nodemon` (desarrollo)                                      | Reinicio automático con `npm run dev`.        |
-| Backend    | `supertest` (desarrollo)                                    | Peticiones HTTP a la API en los tests.        |
-| Frontend   | `react`, `react-dom`                                        | Interfaz de usuario.                          |
-| Frontend   | `react-router-dom`                                          | Sistema de enrutamiento y navegación cliente. |
-| Frontend   | `vite` (desarrollo)                                         | Servidor de desarrollo, proxy `/api` y build. |
-| Frontend   | `recharts`                                                  | Gráficos del historial.                       |
-| Frontend   | `@fontsource/hanken-grotesk`, `@fontsource/space-grotesk`   | Fuentes servidas desde el propio proyecto.    |
-| Ambas      | `eslint`, `prettier`, `eslint-config-prettier` (desarrollo) | Calidad y formato del código.                 |
-| Raíz       | `husky` (desarrollo)                                        | Hooks de Git.                                 |
+| Backend    | `express`                                                   | Servidor HTTP y API.                               |
+| Backend    | `cors`                                                      | Permite peticiones desde otro origen.              |
+| Backend    | `better-sqlite3`                                            | Motor SQLite local y persistencia de datos.        |
+| Backend    | `nodemon` (desarrollo)                                      | Reinicio automático con `npm run dev`.             |
+| Backend    | `supertest` (desarrollo)                                    | Peticiones HTTP a la API en los tests.             |
+| Frontend   | `react`, `react-dom`                                        | Interfaz de usuario.                               |
+| Frontend   | `react-router-dom`                                          | Sistema de enrutamiento y navegación cliente.      |
+| Frontend   | `vite` (desarrollo)                                         | Servidor de desarrollo, proxy `/api` y build.      |
+| Frontend   | `recharts`                                                  | Gráficos del historial.                            |
+| Frontend   | `@fontsource/hanken-grotesk`, `@fontsource/space-grotesk`   | Fuentes servidas desde el propio proyecto.         |
+| Ambas      | `eslint`, `prettier`, `eslint-config-prettier` (desarrollo) | Calidad y formato del código.                      |
+| Raíz       | `husky` (desarrollo)                                        | Hooks de Git.                                      |
 
 ### Decisiones técnicas
 
