@@ -24,8 +24,6 @@ function enviarCorreccion(aplicacion, cuerpo) {
   return request(aplicacion).post('/api/corregir').send(cuerpo);
 }
 
-// Registra un usuario de prueba y hace login, devolviendo { token, usuario }
-// Util para los tests de endpoints protegidos que necesitan una sesion valida
 async function registrarYEntrar(aplicacion, { rol = 'alumno', correo } = {}) {
   const correoUsuario =
     correo || `test-${Date.now()}-${Math.random().toString(36).slice(2)}@ejemplo.com`;

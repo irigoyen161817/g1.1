@@ -2,6 +2,7 @@ const jwt = require('jsonwebtoken');
 const { CLAVE_JWT } = require('./claveJwt');
 
 const PREFIJO_BEARER = 'Bearer ';
+const MENSAJE_NO_AUTENTICADO = 'Debes iniciar sesion';
 
 // Middleware que exige que la peticion incluya un token JWT valido en la cabecera Authorization
 // Si el token falta, es invalido o ha caducado, responde 401 y no llama a next
@@ -9,7 +10,7 @@ function requerirSesion(peticion, respuesta, siguiente) {
   const cabecera = peticion.headers['authorization'];
 
   if (!cabecera || !cabecera.startsWith(PREFIJO_BEARER)) {
-    return respuesta.status(401).json({ error: 'Debes iniciar sesion' });
+    return respuesta.status(401).json({ error: MENSAJE_NO_AUTENTICADO });
   }
 
   const token = cabecera.slice(PREFIJO_BEARER.length);
@@ -20,8 +21,7 @@ function requerirSesion(peticion, respuesta, siguiente) {
     peticion.usuario = { id: datos.id, nombre: datos.nombre, rol: datos.rol };
     return siguiente();
   } catch {
-    // jwt.verify lanza si el token es invalido o ha caducado
-    return respuesta.status(401).json({ error: 'Debes iniciar sesion' });
+    return respuesta.status(401).json({ error: MENSAJE_NO_AUTENTICADO });
   }
 }
 

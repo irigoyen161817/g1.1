@@ -40,12 +40,12 @@ npm run dev
 
 ## Configuración
 
-| Elemento          | Dónde                     | Valor por defecto           | Descripción                                                                                                                            |
-| :---------------- | :------------------------ | :-------------------------- | :------------------------------------------------------------------------------------------------------------------------------------- |
-| `PUERTO`          | Variable de entorno       | `3000`                      | Puerto en el que escucha el backend.                                                                                                   |
-| `RUTA_BASE_DATOS` | Variable de entorno       | `backend/datos/eduquest.db` | Ruta al fichero de base de datos SQLite local donde se persisten los datos.                                                            |
-| Proxy `/api`      | `frontend/vite.config.js` | `http://localhost:3000`     | En desarrollo, Vite reenvía al backend todas las peticiones que empiezan por `/api`, así que el frontend usa rutas relativas sin CORS. |
-| `CLAVE_JWT`       | Variable de entorno       | *(clave de desarrollo)*     | Clave secreta con la que se firman y verifican los tokens JWT. Definir en producción; si falta, el servidor arranca con una clave de desarrollo y lo avisa por consola. |
+| Elemento          | Dónde                     | Valor por defecto           | Descripción                                                                                                                               |
+| :---------------- | :------------------------ | :-------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUERTO`          | Variable de entorno       | `3000`                      | Puerto en el que escucha el backend.                                                                                                      |
+| `RUTA_BASE_DATOS` | Variable de entorno       | `backend/datos/eduquest.db` | Ruta al fichero de base de datos SQLite local donde se persisten los datos.                                                               |
+| Proxy `/api`      | `frontend/vite.config.js` | `http://localhost:3000`     | En desarrollo, Vite reenvía al backend todas las peticiones que empiezan por `/api`, así que el frontend usa rutas relativas sin CORS.    |
+| `CLAVE_JWT`       | Variable de entorno       | *(clave de desarrollo)*     | Clave secreta con la que se firman y verifican los tokens JWT. Definir en producción; si falta, se usa una clave de desarrollo con aviso. |
 
 Si cambias `PUERTO`, actualiza también el `target` del proxy en `frontend/vite.config.js`.
 
@@ -72,13 +72,13 @@ npm test
 
 Cada fichero `*.test.js` de la API cubre un endpoint y prueba todos los códigos de estado que puede devolver; `persistencia.test.js` prueba la base de datos:
 
-| Fichero                 | Endpoint o módulo            | Casos                                                                  |
-| :---------------------- | :--------------------------- | :--------------------------------------------------------------------- |
-| `tematicas.test.js`     | `GET /api/tematicas`         | `200`                                                                  |
-| `preguntas.test.js`     | `GET /api/preguntas`         | `200` y `404`                                                          |
-| `corregir.test.js`      | `POST /api/corregir`         | `200`, `400` y `404`                                                   |
-| `historial.test.js`     | `GET /api/historial`         | `200`                                                                  |
-| `persistencia.test.js`  | Persistencia y SQLite        | Migraciones (`user_version`), carga inicial sin duplicados y reinicio. |
+| Fichero                 | Endpoint o módulo                   | Casos                                                                         |
+| :---------------------- | :---------------------------        | :---------------------------------------------------------------------------- |
+| `tematicas.test.js`     | `GET /api/tematicas`                | `200`                                                                         |
+| `preguntas.test.js`     | `GET /api/preguntas`                | `200` y `404`                                                                 |
+| `corregir.test.js`      | `POST /api/corregir`                | `200`, `400` y `404`                                                          |
+| `historial.test.js`     | `GET /api/historial`                | `200`                                                                         |
+| `persistencia.test.js`  | Persistencia y SQLite               | Migraciones (`user_version`), carga inicial sin duplicados y reinicio.        |
 | `autenticacion.test.js` | `POST /api/auth/registro`, `/login` | `201`, `200`, `400`, `401`, `403`, `409` y middleware de verificación de JWT. |
 
 `racha.test.js` y `puntos.test.js` prueban las funciones puras de `backend/logica/` sin pasar por la API.
@@ -171,15 +171,15 @@ Los datos se gestionan a través de repositorios desacoplados (`repositorioTemat
 
 `app.js` también exporta `PREGUNTAS_POR_CUESTIONARIO` (5) y `OPCIONES_POR_PREGUNTA` (4), que usan las validaciones y los tests.
 
-| Método | Ruta             | Parámetros                                                           |
-| :----- | :--------------- | :------------------------------------------------------------------- |
+| Método | Ruta                 | Parámetros                                                           |
+| :----- | :------------------- | :------------------------------------------------------------------- |
 | POST   | `/api/auth/registro` | Body `{ nombre, correo, contrasena, rol }`                           |
 | POST   | `/api/auth/login`    | Body `{ correo, contrasena }`                                        |
-| GET    | `/api/tematicas` | —                                                                    |
-| GET    | `/api/preguntas` | Query `id` o `tematica` (nombre, sin distinguir mayúsculas)          |
-| POST   | `/api/corregir`  | Body `{ tematicaId, respuestas: [{ idPregunta, indiceRespuesta }] }` |
-| GET    | `/api/historial` | —                                                                    |
-| GET    | `/api/mensajes`  | —                                                                    |
+| GET    | `/api/tematicas`     | —                                                                    |
+| GET    | `/api/preguntas`     | Query `id` o `tematica` (nombre, sin distinguir mayúsculas)          |
+| POST   | `/api/corregir`      | Body `{ tematicaId, respuestas: [{ idPregunta, indiceRespuesta }] }` |
+| GET    | `/api/historial`     | —                                                                    |
+| GET    | `/api/mensajes`      | —                                                                    |
 
 Cuando una petición falla, la respuesta lleva el código de error HTTP y un cuerpo con el motivo, por ejemplo `{ "error": "La tematica solicitada no existe" }`.
 

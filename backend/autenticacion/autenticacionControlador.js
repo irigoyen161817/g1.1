@@ -6,12 +6,18 @@ const { CLAVE_JWT } = require('./claveJwt');
 const DURACION_TOKEN = '7d';
 const RONDAS_CIFRADO = 10;
 const MENSAJE_CREDENCIALES_INVALIDAS = 'Correo o contrasena incorrectos';
+const MENSAJE_CORREO_DUPLICADO = 'Ya existe una cuenta con ese correo';
 
 // Hash ficticio con el mismo coste para igualar el tiempo de respuesta cuando el correo no existe
 const HASH_FICTICIO = bcrypt.hashSync('contrasena-ficticia-eduquest', RONDAS_CIFRADO);
 
 // Expresion regular para validar formato de correo electronico (RFC 5322 simplificado)
 const REGEX_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Normaliza el correo recortando espacios y pasando a minusculas para evitar duplicados por mayusculas
+function normalizarCorreo(correo) {
+  return correo.trim().toLowerCase();
+}
 
 function usuarioPublico(usuario) {
   return {
@@ -22,7 +28,6 @@ function usuarioPublico(usuario) {
   };
 }
 
-// Genera un token JWT con el id, nombre y rol del usuario
 function generarToken(usuario) {
   return jwt.sign({ id: usuario.id, nombre: usuario.nombre, rol: usuario.rol }, CLAVE_JWT, {
     expiresIn: DURACION_TOKEN
@@ -32,7 +37,7 @@ function generarToken(usuario) {
 function crearRutasAutenticacion(baseDatos) {
   const repositorioUsuarios = crearRepositorioUsuarios(baseDatos);
 
-  async function registro(peticion, respuesta) {
+  async function registrarUsuario(peticion, respuesta) {
     const { nombre, correo, contrasena, rol } = peticion.body ?? {};
 
     if (typeof nombre !== 'string' || nombre.trim().length < 2 || nombre.trim().length > 50) {
@@ -53,13 +58,12 @@ function crearRutasAutenticacion(baseDatos) {
       return respuesta.status(400).json({ error: 'El rol debe ser alumno o docente' });
     }
 
-    // Normalizar el correo: recortar espacios y pasar a minusculas para evitar duplicados por mayusculas
-    const correoNormalizado = correo.trim().toLowerCase();
+    const correoNormalizado = normalizarCorreo(correo);
     const nombreRecortado = nombre.trim();
 
     const usuarioExistente = repositorioUsuarios.obtenerPorCorreo(correoNormalizado);
     if (usuarioExistente) {
-      return respuesta.status(409).json({ error: 'Ya existe una cuenta con ese correo' });
+      return respuesta.status(409).json({ error: MENSAJE_CORREO_DUPLICADO });
     }
 
     const hashContrasena = await bcrypt.hash(contrasena, RONDAS_CIFRADO);
@@ -74,7 +78,7 @@ function crearRutasAutenticacion(baseDatos) {
       });
     } catch (error) {
       if (error.code === 'SQLITE_CONSTRAINT_UNIQUE') {
-        return respuesta.status(409).json({ error: 'Ya existe una cuenta con ese correo' });
+        return respuesta.status(409).json({ error: MENSAJE_CORREO_DUPLICADO });
       }
       throw error;
     }
@@ -86,15 +90,14 @@ function crearRutasAutenticacion(baseDatos) {
     });
   }
 
-  async function login(peticion, respuesta) {
+  async function iniciarSesion(peticion, respuesta) {
     const { correo, contrasena } = peticion.body ?? {};
 
     if (typeof correo !== 'string' || typeof contrasena !== 'string') {
       return respuesta.status(401).json({ error: MENSAJE_CREDENCIALES_INVALIDAS });
     }
 
-    // Normalizar correo antes de buscarlo (igual que en el registro)
-    const correoNormalizado = correo.trim().toLowerCase();
+    const correoNormalizado = normalizarCorreo(correo);
     const usuario = repositorioUsuarios.obtenerPorCorreo(correoNormalizado);
 
     const hashComparar = usuario?.hash_contrasena ?? HASH_FICTICIO;
@@ -111,7 +114,7 @@ function crearRutasAutenticacion(baseDatos) {
     });
   }
 
-  return { registro, login };
+  return { registrarUsuario, iniciarSesion };
 }
 
 module.exports = { crearRutasAutenticacion };

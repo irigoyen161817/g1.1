@@ -1,4 +1,4 @@
-const express = require('express');
+﻿const express = require('express');
 const cors = require('cors');
 const { inicializarBaseDatos, RUTA_BASE_DATOS_MEMORIA } = require('./baseDatos/conexion');
 const { crearRepositorioTematicas } = require('./baseDatos/repositorioTematicas');
@@ -45,7 +45,7 @@ function crearAplicacion({ rutaBaseDatos = RUTA_BASE_DATOS_MEMORIA } = {}) {
   const repositorioTematicas = crearRepositorioTematicas(baseDatos);
   const repositorioPreguntas = crearRepositorioPreguntas(baseDatos);
   const repositorioHistorial = crearRepositorioHistorial(baseDatos);
-  const { registro, login } = crearRutasAutenticacion(baseDatos);
+  const { registrarUsuario, iniciarSesion } = crearRutasAutenticacion(baseDatos);
 
   aplicacion.baseDatos = baseDatos;
   aplicacion.cerrar = () => baseDatos.close();
@@ -65,9 +65,8 @@ function crearAplicacion({ rutaBaseDatos = RUTA_BASE_DATOS_MEMORIA } = {}) {
     });
   });
 
-  // Rutas de autenticacion
-  aplicacion.post('/api/auth/registro', registro);
-  aplicacion.post('/api/auth/login', login);
+  aplicacion.post('/api/auth/registro', registrarUsuario);
+  aplicacion.post('/api/auth/login', iniciarSesion);
 
   aplicacion.get('/api/tematicas', (peticion, respuesta) => {
     const tematicas = repositorioTematicas.obtenerTodas();

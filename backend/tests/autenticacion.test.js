@@ -1,8 +1,11 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const express = require('express');
+const jwt = require('jsonwebtoken');
 const request = require('supertest');
 const { crearAplicacion } = require('../app');
 const { CLAVE_JWT } = require('../autenticacion/claveJwt');
+const { requerirSesion, requerirRol } = require('../autenticacion/autenticacionMiddleware');
 const { registrarYEntrar } = require('./utilidades');
 
 // Datos de un usuario valido reutilizados en varios tests
@@ -17,8 +20,17 @@ function registro(aplicacion, datos) {
   return request(aplicacion).post('/api/auth/registro').send(datos);
 }
 
-function login(aplicacion, datos) {
+function iniciarSesion(aplicacion, datos) {
   return request(aplicacion).post('/api/auth/login').send(datos);
+}
+
+function crearAplicacionProtegida() {
+  const aplicacionPrueba = express();
+  aplicacionPrueba.use(express.json());
+  aplicacionPrueba.get('/protegido', requerirSesion, (peticion, respuesta) =>
+    respuesta.json({ ok: true, usuario: peticion.usuario })
+  );
+  return aplicacionPrueba;
 }
 
 // --- REGISTRO ---
@@ -145,7 +157,7 @@ test('POST /api/auth/login devuelve token y usuario con credenciales correctas',
   const aplicacion = crearAplicacion();
   await registro(aplicacion, USUARIO_VALIDO).expect(201);
 
-  const respuesta = await login(aplicacion, {
+  const respuesta = await iniciarSesion(aplicacion, {
     correo: USUARIO_VALIDO.correo,
     contrasena: USUARIO_VALIDO.contrasena
   });
@@ -162,7 +174,7 @@ test('POST /api/auth/login normaliza el correo con mayusculas y espacios', async
   const aplicacion = crearAplicacion();
   await registro(aplicacion, USUARIO_VALIDO).expect(201);
 
-  const respuesta = await login(aplicacion, {
+  const respuesta = await iniciarSesion(aplicacion, {
     correo: ' ANA@EJEMPLO.COM ',
     contrasena: USUARIO_VALIDO.contrasena
   });
@@ -176,7 +188,7 @@ test('POST /api/auth/login responde 401 si la contrasena es incorrecta', async (
   const aplicacion = crearAplicacion();
   await registro(aplicacion, USUARIO_VALIDO).expect(201);
 
-  const respuesta = await login(aplicacion, {
+  const respuesta = await iniciarSesion(aplicacion, {
     correo: USUARIO_VALIDO.correo,
     contrasena: 'contrasena-incorrecta'
   });
@@ -189,7 +201,7 @@ test('POST /api/auth/login responde 401 si la contrasena es incorrecta', async (
 
 test('POST /api/auth/login responde 401 si el correo no existe', async () => {
   const aplicacion = crearAplicacion();
-  const respuesta = await login(aplicacion, {
+  const respuesta = await iniciarSesion(aplicacion, {
     correo: 'noexiste@ejemplo.com',
     contrasena: 'cualquier-contrasena'
   });
@@ -202,12 +214,27 @@ test('POST /api/auth/login responde 401 si el correo no existe', async () => {
 
 // --- MIDDLEWARE requerirSesion ---
 
+test('requerirSesion adjunta peticion.usuario con id, nombre y rol cuando el token es valido', async () => {
+  const aplicacionConAuth = crearAplicacion();
+  const { token, usuario } = await registrarYEntrar(aplicacionConAuth, { rol: 'alumno' });
+  const aplicacionPrueba = crearAplicacionProtegida();
+
+  const respuesta = await request(aplicacionPrueba)
+    .get('/protegido')
+    .set('Authorization', `Bearer ${token}`);
+
+  assert.equal(respuesta.status, 200);
+  assert.deepEqual(respuesta.body.usuario, {
+    id: usuario.id,
+    nombre: usuario.nombre,
+    rol: usuario.rol
+  });
+
+  aplicacionConAuth.cerrar();
+});
+
 test('requerirSesion responde 401 si no hay token en la cabecera', async () => {
-  const { requerirSesion } = require('../autenticacion/autenticacionMiddleware');
-  const express = require('express');
-  const aplicacionPrueba = express();
-  aplicacionPrueba.use(express.json());
-  aplicacionPrueba.get('/protegido', requerirSesion, (req, res) => res.json({ ok: true }));
+  const aplicacionPrueba = crearAplicacionProtegida();
 
   const respuesta = await request(aplicacionPrueba).get('/protegido');
   assert.equal(respuesta.status, 401);
@@ -215,32 +242,33 @@ test('requerirSesion responde 401 si no hay token en la cabecera', async () => {
 });
 
 test('requerirSesion responde 401 con un token manipulado', async () => {
-  const { requerirSesion } = require('../autenticacion/autenticacionMiddleware');
-  const express = require('express');
-  const aplicacionPrueba = express();
-  aplicacionPrueba.use(express.json());
-  aplicacionPrueba.get('/protegido', requerirSesion, (req, res) => res.json({ ok: true }));
+  const aplicacionConAuth = crearAplicacion();
+  const { token } = await registrarYEntrar(aplicacionConAuth, { rol: 'alumno' });
+  const [cabecera, payload, firma] = token.split('.');
 
+  const datosAlterados = {
+    ...JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')),
+    rol: 'docente'
+  };
+  const payloadManipulado = Buffer.from(JSON.stringify(datosAlterados)).toString('base64url');
+  const tokenManipulado = `${cabecera}.${payloadManipulado}.${firma}`;
+
+  const aplicacionPrueba = crearAplicacionProtegida();
   const respuesta = await request(aplicacionPrueba)
     .get('/protegido')
-    .set('Authorization', 'Bearer token.invalido.manipulado');
+    .set('Authorization', `Bearer ${tokenManipulado}`);
 
   assert.equal(respuesta.status, 401);
   assert.equal(respuesta.body.error, 'Debes iniciar sesion');
+
+  aplicacionConAuth.cerrar();
 });
 
 test('requerirSesion responde 401 con un token caducado', async () => {
-  const jwt = require('jsonwebtoken');
-  const { requerirSesion } = require('../autenticacion/autenticacionMiddleware');
-  const express = require('express');
-
   const tokenCaducado = jwt.sign({ id: 1, nombre: 'Test', rol: 'alumno' }, CLAVE_JWT, {
     expiresIn: -1
   });
-
-  const aplicacionPrueba = express();
-  aplicacionPrueba.use(express.json());
-  aplicacionPrueba.get('/protegido', requerirSesion, (req, res) => res.json({ ok: true }));
+  const aplicacionPrueba = crearAplicacionProtegida();
 
   const respuesta = await request(aplicacionPrueba)
     .get('/protegido')
@@ -253,16 +281,16 @@ test('requerirSesion responde 401 con un token caducado', async () => {
 // --- MIDDLEWARE requerirRol ---
 
 test('requerirRol responde 403 si el usuario no tiene el rol requerido', async () => {
-  const { requerirSesion, requerirRol } = require('../autenticacion/autenticacionMiddleware');
-  const express = require('express');
   const aplicacionConAuth = crearAplicacion();
-
   const { token } = await registrarYEntrar(aplicacionConAuth, { rol: 'alumno' });
 
   const aplicacionPrueba = express();
   aplicacionPrueba.use(express.json());
-  aplicacionPrueba.get('/solo-docentes', requerirSesion, requerirRol('docente'), (req, res) =>
-    res.json({ ok: true })
+  aplicacionPrueba.get(
+    '/solo-docentes',
+    requerirSesion,
+    requerirRol('docente'),
+    (peticion, respuesta) => respuesta.json({ ok: true })
   );
 
   const respuesta = await request(aplicacionPrueba)
