@@ -1,10 +1,10 @@
-﻿const express = require('express');
+const express = require('express');
 const cors = require('cors');
 const { inicializarBaseDatos, RUTA_BASE_DATOS_MEMORIA } = require('./baseDatos/conexion');
 const { crearRepositorioTematicas } = require('./baseDatos/repositorioTematicas');
 const { crearRepositorioPreguntas } = require('./baseDatos/repositorioPreguntas');
 const { crearRepositorioHistorial } = require('./baseDatos/repositorioHistorial');
-const { crearRutasAuth } = require('./autenticacion/autenticacionControlador');
+const { crearRutasAutenticacion } = require('./autenticacion/autenticacionControlador');
 
 const PREGUNTAS_POR_CUESTIONARIO = 5;
 const OPCIONES_POR_PREGUNTA = 4;
@@ -45,7 +45,7 @@ function crearAplicacion({ rutaBaseDatos = RUTA_BASE_DATOS_MEMORIA } = {}) {
   const repositorioTematicas = crearRepositorioTematicas(baseDatos);
   const repositorioPreguntas = crearRepositorioPreguntas(baseDatos);
   const repositorioHistorial = crearRepositorioHistorial(baseDatos);
-  const { registro, login } = crearRutasAuth(baseDatos);
+  const { registro, login } = crearRutasAutenticacion(baseDatos);
 
   aplicacion.baseDatos = baseDatos;
   aplicacion.cerrar = () => baseDatos.close();

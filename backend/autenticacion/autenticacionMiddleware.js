@@ -1,20 +1,21 @@
 const jwt = require('jsonwebtoken');
+const { CLAVE_JWT } = require('./claveJwt');
 
-const CLAVE_JWT = process.env.CLAVE_JWT || 'clave-desarrollo-eduquest-no-usar-en-produccion';
+const PREFIJO_BEARER = 'Bearer ';
 
 // Middleware que exige que la peticion incluya un token JWT valido en la cabecera Authorization
 // Si el token falta, es invalido o ha caducado, responde 401 y no llama a next
 function requerirSesion(peticion, respuesta, siguiente) {
   const cabecera = peticion.headers['authorization'];
 
-  if (!cabecera || !cabecera.startsWith('Bearer ')) {
+  if (!cabecera || !cabecera.startsWith(PREFIJO_BEARER)) {
     return respuesta.status(401).json({ error: 'Debes iniciar sesion' });
   }
 
-  const token = cabecera.slice(7);
+  const token = cabecera.slice(PREFIJO_BEARER.length);
 
   try {
-    const datos = jwt.verify(token, CLAVE_JWT);
+    const datos = jwt.verify(token, CLAVE_JWT, { algorithms: ['HS256'] });
     // Adjunta los datos del usuario al objeto de peticion para que los siguientes handlers lo usen
     peticion.usuario = { id: datos.id, nombre: datos.nombre, rol: datos.rol };
     return siguiente();
