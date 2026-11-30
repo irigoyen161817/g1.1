@@ -1,4 +1,4 @@
-﻿const request = require('supertest');
+const request = require('supertest');
 const { PREGUNTAS_POR_CUESTIONARIO, OPCIONES_POR_PREGUNTA } = require('../app');
 const datosPreguntas = require('../datos/preguntas.json');
 
@@ -42,9 +42,19 @@ async function registrarYEntrar(aplicacion, { rol = 'alumno', correo } = {}) {
     );
   }
 
+  const respuestaLogin = await request(aplicacion)
+    .post('/api/auth/login')
+    .send({ correo: correoUsuario, contrasena });
+
+  if (respuestaLogin.status !== 200) {
+    throw new Error(
+      `registrarYEntrar: login fallido (${respuestaLogin.status}): ${JSON.stringify(respuestaLogin.body)}`
+    );
+  }
+
   return {
-    token: respuestaRegistro.body.token,
-    usuario: respuestaRegistro.body.usuario
+    token: respuestaLogin.body.token,
+    usuario: respuestaLogin.body.usuario
   };
 }
 

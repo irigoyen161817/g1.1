@@ -2,6 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
 const { crearAplicacion } = require('../app');
+const { CLAVE_JWT } = require('../autenticacion/claveJwt');
 const { registrarYEntrar } = require('./utilidades');
 
 // Datos de un usuario valido reutilizados en varios tests
@@ -59,6 +60,20 @@ test('POST /api/auth/registro responde 409 si el correo ya existe (sin distingui
 
   assert.equal(duplicado.status, 409);
   assert.equal(duplicado.body.error, 'Ya existe una cuenta con ese correo');
+
+  aplicacion.cerrar();
+});
+
+test('POST /api/auth/registro responde 409 en dos registros simultaneos con el mismo correo', async () => {
+  const aplicacion = crearAplicacion();
+
+  const [primero, segundo] = await Promise.all([
+    registro(aplicacion, USUARIO_VALIDO),
+    registro(aplicacion, { ...USUARIO_VALIDO, nombre: 'Otra Ana' })
+  ]);
+
+  const codigos = [primero.status, segundo.status].sort();
+  assert.deepEqual(codigos, [201, 409]);
 
   aplicacion.cerrar();
 });
@@ -219,12 +234,9 @@ test('requerirSesion responde 401 con un token caducado', async () => {
   const { requerirSesion } = require('../autenticacion/autenticacionMiddleware');
   const express = require('express');
 
-  // Genera un token ya caducado usando iat en el pasado
-  const tokenCaducado = jwt.sign(
-    { id: 1, nombre: 'Test', rol: 'alumno' },
-    'clave-desarrollo-eduquest-no-usar-en-produccion',
-    { expiresIn: -1 } // expira inmediatamente (en el pasado)
-  );
+  const tokenCaducado = jwt.sign({ id: 1, nombre: 'Test', rol: 'alumno' }, CLAVE_JWT, {
+    expiresIn: -1
+  });
 
   const aplicacionPrueba = express();
   aplicacionPrueba.use(express.json());
@@ -245,10 +257,8 @@ test('requerirRol responde 403 si el usuario no tiene el rol requerido', async (
   const express = require('express');
   const aplicacionConAuth = crearAplicacion();
 
-  // Registra como alumno y obtiene su token
   const { token } = await registrarYEntrar(aplicacionConAuth, { rol: 'alumno' });
 
-  // Monta una mini-app que reutiliza los middlewares
   const aplicacionPrueba = express();
   aplicacionPrueba.use(express.json());
   aplicacionPrueba.get('/solo-docentes', requerirSesion, requerirRol('docente'), (req, res) =>
