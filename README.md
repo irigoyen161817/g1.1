@@ -40,11 +40,12 @@ npm run dev
 
 ## Configuración
 
-| Elemento          | Dónde                     | Valor por defecto           | Descripción                                                                                                                            |
-| :---------------- | :------------------------ | :-------------------------- | :------------------------------------------------------------------------------------------------------------------------------------- |
-| `PUERTO`          | Variable de entorno       | `3000`                      | Puerto en el que escucha el backend.                                                                                                   |
-| `RUTA_BASE_DATOS` | Variable de entorno       | `backend/datos/eduquest.db` | Ruta al fichero de base de datos SQLite local donde se persisten los datos.                                                            |
-| Proxy `/api`      | `frontend/vite.config.js` | `http://localhost:3000`     | En desarrollo, Vite reenvía al backend todas las peticiones que empiezan por `/api`, así que el frontend usa rutas relativas sin CORS. |
+| Elemento          | Dónde                     | Valor por defecto           | Descripción                                                                                                                               |
+| :---------------- | :------------------------ | :-------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUERTO`          | Variable de entorno       | `3000`                      | Puerto en el que escucha el backend.                                                                                                      |
+| `RUTA_BASE_DATOS` | Variable de entorno       | `backend/datos/eduquest.db` | Ruta al fichero de base de datos SQLite local donde se persisten los datos.                                                               |
+| Proxy `/api`      | `frontend/vite.config.js` | `http://localhost:3000`     | En desarrollo, Vite reenvía al backend todas las peticiones que empiezan por `/api`, así que el frontend usa rutas relativas sin CORS.    |
+| `CLAVE_JWT`       | Variable de entorno       | *(clave de desarrollo)*     | Clave secreta con la que se firman y verifican los tokens JWT. Definir en producción; si falta, se usa una clave de desarrollo con aviso. |
 
 Si cambias `PUERTO`, actualiza también el `target` del proxy en `frontend/vite.config.js`.
 
@@ -71,13 +72,14 @@ npm test
 
 Cada fichero `*.test.js` de la API cubre un endpoint y prueba todos los códigos de estado que puede devolver; `persistencia.test.js` prueba la base de datos:
 
-| Fichero                 | Endpoint o módulo            | Casos                                                                  |
-| :---------------------- | :--------------------------- | :--------------------------------------------------------------------- |
-| `tematicas.test.js`     | `GET /api/tematicas`         | `200`                                                                  |
-| `preguntas.test.js`     | `GET /api/preguntas`         | `200` y `404`                                                          |
-| `corregir.test.js`      | `POST /api/corregir`         | `200`, `400` y `404`                                                   |
-| `historial.test.js`     | `GET /api/historial`         | `200`                                                                  |
-| `persistencia.test.js`  | Persistencia y SQLite        | Migraciones (`user_version`), carga inicial sin duplicados y reinicio. |
+| Fichero                 | Endpoint o módulo                   | Casos                                                                         |
+| :---------------------- | :---------------------------------- | :---------------------------------------------------------------------------- |
+| `tematicas.test.js`     | `GET /api/tematicas`                | `200`                                                                         |
+| `preguntas.test.js`     | `GET /api/preguntas`                | `200` y `404`                                                                 |
+| `corregir.test.js`      | `POST /api/corregir`                | `200`, `400` y `404`                                                          |
+| `historial.test.js`     | `GET /api/historial`                | `200`                                                                         |
+| `persistencia.test.js`  | Persistencia y SQLite               | Migraciones (`user_version`), carga inicial sin duplicados y reinicio.        |
+| `autenticacion.test.js` | `POST /api/auth/registro`, `/login` | `201`, `200`, `400`, `401`, `403`, `409` y middleware de verificación de JWT. |
 
 `racha.test.js` y `puntos.test.js` prueban las funciones puras de `backend/logica/` sin pasar por la API.
 
@@ -85,6 +87,7 @@ Cada test crea su propia aplicación con `crearAplicacion()`, con el historial v
 
 - `respuestasDeTematica(tematicaId, { correctas })`: genera un cuerpo válido para `POST /api/corregir` con tantas respuestas acertadas como indique `correctas` y el resto falladas. Lanza un error si la temática no existe en `datos/preguntas.json`.
 - `enviarCorreccion(aplicacion, cuerpo)`: envía el cuerpo a `POST /api/corregir` de esa aplicación.
+- `registrarYEntrar(aplicacion, { rol, correo })`: registra un usuario de prueba con el rol indicado, hace login y devuelve `{ token, usuario }`. Sirve para obtener un token válido en los tests de endpoints protegidos.
 
 Los tests toman el número de preguntas por cuestionario y de opciones por pregunta de las constantes que exporta `app.js` (`PREGUNTAS_POR_CUESTIONARIO` y `OPCIONES_POR_PREGUNTA`), así no se desincronizan si cambian.
 
@@ -106,7 +109,9 @@ EduQuest está dividido en dos aplicaciones independientes que se ejecutan como 
 flowchart LR
   Navegador["Navegador"] --> Vite["Frontend<br/>React + Vite :5173"]
   Vite -- "proxy /api" --> Express["Backend<br/>Express :3000"]
+  Express --> Auth["Autenticación<br/>JWT / bcryptjs"]
   Express --> Repositorios["Repositorios"]
+  Auth --> Repositorios
   Repositorios --> SQLite[("SQLite<br/>eduquest.db")]
   SQLite -. "carga inicial si vacía" .-> Datos[("datos/preguntas.json")]
 ```
@@ -116,6 +121,10 @@ flowchart LR
 ```text
 g1.1/
 ├── backend/
+│   ├── autenticacion/          clave JWT, controlador de registro/login y middleware JWT de roles
+│   │   ├── claveJwt.js         lectura de CLAVE_JWT y aviso de clave de desarrollo
+│   │   ├── autenticacionControlador.js  endpoints de registro e inicio de sesión
+│   │   └── autenticacionMiddleware.js   verificación de JWT y restricción por rol
 │   ├── app.js                  aplicación Express y endpoints de la API
 │   ├── index.js                arranque del servidor
 │   ├── baseDatos/              conexión SQLite, migraciones, carga inicial y repositorios
@@ -124,7 +133,8 @@ g1.1/
 │   │   ├── cargaInicial.js     población inicial desde preguntas.json si la base está vacía
 │   │   ├── repositorioTematicas.js  consultas de temáticas
 │   │   ├── repositorioPreguntas.js  consultas de preguntas y opciones
-│   │   └── repositorioHistorial.js  persistencia y lectura de partidas
+│   │   ├── repositorioHistorial.js  persistencia y lectura de partidas
+│   │   └── repositorioUsuarios.js   alta y búsqueda de usuarios por correo
 │   ├── tests/                  tests de la API, de la lógica, de persistencia y utilidades compartidas
 │   ├── logica/                 funciones puras de racha, puntos y fechas
 │   └── datos/
@@ -152,23 +162,46 @@ g1.1/
 
 El punto de entrada es `backend/index.js`, que arranca el servidor en `PUERTO` sobre la base de datos configurada en `RUTA_BASE_DATOS` (por defecto `backend/datos/eduquest.db`). La aplicación Express se define en `backend/app.js` mediante `crearAplicacion({ rutaBaseDatos })`, permitiendo que los tests ejecuten una base en memoria (`:memory:`) totalmente aislada sin ocupar puertos ni tocar el archivo local.
 
-Los datos se gestionan a través de repositorios desacoplados (`repositorioTematicas`, `repositorioPreguntas`, `repositorioHistorial`) que interactúan con las siguientes tablas SQLite:
+Los datos se gestionan a través de repositorios desacoplados (`repositorioTematicas`, `repositorioPreguntas`, `repositorioHistorial`, `repositorioUsuarios`) que interactúan con las siguientes tablas SQLite:
 
 - `tematicas`: almacena el identificador (`id`), `nombre`, `descripcion` y la ruta del `logo`.
 - `preguntas`: almacena cada pregunta con su clave primaria (`id`), clave foránea `id_tematica` referenciando a `tematicas(id)`, el `enunciado`, las `opciones` (array serializado en JSON) y el índice de `respuesta_correcta`.
 - `historial`: almacena cada partida completada con su clave primaria (`id`), `fecha`, clave foránea `id_tematica`, `nombre_tematica`, `aciertos`, `total` y la `nota` obtenida.
+- `usuarios`: almacena cada cuenta registrada con su clave primaria autoincremental (`id`), `nombre`, `correo` (único y normalizado en minúsculas), `hash_contrasena` (cifrada con `bcryptjs`), `rol` (`alumno` o `docente`) y `fecha_creacion`.
 
 `app.js` también exporta `PREGUNTAS_POR_CUESTIONARIO` (5) y `OPCIONES_POR_PREGUNTA` (4), que usan las validaciones y los tests.
 
-| Método | Ruta             | Parámetros                                                           |
-| :----- | :--------------- | :------------------------------------------------------------------- |
-| GET    | `/api/tematicas` | —                                                                    |
-| GET    | `/api/preguntas` | Query `id` o `tematica` (nombre, sin distinguir mayúsculas)          |
-| POST   | `/api/corregir`  | Body `{ tematicaId, respuestas: [{ idPregunta, indiceRespuesta }] }` |
-| GET    | `/api/historial` | —                                                                    |
-| GET    | `/api/mensajes`  | —                                                                    |
+| Método | Ruta                 | Parámetros                                                           |
+| :----- | :------------------- | :------------------------------------------------------------------- |
+| POST   | `/api/auth/registro` | Body `{ nombre, correo, contrasena, rol }`                           |
+| POST   | `/api/auth/login`    | Body `{ correo, contrasena }`                                        |
+| GET    | `/api/tematicas`     | —                                                                    |
+| GET    | `/api/preguntas`     | Query `id` o `tematica` (nombre, sin distinguir mayúsculas)          |
+| POST   | `/api/corregir`      | Body `{ tematicaId, respuestas: [{ idPregunta, indiceRespuesta }] }` |
+| GET    | `/api/historial`     | —                                                                    |
+| GET    | `/api/mensajes`      | —                                                                    |
 
 Cuando una petición falla, la respuesta lleva el código de error HTTP y un cuerpo con el motivo, por ejemplo `{ "error": "La tematica solicitada no existe" }`.
+
+#### `POST /api/auth/registro`
+
+Crea una cuenta nueva (`rol` puede ser `alumno` o `docente`), cifra la contraseña con `bcryptjs` y devuelve `201` con un token JWT válido por 7 días y los datos públicos del usuario (sin contraseña). Responde `400` si algún campo incumple el formato y `409` si el correo ya está registrado.
+
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "usuario": {
+    "id": 1,
+    "nombre": "Ana García",
+    "correo": "ana@ejemplo.com",
+    "rol": "alumno"
+  }
+}
+```
+
+#### `POST /api/auth/login`
+
+Verifica las credenciales del usuario y devuelve `200` con un nuevo token JWT (`HS256`, 7 días) y el objeto `usuario`. Si el correo no existe o la contraseña no coincide, responde `401` con `{ "error": "Correo o contrasena incorrectos" }`.
 
 #### `GET /api/tematicas`
 
@@ -296,12 +329,12 @@ flowchart LR
   H -->|repetir suspendido| C
 ```
 
-| Ruta                         | Pantalla     | Componente principal  | Qué muestra                                                   | Componentes hijos                                                                      |
-| :--------------------------- | :----------- | :-------------------- | :------------------------------------------------------------ | :------------------------------------------------------------------------------------- |
-| `/`                          | Temáticas    | `SeleccionTematica`   | Una tarjeta por temática y el botón para ver el historial     | `Encabezado`, `TarjetaTematica`, `AccesoHistorial`                                     |
-| `/cuestionario/:tematicaId`  | Cuestionario | `PaginaCuestionario`  | Carga y muestra el cuestionario o 404                         | `Encabezado`, `PantallaPregunta` (con `ProgresoCuestionario`, `TarjetaPregunta`, `ControlesPregunta`, `ResumenCuestionario`) |
-| —                            | Resumen      | `ResumenCuestionario` | La nota, los aciertos y fallos, y el detalle de cada pregunta | `DetallePregunta`                                                                      |
-| `/historial`                 | Historial    | `PanelHistorial`      | Resumen de partidas, dos gráficos, las últimas partidas y opción de repetir suspendidos | `Encabezado`, `EvolucionHistorial` (líneas), `EstadisticasCategorias` (barras)         |
+| Ruta                         | Pantalla     | Componente principal  | Qué muestra                                                                             | Componentes hijos                                                                                                            |
+| :--------------------------- | :----------- | :-------------------- | :-------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
+| `/`                          | Temáticas    | `SeleccionTematica`   | Una tarjeta por temática y el botón para ver el historial                               | `Encabezado`, `TarjetaTematica`, `AccesoHistorial`                                                                           |
+| `/cuestionario/:tematicaId`  | Cuestionario | `PaginaCuestionario`  | Carga y muestra el cuestionario o 404                                                   | `Encabezado`, `PantallaPregunta` (con `ProgresoCuestionario`, `TarjetaPregunta`, `ControlesPregunta`, `ResumenCuestionario`) |
+| —                            | Resumen      | `ResumenCuestionario` | La nota, los aciertos y fallos, y el detalle de cada pregunta                           | `DetallePregunta`                                                                                                            |
+| `/historial`                 | Historial    | `PanelHistorial`      | Resumen de partidas, dos gráficos, las últimas partidas y opción de repetir suspendidos | `Encabezado`, `EvolucionHistorial` (líneas), `EstadisticasCategorias` (barras)                                               |
 
 La redirección `*` → `/` lleva cualquier otra ruta a la selección de temáticas.
 
@@ -322,20 +355,22 @@ La lógica de gamificación está en `backend/logica/` como funciones puras, sin
 
 ### Dependencias
 
-| Aplicación | Dependencia                                                 | Uso                                           |
-| :--------- | :---------------------------------------------------------- | :-------------------------------------------- |
-| Backend    | `express`                                                   | Servidor HTTP y API.                          |
-| Backend    | `cors`                                                      | Permite peticiones desde otro origen.         |
-| Backend    | `better-sqlite3`                                            | Motor SQLite local y persistencia de datos.   |
-| Backend    | `nodemon` (desarrollo)                                      | Reinicio automático con `npm run dev`.        |
-| Backend    | `supertest` (desarrollo)                                    | Peticiones HTTP a la API en los tests.        |
-| Frontend   | `react`, `react-dom`                                        | Interfaz de usuario.                          |
-| Frontend   | `react-router-dom`                                          | Sistema de enrutamiento y navegación cliente. |
-| Frontend   | `vite` (desarrollo)                                         | Servidor de desarrollo, proxy `/api` y build. |
-| Frontend   | `recharts`                                                  | Gráficos del historial.                       |
-| Frontend   | `@fontsource/hanken-grotesk`, `@fontsource/space-grotesk`   | Fuentes servidas desde el propio proyecto.    |
-| Ambas      | `eslint`, `prettier`, `eslint-config-prettier` (desarrollo) | Calidad y formato del código.                 |
-| Raíz       | `husky` (desarrollo)                                        | Hooks de Git.                                 |
+| Aplicación | Dependencia                                                 | Uso                                                |
+| :--------- | :---------------------------------------------------------- | :------------------------------------------------- |
+| Backend    | `bcryptjs`                                                  | Cifrado seguro de contraseñas antes de guardarlas. |
+| Backend    | `jsonwebtoken`                                              | Firma y verificación de tokens JWT (`HS256`).      |
+| Backend    | `express`                                                   | Servidor HTTP y API.                               |
+| Backend    | `cors`                                                      | Permite peticiones desde otro origen.              |
+| Backend    | `better-sqlite3`                                            | Motor SQLite local y persistencia de datos.        |
+| Backend    | `nodemon` (desarrollo)                                      | Reinicio automático con `npm run dev`.             |
+| Backend    | `supertest` (desarrollo)                                    | Peticiones HTTP a la API en los tests.             |
+| Frontend   | `react`, `react-dom`                                        | Interfaz de usuario.                               |
+| Frontend   | `react-router-dom`                                          | Sistema de enrutamiento y navegación cliente.      |
+| Frontend   | `vite` (desarrollo)                                         | Servidor de desarrollo, proxy `/api` y build.      |
+| Frontend   | `recharts`                                                  | Gráficos del historial.                            |
+| Frontend   | `@fontsource/hanken-grotesk`, `@fontsource/space-grotesk`   | Fuentes servidas desde el propio proyecto.         |
+| Ambas      | `eslint`, `prettier`, `eslint-config-prettier` (desarrollo) | Calidad y formato del código.                      |
+| Raíz       | `husky` (desarrollo)                                        | Hooks de Git.                                      |
 
 ### Decisiones técnicas
 
@@ -354,6 +389,7 @@ La lógica de gamificación está en `backend/logica/` como funciones puras, sin
 - **Arranque único sin dependencias (`scripts/iniciar.js`):** funciona en un clon recién hecho antes de instalar nada. Al terminar detiene ambos servidores (en Windows con `taskkill /T` y en macOS/Linux con grupos de procesos) para no dejar puertos ocupados.
 - **Repetición de exámenes suspendidos desde el historial:** la función utilitaria `esNotaAprobada` de `src/utils.js` delimita las notas aprobadas. En la lista de partidas recientes de `PanelHistorial`, cada partida suspendida muestra un botón "Repetir" con `<Link>` accesible mediante `aria-label` que navega directamente a la ruta generada por `obtenerRutaCuestionario`, facilitando al estudiante volver a realizar el cuestionario de esa temática sin pasar por el selector inicial.
 - **Migración de GitLab a GitHub:** el repositorio, las issues, las etiquetas y los milestones se trasladaron a GitHub conservando la numeración de las issues, para que las referencias `#N` de los commits sigan siendo válidas. El pipeline de GitLab CI se sustituyó por un workflow de GitHub Actions con los mismos pasos, y la rama `main` está protegida: exige pull request con una aprobación y el CI en verde.
+- **Autenticación stateless con JWT (7 días) y limitación conocida de roles:** los tokens se firman con `HS256` mediante `CLAVE_JWT` y caducan a los 7 días, evitando almacenar sesiones en el servidor; las contraseñas se cifran con `bcryptjs`. Como limitación conocida de esta primera iteración, el endpoint de registro permite elegir libremente el rol `docente` sin código de invitación ni aprobación previa.
 
 ## Flujo de contribución
 
