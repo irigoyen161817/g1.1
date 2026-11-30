@@ -36,6 +36,22 @@ const migraciones = [
         );
       `);
     }
+  },
+  {
+    version: 2,
+    nombre: 'crear_tabla_usuarios',
+    ejecutar(baseDatos) {
+      baseDatos.exec(`
+        CREATE TABLE IF NOT EXISTS usuarios (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          nombre TEXT NOT NULL,
+          correo TEXT NOT NULL UNIQUE,
+          hash_contrasena TEXT NOT NULL,
+          rol TEXT NOT NULL CHECK (rol IN ('alumno', 'docente')),
+          fecha_creacion TEXT NOT NULL
+        );
+      `);
+    }
   }
 ];
 
