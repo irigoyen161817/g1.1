@@ -40,12 +40,12 @@ npm run dev
 
 ## Configuración
 
-| Elemento          | Dónde                     | Valor por defecto           |Descripción                                                                                                                               |
-|  :--------------- | :------------------------ | :-------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
-| `PUERTO`          | Variable de entorno       | `3000`                      | Puerto en el que escucha el ackend.                                                                                                      |
-| `RUTA_BASE_DATOS` | Variable de entorno       | `backend/datos/eduquest.db` | Ruta al fichero de base de datos SQLite local donde se persisten los atos.                                                               |
-| Proxy `/api`      | `frontend/vite.config.js` | `http://localhost:3000`     | En desarrollo, Vite reenvía al backend todas las peticiones que empiezan por `/api`, así que el frontend usa rutas relativas sin ORS.    |
-| `CLAVE_JWT`       | Variable de entorno       | *(clave de desarrollo)*     | Clave secreta con la que se firman y verifican los tokens JWT. Definir en producción; si falta, se usa una clave de desarrollo con viso. |
+| Elemento          | Dónde                     | Valor por defecto           | Descripción                                                                                                                               |
+| :---------------- | :------------------------ | :-------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUERTO`          | Variable de entorno       | `3000`                      | Puerto en el que escucha el backend.                                                                                                      |
+| `RUTA_BASE_DATOS` | Variable de entorno       | `backend/datos/eduquest.db` | Ruta al fichero de base de datos SQLite local donde se persisten los datos.                                                               |
+| Proxy `/api`      | `frontend/vite.config.js` | `http://localhost:3000`     | En desarrollo, Vite reenvía al backend todas las peticiones que empiezan por `/api`, así que el frontend usa rutas relativas sin CORS.    |
+| `CLAVE_JWT`       | Variable de entorno       | *(clave de desarrollo)*     | Clave secreta con la que se firman y verifican los tokens JWT. Definir en producción; si falta, se usa una clave de desarrollo con aviso. |
 
 Si cambias `PUERTO`, actualiza también el `target` del proxy en `frontend/vite.config.js`.
 
@@ -356,7 +356,7 @@ La lógica de gamificación está en `backend/logica/` como funciones puras, sin
 ### Dependencias
 
 | Aplicación | Dependencia                                                 | Uso                                                |
-| :--------- | :---------------------------------------------------------- | :--------------------------------------------      |
+| :--------- | :---------------------------------------------------------- | :------------------------------------------------- |
 | Backend    | `bcryptjs`                                                  | Cifrado seguro de contraseñas antes de guardarlas. |
 | Backend    | `jsonwebtoken`                                              | Firma y verificación de tokens JWT (`HS256`).      |
 | Backend    | `express`                                                   | Servidor HTTP y API.                               |
