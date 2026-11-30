@@ -310,7 +310,7 @@ La redirección `*` → `/` lleva cualquier otra ruta a la selección de temáti
 
 #### Racha y puntos
 
-La lógica de gamificación está en `backend/logica/` como funciones puras, sin base de datos ni sesión, y todavía no la usa ningún endpoint:
+La lógica de gamificación está en `backend/logica/` como funciones puras, sin sesión. `POST /api/corregir` usa estas funciones para actualizar el progreso:
 
 - `fechas.js`: `ZONA_HORARIA` (`Europe/Madrid`), `obtenerFechaLocal(fecha)` (día `AAAA-MM-DD` en hora de Madrid) y `diasEntre(fechaA, fechaB)`.
 - `racha.js`: `calcularNuevaRacha(rachaActual, fechaUltimaPartida, fechaHoy)` y `obtenerRachaVigente(rachaActual, fechaUltimaPartida, fechaHoy)`.
@@ -319,6 +319,23 @@ La lógica de gamificación está en `backend/logica/` como funciones puras, sin
 **Racha:** cuenta días naturales en hora de Madrid. La primera partida la deja en 1; jugar al día siguiente de la última partida suma 1, jugar el mismo día no la cambia y saltarse un día la reinicia a 1. La racha vigente es 0 si la última partida no fue hoy ni ayer.
 
 **Puntos:** `10 × aciertos × multiplicador`, redondeado al entero, con `multiplicador = min(1 + 0,1 × (racha − 1), 2)`. Con racha de 1 día es ×1 y llega a ×2 con 11 días o más; por ejemplo, 3 aciertos con racha de 4 días dan `30 × 1,3 = 39` puntos.
+
+El progreso se persiste en la tabla `progreso_usuarios` con las columnas `id_usuario`, `puntos_totales`, `racha_actual`, `mejor_racha` y `fecha_ultima_partida`. Mientras no exista sesión de alumno, la aplicación usa `alumno-1` como identificador provisional.
+
+`POST /api/corregir` incluye el objeto `gamificacion` en sus respuestas exitosas:
+
+```json
+{
+  "gamificacion": {
+    "racha": 2,
+    "puntosGanados": 55,
+    "multiplicador": 1.1,
+    "puntosTotales": 105
+  }
+}
+```
+
+La racha del objeto corresponde a la partida recién registrada. El multiplicador se calcula con esa racha y los puntos totales acumulan las partidas anteriores.
 
 ### Dependencias
 

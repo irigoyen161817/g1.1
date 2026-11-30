@@ -23,6 +23,57 @@ test('POST /api/corregir calcula aciertos, fallos y nota', async () => {
   );
 });
 
+test('POST /api/corregir conserva puntos y actualiza la racha por dias consecutivos', async () => {
+  let ahora = new Date('2026-11-30T10:00:00.000Z');
+  const aplicacion = crearAplicacion({ obtenerAhora: () => ahora });
+  const respuestas = respuestasDeTematica(TEMATICA_ID, { correctas: 5 });
+
+  const primerDia = await enviarCorreccion(aplicacion, {
+    tematicaId: TEMATICA_ID,
+    respuestas
+  });
+  assert.equal(primerDia.status, 200);
+  assert.deepEqual(primerDia.body.gamificacion, {
+    racha: 1,
+    puntosGanados: 50,
+    multiplicador: 1,
+    puntosTotales: 50
+  });
+
+  ahora = new Date('2026-12-01T10:00:00.000Z');
+  const segundoDia = await enviarCorreccion(aplicacion, {
+    tematicaId: TEMATICA_ID,
+    respuestas
+  });
+  assert.equal(segundoDia.status, 200);
+  assert.deepEqual(segundoDia.body.gamificacion, {
+    racha: 2,
+    puntosGanados: 55,
+    multiplicador: 1.1,
+    puntosTotales: 105
+  });
+});
+
+test('POST /api/corregir suma dos partidas perfectas del mismo dia', async () => {
+  const ahora = new Date('2026-11-30T10:00:00.000Z');
+  const aplicacion = crearAplicacion({ obtenerAhora: () => ahora });
+  const respuestas = respuestasDeTematica(TEMATICA_ID, { correctas: 5 });
+
+  const primera = await enviarCorreccion(aplicacion, {
+    tematicaId: TEMATICA_ID,
+    respuestas
+  });
+  const segunda = await enviarCorreccion(aplicacion, {
+    tematicaId: TEMATICA_ID,
+    respuestas
+  });
+
+  assert.equal(primera.body.gamificacion.puntosGanados, 50);
+  assert.equal(segunda.body.gamificacion.racha, 1);
+  assert.equal(segunda.body.gamificacion.puntosGanados, 50);
+  assert.equal(segunda.body.gamificacion.puntosTotales, 100);
+});
+
 test('POST /api/corregir responde 400 si el cuerpo es invalido', async () => {
   const sinTematica = await corregir({ respuestas: [] });
   const sinRespuestas = await corregir({ tematicaId: TEMATICA_ID });

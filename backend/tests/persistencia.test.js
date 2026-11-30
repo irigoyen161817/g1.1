@@ -27,6 +27,7 @@ test('las migraciones dejan user_version al dia y crean las tablas requeridas', 
   assert.ok(tablas.includes('tematicas'));
   assert.ok(tablas.includes('preguntas'));
   assert.ok(tablas.includes('historial'));
+  assert.ok(tablas.includes('progreso_usuarios'));
 
   baseDatos.close();
 });

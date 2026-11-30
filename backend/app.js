@@ -4,9 +4,13 @@ const { inicializarBaseDatos, RUTA_BASE_DATOS_MEMORIA } = require('./baseDatos/c
 const { crearRepositorioTematicas } = require('./baseDatos/repositorioTematicas');
 const { crearRepositorioPreguntas } = require('./baseDatos/repositorioPreguntas');
 const { crearRepositorioHistorial } = require('./baseDatos/repositorioHistorial');
+const { crearRepositorioProgreso } = require('./baseDatos/repositorioProgreso');
+const { calcularNuevaRacha } = require('./logica/racha');
+const { calcularMultiplicador, calcularPuntos } = require('./logica/puntos');
 
 const PREGUNTAS_POR_CUESTIONARIO = 5;
 const OPCIONES_POR_PREGUNTA = 4;
+const ID_USUARIO_DEFECTO = 'alumno-1';
 
 // Agrupa las entradas del historial por tematica y calcula metricas acumuladas (totalTests y notaMedia)
 function calcularEstadisticasHistorial(entradasHistorial) {
@@ -38,12 +42,16 @@ function calcularEstadisticasHistorial(entradasHistorial) {
   );
 }
 
-function crearAplicacion({ rutaBaseDatos = RUTA_BASE_DATOS_MEMORIA } = {}) {
+function crearAplicacion({
+  rutaBaseDatos = RUTA_BASE_DATOS_MEMORIA,
+  obtenerAhora = () => new Date()
+} = {}) {
   const aplicacion = express();
   const baseDatos = inicializarBaseDatos(rutaBaseDatos);
   const repositorioTematicas = crearRepositorioTematicas(baseDatos);
   const repositorioPreguntas = crearRepositorioPreguntas(baseDatos);
   const repositorioHistorial = crearRepositorioHistorial(baseDatos);
+  const repositorioProgreso = crearRepositorioProgreso(baseDatos);
 
   aplicacion.baseDatos = baseDatos;
   aplicacion.cerrar = () => baseDatos.close();
@@ -180,9 +188,26 @@ function crearAplicacion({ rutaBaseDatos = RUTA_BASE_DATOS_MEMORIA } = {}) {
     const aciertos = detalle.filter(({ esCorrecta }) => esCorrecta).length;
     const fallos = detalle.length - aciertos;
     const nota = Number(((aciertos / detalle.length) * 10).toFixed(1));
+    const ahora = new Date(obtenerAhora());
+    const fechaIso = ahora.toISOString();
+    const progreso = repositorioProgreso.obtener(ID_USUARIO_DEFECTO);
+    const racha = calcularNuevaRacha(progreso.rachaActual, progreso.fechaUltimaPartida, ahora);
+    const multiplicador = calcularMultiplicador(racha);
+    const puntosGanados = calcularPuntos(aciertos, racha);
+    const puntosTotales = progreso.puntosTotales + puntosGanados;
+    const mejorRacha = Math.max(progreso.mejorRacha, racha);
+
+    repositorioProgreso.guardar({
+      idUsuario: ID_USUARIO_DEFECTO,
+      puntosTotales,
+      rachaActual: racha,
+      mejorRacha,
+      fechaUltimaPartida: fechaIso
+    });
 
     repositorioHistorial.guardar({
       id: repositorioHistorial.obtenerSiguienteId(),
+      fecha: fechaIso,
       tematicaId: categoria.id,
       tematicaNombre: categoria.nombre,
       aciertos,
@@ -190,7 +215,18 @@ function crearAplicacion({ rutaBaseDatos = RUTA_BASE_DATOS_MEMORIA } = {}) {
       nota
     });
 
-    respuesta.json({ aciertos, fallos, nota, detalle });
+    respuesta.json({
+      aciertos,
+      fallos,
+      nota,
+      detalle,
+      gamificacion: {
+        racha,
+        puntosGanados,
+        multiplicador,
+        puntosTotales
+      }
+    });
   });
 
   aplicacion.get('/api/historial', (peticion, respuesta) => {

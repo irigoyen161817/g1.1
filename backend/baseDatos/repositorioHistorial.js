@@ -18,10 +18,10 @@ function crearRepositorioHistorial(baseDatos) {
   );
 
   return {
-    guardar({ id, tematicaId, tematicaNombre, aciertos, total, nota }) {
+    guardar({ id, fecha, tematicaId, tematicaNombre, aciertos, total, nota }) {
       const entrada = {
         id,
-        fecha: new Date().toISOString(),
+        fecha: fecha ?? new Date().toISOString(),
         tematicaId,
         tematicaNombre,
         aciertos,
