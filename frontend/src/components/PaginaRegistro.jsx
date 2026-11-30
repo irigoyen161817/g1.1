@@ -1,8 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { peticionApi } from '../api'
-import { esSesionValida, useSesion } from '../contextoSesion'
-import { rutaInicioDeRol } from '../utils'
+import { useEnvioAutenticacion } from '../useEnvioAutenticacion'
 import TarjetaAutenticacion from './TarjetaAutenticacion'
 
 const ROLES = [
@@ -11,36 +8,15 @@ const ROLES = [
 ]
 
 function PaginaRegistro() {
-  const navigate = useNavigate()
-  const { iniciarSesion } = useSesion()
   const [nombre, setNombre] = useState('')
   const [correo, setCorreo] = useState('')
   const [contrasena, setContrasena] = useState('')
   const [rol, setRol] = useState('alumno')
-  const [estaEnviando, setEstaEnviando] = useState(false)
-  const [mensajeError, setMensajeError] = useState('')
+  const { enviar, estaEnviando, mensajeError } = useEnvioAutenticacion('/api/auth/registro')
 
-  const registrarse = async (evento) => {
+  const registrarse = (evento) => {
     evento.preventDefault()
-    setEstaEnviando(true)
-    setMensajeError('')
-
-    try {
-      const datos = await peticionApi('/api/auth/registro', {
-        metodo: 'POST',
-        cuerpo: { nombre, correo, contrasena, rol },
-      })
-
-      if (!esSesionValida(datos)) {
-        throw new Error('Respuesta inesperada del servidor. Inténtalo de nuevo.')
-      }
-
-      iniciarSesion(datos)
-      navigate(rutaInicioDeRol(datos.usuario.rol), { replace: true })
-    } catch (error) {
-      setMensajeError(error.message)
-      setEstaEnviando(false)
-    }
+    enviar({ nombre, correo, contrasena, rol })
   }
 
   return (

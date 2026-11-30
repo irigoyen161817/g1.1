@@ -1,39 +1,15 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { peticionApi } from '../api'
-import { esSesionValida, useSesion } from '../contextoSesion'
-import { rutaInicioDeRol } from '../utils'
+import { useEnvioAutenticacion } from '../useEnvioAutenticacion'
 import TarjetaAutenticacion from './TarjetaAutenticacion'
 
 function PaginaInicioSesion() {
-  const navigate = useNavigate()
-  const { iniciarSesion } = useSesion()
   const [correo, setCorreo] = useState('')
   const [contrasena, setContrasena] = useState('')
-  const [estaEnviando, setEstaEnviando] = useState(false)
-  const [mensajeError, setMensajeError] = useState('')
+  const { enviar, estaEnviando, mensajeError } = useEnvioAutenticacion('/api/auth/login')
 
-  const entrar = async (evento) => {
+  const entrar = (evento) => {
     evento.preventDefault()
-    setEstaEnviando(true)
-    setMensajeError('')
-
-    try {
-      const datos = await peticionApi('/api/auth/login', {
-        metodo: 'POST',
-        cuerpo: { correo, contrasena },
-      })
-
-      if (!esSesionValida(datos)) {
-        throw new Error('Respuesta inesperada del servidor. Inténtalo de nuevo.')
-      }
-
-      iniciarSesion(datos)
-      navigate(rutaInicioDeRol(datos.usuario.rol), { replace: true })
-    } catch (error) {
-      setMensajeError(error.message)
-      setEstaEnviando(false)
-    }
+    enviar({ correo, contrasena })
   }
 
   return (
