@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { peticionApi } from '../api'
-import { useSesion } from '../contextoSesion'
+import { esSesionValida, useSesion } from '../contextoSesion'
 import { rutaInicioDeRol } from '../utils'
 import TarjetaAutenticacion from './TarjetaAutenticacion'
 
@@ -24,7 +24,7 @@ function PaginaInicioSesion() {
         cuerpo: { correo, contrasena },
       })
 
-      if (!datos?.token || !datos.usuario?.rol) {
+      if (!esSesionValida(datos)) {
         throw new Error('Respuesta inesperada del servidor. Inténtalo de nuevo.')
       }
 

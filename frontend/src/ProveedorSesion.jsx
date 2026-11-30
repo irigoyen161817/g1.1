@@ -1,16 +1,7 @@
 import { useState } from 'react'
-import { ContextoSesion } from './contextoSesion'
+import { ContextoSesion, esSesionValida } from './contextoSesion'
 
 const CLAVE_SESION = 'eduquest-sesion'
-
-function esSesionValida(sesion) {
-  return (
-    typeof sesion?.token === 'string' &&
-    typeof sesion.usuario === 'object' &&
-    sesion.usuario !== null &&
-    typeof sesion.usuario.rol === 'string'
-  )
-}
 
 // localStorage puede fallar (navegación privada, cuota llena o JSON corrupto): en ese caso se arranca sin sesión
 function leerSesionGuardada() {
