@@ -5,8 +5,7 @@ const { crearRepositorioTematicas } = require('./baseDatos/repositorioTematicas'
 const { crearRepositorioPreguntas } = require('./baseDatos/repositorioPreguntas');
 const { crearRepositorioHistorial } = require('./baseDatos/repositorioHistorial');
 const { crearRepositorioProgreso } = require('./baseDatos/repositorioProgreso');
-const { calcularNuevaRacha } = require('./logica/racha');
-const { calcularMultiplicador, calcularPuntos } = require('./logica/puntos');
+const { actualizarProgreso } = require('./logica/progreso');
 
 const PREGUNTAS_POR_CUESTIONARIO = 5;
 const OPCIONES_POR_PREGUNTA = 4;
@@ -188,32 +187,38 @@ function crearAplicacion({
     const aciertos = detalle.filter(({ esCorrecta }) => esCorrecta).length;
     const fallos = detalle.length - aciertos;
     const nota = Number(((aciertos / detalle.length) * 10).toFixed(1));
+    // Una sola marca temporal garantiza que racha e historial usen exactamente la misma fecha.
     const ahora = new Date(obtenerAhora());
     const fechaIso = ahora.toISOString();
-    const progreso = repositorioProgreso.obtener(ID_USUARIO_DEFECTO);
-    const racha = calcularNuevaRacha(progreso.rachaActual, progreso.fechaUltimaPartida, ahora);
-    const multiplicador = calcularMultiplicador(racha);
-    const puntosGanados = calcularPuntos(aciertos, racha);
-    const puntosTotales = progreso.puntosTotales + puntosGanados;
-    const mejorRacha = Math.max(progreso.mejorRacha, racha);
+    let progresoActualizado;
 
-    repositorioProgreso.guardar({
-      idUsuario: ID_USUARIO_DEFECTO,
-      puntosTotales,
-      rachaActual: racha,
-      mejorRacha,
-      fechaUltimaPartida: fechaIso
-    });
+    try {
+      // Mantener progreso e historial juntos evita dejar puntos o racha sin la partida correspondiente.
+      baseDatos.transaction(() => {
+        const progreso = repositorioProgreso.obtener(ID_USUARIO_DEFECTO);
+        progresoActualizado = actualizarProgreso(progreso, aciertos, ahora);
 
-    repositorioHistorial.guardar({
-      id: repositorioHistorial.obtenerSiguienteId(),
-      fecha: fechaIso,
-      tematicaId: categoria.id,
-      tematicaNombre: categoria.nombre,
-      aciertos,
-      total: detalle.length,
-      nota
-    });
+        repositorioProgreso.guardar({
+          idUsuario: ID_USUARIO_DEFECTO,
+          ...progresoActualizado
+        });
+
+        repositorioHistorial.guardar({
+          id: repositorioHistorial.obtenerSiguienteId(),
+          fecha: fechaIso,
+          tematicaId: categoria.id,
+          tematicaNombre: categoria.nombre,
+          aciertos,
+          total: detalle.length,
+          nota
+        });
+      })();
+    } catch {
+      respuesta.status(500).json({
+        error: 'No se pudo guardar la correccion'
+      });
+      return;
+    }
 
     respuesta.json({
       aciertos,
@@ -221,10 +226,10 @@ function crearAplicacion({
       nota,
       detalle,
       gamificacion: {
-        racha,
-        puntosGanados,
-        multiplicador,
-        puntosTotales
+        racha: progresoActualizado.rachaActual,
+        puntosGanados: progresoActualizado.puntosGanados,
+        multiplicador: progresoActualizado.multiplicador,
+        puntosTotales: progresoActualizado.puntosTotales
       }
     });
   });

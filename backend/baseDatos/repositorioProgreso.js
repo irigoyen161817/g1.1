@@ -1,11 +1,11 @@
 function crearRepositorioProgreso(baseDatos) {
-  const consulta = baseDatos.prepare(`
+  const consultaPorUsuario = baseDatos.prepare(`
     SELECT id_usuario, puntos_totales, racha_actual, mejor_racha, fecha_ultima_partida
     FROM progreso_usuarios
     WHERE id_usuario = @id_usuario
   `);
 
-  const insertar = baseDatos.prepare(`
+  const guardarProgreso = baseDatos.prepare(`
     INSERT INTO progreso_usuarios (
       id_usuario,
       puntos_totales,
@@ -20,20 +20,16 @@ function crearRepositorioProgreso(baseDatos) {
       @mejor_racha,
       @fecha_ultima_partida
     )
-  `);
-
-  const actualizar = baseDatos.prepare(`
-    UPDATE progreso_usuarios
-    SET puntos_totales = @puntos_totales,
-        racha_actual = @racha_actual,
-        mejor_racha = @mejor_racha,
-        fecha_ultima_partida = @fecha_ultima_partida
-    WHERE id_usuario = @id_usuario
+    ON CONFLICT(id_usuario) DO UPDATE SET
+      puntos_totales = excluded.puntos_totales,
+      racha_actual = excluded.racha_actual,
+      mejor_racha = excluded.mejor_racha,
+      fecha_ultima_partida = excluded.fecha_ultima_partida
   `);
 
   return {
     obtener(idUsuario) {
-      const fila = consulta.get({ id_usuario: idUsuario });
+      const fila = consultaPorUsuario.get({ id_usuario: idUsuario });
       if (!fila) {
         return {
           idUsuario,
@@ -61,11 +57,7 @@ function crearRepositorioProgreso(baseDatos) {
         fecha_ultima_partida: fechaUltimaPartida
       };
 
-      if (consulta.get({ id_usuario: idUsuario })) {
-        actualizar.run(parametros);
-      } else {
-        insertar.run(parametros);
-      }
+      guardarProgreso.run(parametros);
     }
   };
 }

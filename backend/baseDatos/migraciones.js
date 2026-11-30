@@ -46,7 +46,7 @@ const migraciones = [
           id_usuario TEXT PRIMARY KEY,
           puntos_totales INTEGER NOT NULL DEFAULT 0,
           racha_actual INTEGER NOT NULL DEFAULT 0,
-          mejor_racha INTEGER NOT NOT NULL DEFAULT 0,
+          mejor_racha INTEGER NOT NULL DEFAULT 0,
           fecha_ultima_partida TEXT
         );
       `);

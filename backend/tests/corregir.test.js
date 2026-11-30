@@ -1,5 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const request = require('supertest');
 const { crearAplicacion } = require('../app');
 const { respuestasDeTematica, enviarCorreccion } = require('./utilidades');
 
@@ -72,6 +73,48 @@ test('POST /api/corregir suma dos partidas perfectas del mismo dia', async () =>
   assert.equal(segunda.body.gamificacion.racha, 1);
   assert.equal(segunda.body.gamificacion.puntosGanados, 50);
   assert.equal(segunda.body.gamificacion.puntosTotales, 100);
+});
+
+test('POST /api/corregir conserva mejor racha, persiste el progreso y usa la fecha inyectada', async () => {
+  let ahora = new Date('2026-11-29T10:00:00.000Z');
+  const aplicacion = crearAplicacion({ obtenerAhora: () => ahora });
+  const respuestas = respuestasDeTematica(TEMATICA_ID, { correctas: 5 });
+
+  await enviarCorreccion(aplicacion, {
+    tematicaId: TEMATICA_ID,
+    respuestas
+  }).expect(200);
+
+  ahora = new Date('2026-11-30T10:00:00.000Z');
+  await enviarCorreccion(aplicacion, {
+    tematicaId: TEMATICA_ID,
+    respuestas
+  }).expect(200);
+
+  ahora = new Date('2026-12-02T10:00:00.000Z');
+  const partidaTrasDiaSaltado = await enviarCorreccion(aplicacion, {
+    tematicaId: TEMATICA_ID,
+    respuestas
+  });
+
+  assert.equal(partidaTrasDiaSaltado.body.gamificacion.racha, 1);
+  assert.equal(partidaTrasDiaSaltado.body.gamificacion.puntosTotales, 155);
+
+  const progreso = aplicacion.baseDatos
+    .prepare(
+      'SELECT puntos_totales, racha_actual, mejor_racha, fecha_ultima_partida FROM progreso_usuarios WHERE id_usuario = ?'
+    )
+    .get('alumno-1');
+
+  assert.deepEqual(progreso, {
+    puntos_totales: 155,
+    racha_actual: 1,
+    mejor_racha: 2,
+    fecha_ultima_partida: '2026-12-02T10:00:00.000Z'
+  });
+
+  const historial = await request(aplicacion).get('/api/historial');
+  assert.equal(historial.body.historial.at(-1).fecha, '2026-12-02T10:00:00.000Z');
 });
 
 test('POST /api/corregir responde 400 si el cuerpo es invalido', async () => {
