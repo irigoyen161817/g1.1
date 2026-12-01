@@ -6,6 +6,7 @@ const { crearRepositorioPreguntas } = require('./baseDatos/repositorioPreguntas'
 const { crearRepositorioHistorial } = require('./baseDatos/repositorioHistorial');
 const { crearRepositorioProgreso } = require('./baseDatos/repositorioProgreso');
 const { actualizarProgreso, PROGRESO_INICIAL } = require('./logica/progreso');
+const { crearRutasAutenticacion } = require('./autenticacion/autenticacionControlador');
 
 const PREGUNTAS_POR_CUESTIONARIO = 5;
 const OPCIONES_POR_PREGUNTA = 4;
@@ -51,6 +52,7 @@ function crearAplicacion({
   const repositorioPreguntas = crearRepositorioPreguntas(baseDatos);
   const repositorioHistorial = crearRepositorioHistorial(baseDatos);
   const repositorioProgreso = crearRepositorioProgreso(baseDatos);
+  const { registrarUsuario, iniciarSesion } = crearRutasAutenticacion(baseDatos);
 
   aplicacion.baseDatos = baseDatos;
   aplicacion.cerrar = () => baseDatos.close();
@@ -69,6 +71,9 @@ function crearAplicacion({
       marcaTiempo: new Date().toISOString()
     });
   });
+
+  aplicacion.post('/api/auth/registro', registrarUsuario);
+  aplicacion.post('/api/auth/login', iniciarSesion);
 
   aplicacion.get('/api/tematicas', (peticion, respuesta) => {
     const tematicas = repositorioTematicas.obtenerTodas();

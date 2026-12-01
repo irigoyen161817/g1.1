@@ -24,7 +24,40 @@ function enviarCorreccion(aplicacion, cuerpo) {
   return request(aplicacion).post('/api/corregir').send(cuerpo);
 }
 
+async function registrarYEntrar(aplicacion, { rol = 'alumno', correo } = {}) {
+  const correoUsuario =
+    correo || `test-${Date.now()}-${Math.random().toString(36).slice(2)}@ejemplo.com`;
+  const contrasena = 'contrasena-test-123';
+  const nombre = 'Usuario Test';
+
+  const respuestaRegistro = await request(aplicacion)
+    .post('/api/auth/registro')
+    .send({ nombre, correo: correoUsuario, contrasena, rol });
+
+  if (respuestaRegistro.status !== 201) {
+    throw new Error(
+      `registrarYEntrar: registro fallido (${respuestaRegistro.status}): ${JSON.stringify(respuestaRegistro.body)}`
+    );
+  }
+
+  const respuestaLogin = await request(aplicacion)
+    .post('/api/auth/login')
+    .send({ correo: correoUsuario, contrasena });
+
+  if (respuestaLogin.status !== 200) {
+    throw new Error(
+      `registrarYEntrar: login fallido (${respuestaLogin.status}): ${JSON.stringify(respuestaLogin.body)}`
+    );
+  }
+
+  return {
+    token: respuestaLogin.body.token,
+    usuario: respuestaLogin.body.usuario
+  };
+}
+
 module.exports = {
   respuestasDeTematica,
-  enviarCorreccion
+  enviarCorreccion,
+  registrarYEntrar
 };

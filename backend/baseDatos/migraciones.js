@@ -39,9 +39,34 @@ const migraciones = [
   },
   {
     version: 2,
-    nombre: 'crear_progreso_usuarios',
+    nombre: 'crear_tabla_usuarios',
     ejecutar(baseDatos) {
       baseDatos.exec(`
+        CREATE TABLE IF NOT EXISTS usuarios (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          nombre TEXT NOT NULL,
+          correo TEXT NOT NULL UNIQUE,
+          hash_contrasena TEXT NOT NULL,
+          rol TEXT NOT NULL CHECK (rol IN ('alumno', 'docente')),
+          fecha_creacion TEXT NOT NULL
+        );
+      `);
+    }
+  },
+  {
+    version: 3,
+    nombre: 'asegurar_usuarios_y_crear_progreso',
+    ejecutar(baseDatos) {
+      baseDatos.exec(`
+        CREATE TABLE IF NOT EXISTS usuarios (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          nombre TEXT NOT NULL,
+          correo TEXT NOT NULL UNIQUE,
+          hash_contrasena TEXT NOT NULL,
+          rol TEXT NOT NULL CHECK (rol IN ('alumno', 'docente')),
+          fecha_creacion TEXT NOT NULL
+        );
+
         CREATE TABLE IF NOT EXISTS progreso_usuarios (
           id_usuario TEXT PRIMARY KEY,
           puntos_totales INTEGER NOT NULL DEFAULT 0,
