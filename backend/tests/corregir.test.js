@@ -2,6 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
 const { crearAplicacion, ID_USUARIO_DEFECTO } = require('../app');
+const { crearRepositorioProgreso } = require('../baseDatos/repositorioProgreso');
 const { respuestasDeTematica, enviarCorreccion } = require('./utilidades');
 
 const TEMATICA_ID = 'cat-filosofia';
@@ -100,17 +101,14 @@ test('POST /api/corregir conserva mejor racha, persiste el progreso y usa la fec
   assert.equal(partidaTrasDiaSaltado.body.gamificacion.racha, 1);
   assert.equal(partidaTrasDiaSaltado.body.gamificacion.puntosTotales, 155);
 
-  const progreso = aplicacion.baseDatos
-    .prepare(
-      'SELECT puntos_totales, racha_actual, mejor_racha, fecha_ultima_partida FROM progreso_usuarios WHERE id_usuario = ?'
-    )
-    .get(ID_USUARIO_DEFECTO);
+  const progreso = crearRepositorioProgreso(aplicacion.baseDatos).obtener(ID_USUARIO_DEFECTO);
 
   assert.deepEqual(progreso, {
-    puntos_totales: 155,
-    racha_actual: 1,
-    mejor_racha: 2,
-    fecha_ultima_partida: '2026-12-02T10:00:00.000Z'
+    idUsuario: ID_USUARIO_DEFECTO,
+    puntosTotales: 155,
+    rachaActual: 1,
+    mejorRacha: 2,
+    fechaUltimaPartida: '2026-12-02T10:00:00.000Z'
   });
 
   const historial = await request(aplicacion).get('/api/historial');
@@ -131,14 +129,10 @@ test('POST /api/corregir actualiza la racha con una partida suspendida', async (
   assert.equal(respuesta.body.gamificacion.racha, 1);
   assert.equal(respuesta.body.gamificacion.puntosGanados, 0);
 
-  const progreso = aplicacion.baseDatos
-    .prepare(
-      'SELECT racha_actual, fecha_ultima_partida FROM progreso_usuarios WHERE id_usuario = ?'
-    )
-    .get(ID_USUARIO_DEFECTO);
+  const progreso = crearRepositorioProgreso(aplicacion.baseDatos).obtener(ID_USUARIO_DEFECTO);
 
-  assert.equal(progreso.racha_actual, 1);
-  assert.equal(progreso.fecha_ultima_partida, ahora.toISOString());
+  assert.equal(progreso.rachaActual, 1);
+  assert.equal(progreso.fechaUltimaPartida, ahora.toISOString());
 });
 
 test('POST /api/corregir usa el dia local de Madrid cerca de medianoche', async () => {
@@ -182,16 +176,28 @@ test('POST /api/corregir revierte el progreso si falla al guardar el historial',
   assert.deepEqual(respuesta.body, {
     error: 'No se pudo guardar la correccion'
   });
-  assert.equal(
-    aplicacion.baseDatos
-      .prepare('SELECT COUNT(*) AS total FROM progreso_usuarios WHERE id_usuario = ?')
-      .get(ID_USUARIO_DEFECTO).total,
-    0
-  );
+  assert.equal(crearRepositorioProgreso(aplicacion.baseDatos).obtener(ID_USUARIO_DEFECTO), null);
   assert.equal(
     aplicacion.baseDatos.prepare('SELECT COUNT(*) AS total FROM historial').get().total,
     0
   );
+});
+
+test('POST /api/corregir responde 500 si obtenerAhora devuelve una fecha invalida', async () => {
+  const aplicacion = crearAplicacion({
+    obtenerAhora: () => new Date('fecha invalida')
+  });
+  const respuestas = respuestasDeTematica(TEMATICA_ID, { correctas: 5 });
+
+  const respuesta = await enviarCorreccion(aplicacion, {
+    tematicaId: TEMATICA_ID,
+    respuestas
+  });
+
+  assert.equal(respuesta.status, 500);
+  assert.deepEqual(respuesta.body, {
+    error: 'No se pudo guardar la correccion'
+  });
 });
 
 test('POST /api/corregir responde 400 si el cuerpo es invalido', async () => {

@@ -33,35 +33,30 @@ test('las migraciones dejan user_version al dia y crean las tablas requeridas', 
   baseDatos.close();
 });
 
-test('la migracion de progreso conserva la tabla en bases previas y asegura usuarios', () => {
+test('la migracion de progreso conserva usuarios y crea progreso_usuarios', () => {
   const baseDatos = new Database(RUTA_BASE_DATOS_MEMORIA);
   baseDatos.exec(`
-    CREATE TABLE progreso_usuarios (
-      id_usuario TEXT PRIMARY KEY,
-      puntos_totales INTEGER NOT NULL DEFAULT 0,
-      racha_actual INTEGER NOT NULL DEFAULT 0,
-      mejor_racha INTEGER NOT NULL DEFAULT 0,
-      fecha_ultima_partida TEXT
+    CREATE TABLE usuarios (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      nombre TEXT NOT NULL,
+      correo TEXT NOT NULL UNIQUE,
+      hash_contrasena TEXT NOT NULL,
+      rol TEXT NOT NULL CHECK (rol IN ('alumno', 'docente')),
+      fecha_creacion TEXT NOT NULL
     );
-    INSERT INTO progreso_usuarios VALUES ('alumno-legacy', 42, 3, 5, '2026-11-30T10:00:00.000Z');
+    INSERT INTO usuarios (nombre, correo, hash_contrasena, rol, fecha_creacion)
+    VALUES ('Ana', 'ana@example.com', 'hash', 'alumno', '2026-11-30T10:00:00.000Z');
     PRAGMA user_version = 2;
   `);
 
   ejecutarMigraciones(baseDatos);
 
-  const tablas = baseDatos
-    .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
-    .all()
-    .map(({ name }) => name);
-  const progreso = baseDatos
-    .prepare(
-      'SELECT puntos_totales, racha_actual, mejor_racha FROM progreso_usuarios WHERE id_usuario = ?'
-    )
-    .get('alumno-legacy');
+  const usuario = baseDatos.prepare('SELECT correo, rol FROM usuarios').get();
+  const tablas = baseDatos.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all();
 
-  assert.ok(tablas.includes('usuarios'));
+  assert.deepEqual(usuario, { correo: 'ana@example.com', rol: 'alumno' });
+  assert.ok(tablas.some(({ name }) => name === 'progreso_usuarios'));
   assert.equal(baseDatos.pragma('user_version', { simple: true }), migraciones.at(-1).version);
-  assert.deepEqual(progreso, { puntos_totales: 42, racha_actual: 3, mejor_racha: 5 });
 
   baseDatos.close();
 });

@@ -75,6 +75,34 @@ function crearAplicacion({
   aplicacion.post('/api/auth/registro', registrarUsuario);
   aplicacion.post('/api/auth/login', iniciarSesion);
 
+  function registrarPartida({ categoria, aciertos, total, nota }) {
+    const ahora = obtenerAhora();
+
+    // Mantener progreso e historial juntos evita guardar racha o puntos sin la partida correspondiente.
+    return baseDatos.transaction(() => {
+      const progresoGuardado = repositorioProgreso.obtener(ID_USUARIO_DEFECTO);
+      const progreso = progresoGuardado || PROGRESO_INICIAL;
+      const resultadoProgreso = actualizarProgreso(progreso, aciertos, ahora);
+
+      repositorioProgreso.guardar({
+        idUsuario: ID_USUARIO_DEFECTO,
+        ...resultadoProgreso.progreso
+      });
+
+      repositorioHistorial.guardar({
+        id: repositorioHistorial.obtenerSiguienteId(),
+        fecha: resultadoProgreso.progreso.fechaUltimaPartida,
+        tematicaId: categoria.id,
+        tematicaNombre: categoria.nombre,
+        aciertos,
+        total,
+        nota
+      });
+
+      return resultadoProgreso;
+    })();
+  }
+
   aplicacion.get('/api/tematicas', (peticion, respuesta) => {
     const tematicas = repositorioTematicas.obtenerTodas();
     respuesta.json(tematicas);
@@ -192,33 +220,15 @@ function crearAplicacion({
     const aciertos = detalle.filter(({ esCorrecta }) => esCorrecta).length;
     const fallos = detalle.length - aciertos;
     const nota = Number(((aciertos / detalle.length) * 10).toFixed(1));
-    // Una sola marca temporal garantiza que racha e historial usen exactamente la misma fecha.
-    const ahora = obtenerAhora();
-    const fechaIso = ahora.toISOString();
     let resultadoProgreso;
 
     try {
-      // Mantener progreso e historial juntos evita dejar puntos o racha sin la partida correspondiente.
-      baseDatos.transaction(() => {
-        const progresoGuardado = repositorioProgreso.obtener(ID_USUARIO_DEFECTO);
-        const progreso = progresoGuardado || PROGRESO_INICIAL;
-        resultadoProgreso = actualizarProgreso(progreso, aciertos, ahora);
-
-        repositorioProgreso.guardar({
-          idUsuario: ID_USUARIO_DEFECTO,
-          ...resultadoProgreso.progreso
-        });
-
-        repositorioHistorial.guardar({
-          id: repositorioHistorial.obtenerSiguienteId(),
-          fecha: fechaIso,
-          tematicaId: categoria.id,
-          tematicaNombre: categoria.nombre,
-          aciertos,
-          total: detalle.length,
-          nota
-        });
-      })();
+      resultadoProgreso = registrarPartida({
+        categoria,
+        aciertos,
+        total: detalle.length,
+        nota
+      });
     } catch (error) {
       console.error('Error al guardar la correccion:', error);
       respuesta.status(500).json({
