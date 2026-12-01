@@ -45,7 +45,7 @@ npm run dev
 | `PUERTO`          | Variable de entorno       | `3000`                      | Puerto en el que escucha el backend.                                                                                                      |
 | `RUTA_BASE_DATOS` | Variable de entorno       | `backend/datos/eduquest.db` | Ruta al fichero de base de datos SQLite local donde se persisten los datos.                                                               |
 | Proxy `/api`      | `frontend/vite.config.js` | `http://localhost:3000`     | En desarrollo, Vite reenvía al backend todas las peticiones que empiezan por `/api`, así que el frontend usa rutas relativas sin CORS.    |
-| `CLAVE_JWT`       | Variable de entorno       | *(clave de desarrollo)*     | Clave secreta con la que se firman y verifican los tokens JWT. Definir en producción; si falta, se usa una clave de desarrollo con aviso. |
+| `CLAVE_JWT`       | Variable de entorno       | _(clave de desarrollo)_     | Clave secreta con la que se firman y verifican los tokens JWT. Definir en producción; si falta, se usa una clave de desarrollo con aviso. |
 
 Si cambias `PUERTO`, actualiza también el `target` del proxy en `frontend/vite.config.js`.
 
@@ -147,8 +147,12 @@ g1.1/
 │   └── src/
 │       ├── main.jsx            punto de entrada (importa las fuentes y index.css)
 │       ├── App.jsx             rutas principales de la aplicación (react-router-dom)
+│       ├── api.js              peticionApi: peticiones JSON a la API con token y errores del backend
+│       ├── ProveedorSesion.jsx sesión del usuario guardada en localStorage
+│       ├── contextoSesion.js   contexto de la sesión y hook useSesion
+│       ├── useEnvioAutenticacion.js  envío común de los formularios de login y registro
 │       ├── components/         un .jsx y un .css por componente
-│       ├── utils.js            funciones de formato compartidas
+│       ├── utils.js            funciones de formato compartidas y ruta de inicio de cada rol
 │       ├── index.css           reset, variables globales y botones compartidos
 │       └── vistaDiseno.css     variables del diseño "Cognitive Clarity"
 ├── scripts/                    arranque único y validadores de los hooks
@@ -329,17 +333,26 @@ flowchart LR
   H -->|repetir suspendido| C
 ```
 
-| Ruta                         | Pantalla     | Componente principal  | Qué muestra                                                                             | Componentes hijos                                                                                                            |
-| :--------------------------- | :----------- | :-------------------- | :-------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
-| `/`                          | Temáticas    | `SeleccionTematica`   | Una tarjeta por temática y el botón para ver el historial                               | `Encabezado`, `TarjetaTematica`, `AccesoHistorial`                                                                           |
-| `/cuestionario/:tematicaId`  | Cuestionario | `PaginaCuestionario`  | Carga y muestra el cuestionario o 404                                                   | `Encabezado`, `PantallaPregunta` (con `ProgresoCuestionario`, `TarjetaPregunta`, `ControlesPregunta`, `ResumenCuestionario`) |
-| —                            | Resumen      | `ResumenCuestionario` | La nota, los aciertos y fallos, y el detalle de cada pregunta                           | `DetallePregunta`                                                                                                            |
-| `/historial`                 | Historial    | `PanelHistorial`      | Resumen de partidas, dos gráficos, las últimas partidas y opción de repetir suspendidos | `Encabezado`, `EvolucionHistorial` (líneas), `EstadisticasCategorias` (barras)                                               |
+| Ruta                        | Pantalla         | Componente principal  | Qué muestra                                                                             | Componentes hijos                                                                                                            |
+| :-------------------------- | :--------------- | :-------------------- | :-------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
+| `/`                         | Temáticas        | `SeleccionTematica`   | Una tarjeta por temática y el botón para ver el historial                               | `Encabezado`, `TarjetaTematica`, `AccesoHistorial`                                                                           |
+| `/cuestionario/:tematicaId` | Cuestionario     | `PaginaCuestionario`  | Carga y muestra el cuestionario o 404                                                   | `Encabezado`, `PantallaPregunta` (con `ProgresoCuestionario`, `TarjetaPregunta`, `ControlesPregunta`, `ResumenCuestionario`) |
+| —                           | Resumen          | `ResumenCuestionario` | La nota, los aciertos y fallos, y el detalle de cada pregunta                           | `DetallePregunta`                                                                                                            |
+| `/historial`                | Historial        | `PanelHistorial`      | Resumen de partidas, dos gráficos, las últimas partidas y opción de repetir suspendidos | `Encabezado`, `EvolucionHistorial` (líneas), `EstadisticasCategorias` (barras)                                               |
+| `/login`                    | Inicio de sesión | `PaginaInicioSesion`  | Formulario de correo y contraseña                                                       | `TarjetaAutenticacion` (con `Encabezado`)                                                                                    |
+| `/registro`                 | Registro         | `PaginaRegistro`      | Formulario de nombre, correo, contraseña y rol (Alumno/Profesor)                        | `TarjetaAutenticacion` (con `Encabezado`)                                                                                    |
 
 La redirección `*` → `/` lleva cualquier otra ruta a la selección de temáticas.
 
 - **Navegación:** gestionada mediante `react-router-dom` v7 con `BrowserRouter`, `Routes` y `Route` en `App.jsx`, permitiendo recargar o compartir la URL y usar el botón "atrás" del navegador. `SeleccionTematica` navega mediante `useNavigate`, mientras que `PanelHistorial` combina `useNavigate` (botón de volver a las temáticas) con `<Link>` (botón para repetir exámenes suspendidos). El resumen sigue siendo un estado dentro del cuestionario.
-- **Utilidades compartidas (`src/utils.js`):** `formatearNota`, `formatearFecha`, `obtenerClaseNota` (color de la nota con umbrales en `NOTA_MINIMA_APROBADO = 5` y `NOTA_MINIMA_ALTA = 8`), `esNotaAprobada` y `obtenerRutaCuestionario` (construcción centralizada de la ruta del cuestionario para una temática), para que los criterios de aprobado, formato y navegación sean consistentes en toda la aplicación.
+- **Utilidades compartidas (`src/utils.js`):** `formatearNota`, `formatearFecha`, `obtenerClaseNota` (color de la nota con umbrales en `NOTA_MINIMA_APROBADO = 5` y `NOTA_MINIMA_ALTA = 8`), `esNotaAprobada` y `obtenerRutaCuestionario` (construcción centralizada de la ruta del cuestionario para una temática) y `rutaInicioDeRol(rol)` (`/` para el alumno y `/docente` para el docente), para que los criterios de aprobado, formato y navegación sean consistentes en toda la aplicación.
+
+#### Sesión e inicio de sesión
+
+- **`peticionApi(ruta, { metodo, cuerpo, token })` (`src/api.js`):** envía el cuerpo como JSON y, si hay token, la cabecera `Authorization: Bearer <token>`. Si la respuesta no es correcta lanza un `Error` con el mensaje del backend (`error`) y el código HTTP en `estado`; si no hay conexión, el mensaje es "No se pudo conectar con el servidor", y si el error llega sin JSON (fallo no controlado o backend caído tras el proxy), "El servidor no pudo completar la petición".
+- **`useSesion()`:** devuelve `{ token, usuario, estaAutenticado, iniciarSesion, cerrarSesion }`. `ProveedorSesion` envuelve la aplicación en `App.jsx` y guarda la sesión en `localStorage` con la clave `eduquest-sesion`, así se conserva al recargar. Si `localStorage` falla o tiene datos corruptos o con un rol desconocido, la aplicación arranca sin sesión. `esSesionValida(sesion)` (en `src/contextoSesion.js`) hace esa comprobación tanto para la sesión guardada como para la respuesta del backend.
+- **Pantallas `/login` y `/registro`:** llaman a `POST /api/auth/login` y `POST /api/auth/registro`; si van bien (y la respuesta trae `token` y un `usuario.rol` válido, `alumno` o `docente`) inician la sesión y navegan a la ruta de inicio del rol, y si fallan muestran el mensaje del backend (por ejemplo, "Ya existe una cuenta con ese correo"). Las dos comparten ese envío mediante el hook `useEnvioAutenticacion(ruta)` (`src/useEnvioAutenticacion.js`), que devuelve `{ enviar, estaEnviando, mensajeError }`. Cada pantalla enlaza con la otra.
+- Todavía no se protege ninguna ruta: sin sesión, el cuestionario y el historial funcionan igual que antes. `/docente` aún no existe, así que la redirección `*` lleva al docente a `/`.
 
 #### Racha y puntos
 
