@@ -162,9 +162,15 @@ test('POST /api/corregir usa el dia local de Madrid cerca de medianoche', async 
   assert.equal(respuesta.body.gamificacion.puntosTotales, 100);
 });
 
-test('POST /api/corregir registra y responde 500 si falla la persistencia', async () => {
+test('POST /api/corregir revierte el progreso si falla al guardar el historial', async () => {
   const aplicacion = crearAplicacion();
-  aplicacion.cerrar();
+  aplicacion.baseDatos.exec(`
+    CREATE TRIGGER provocar_fallo_historial
+    BEFORE INSERT ON historial
+    BEGIN
+      SELECT RAISE(ABORT, 'fallo provocado');
+    END;
+  `);
   const respuestas = respuestasDeTematica(TEMATICA_ID, { correctas: 5 });
 
   const respuesta = await enviarCorreccion(aplicacion, {
@@ -176,6 +182,16 @@ test('POST /api/corregir registra y responde 500 si falla la persistencia', asyn
   assert.deepEqual(respuesta.body, {
     error: 'No se pudo guardar la correccion'
   });
+  assert.equal(
+    aplicacion.baseDatos
+      .prepare('SELECT COUNT(*) AS total FROM progreso_usuarios WHERE id_usuario = ?')
+      .get(ID_USUARIO_DEFECTO).total,
+    0
+  );
+  assert.equal(
+    aplicacion.baseDatos.prepare('SELECT COUNT(*) AS total FROM historial').get().total,
+    0
+  );
 });
 
 test('POST /api/corregir responde 400 si el cuerpo es invalido', async () => {
