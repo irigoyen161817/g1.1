@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
-const { crearAplicacion } = require('../app');
+const { crearAplicacion, ID_USUARIO_DEFECTO } = require('../app');
 const { respuestasDeTematica, enviarCorreccion } = require('./utilidades');
 
 const TEMATICA_ID = 'cat-filosofia';
@@ -104,7 +104,7 @@ test('POST /api/corregir conserva mejor racha, persiste el progreso y usa la fec
     .prepare(
       'SELECT puntos_totales, racha_actual, mejor_racha, fecha_ultima_partida FROM progreso_usuarios WHERE id_usuario = ?'
     )
-    .get('alumno-1');
+    .get(ID_USUARIO_DEFECTO);
 
   assert.deepEqual(progreso, {
     puntos_totales: 155,
@@ -115,6 +115,67 @@ test('POST /api/corregir conserva mejor racha, persiste el progreso y usa la fec
 
   const historial = await request(aplicacion).get('/api/historial');
   assert.equal(historial.body.historial.at(-1).fecha, '2026-12-02T10:00:00.000Z');
+});
+
+test('POST /api/corregir actualiza la racha con una partida suspendida', async () => {
+  const ahora = new Date('2026-11-30T10:00:00.000Z');
+  const aplicacion = crearAplicacion({ obtenerAhora: () => ahora });
+  const respuestas = respuestasDeTematica(TEMATICA_ID, { correctas: 0 });
+
+  const respuesta = await enviarCorreccion(aplicacion, {
+    tematicaId: TEMATICA_ID,
+    respuestas
+  });
+
+  assert.equal(respuesta.status, 200);
+  assert.equal(respuesta.body.gamificacion.racha, 1);
+  assert.equal(respuesta.body.gamificacion.puntosGanados, 0);
+
+  const progreso = aplicacion.baseDatos
+    .prepare(
+      'SELECT racha_actual, fecha_ultima_partida FROM progreso_usuarios WHERE id_usuario = ?'
+    )
+    .get(ID_USUARIO_DEFECTO);
+
+  assert.equal(progreso.racha_actual, 1);
+  assert.equal(progreso.fecha_ultima_partida, ahora.toISOString());
+});
+
+test('POST /api/corregir usa el dia local de Madrid cerca de medianoche', async () => {
+  let ahora = new Date('2026-11-30T23:30:00.000Z');
+  const aplicacion = crearAplicacion({ obtenerAhora: () => ahora });
+  const respuestas = respuestasDeTematica(TEMATICA_ID, { correctas: 5 });
+
+  await enviarCorreccion(aplicacion, {
+    tematicaId: TEMATICA_ID,
+    respuestas
+  }).expect(200);
+
+  ahora = new Date('2026-12-01T10:00:00.000Z');
+  const respuesta = await enviarCorreccion(aplicacion, {
+    tematicaId: TEMATICA_ID,
+    respuestas
+  });
+
+  assert.equal(respuesta.status, 200);
+  assert.equal(respuesta.body.gamificacion.racha, 1);
+  assert.equal(respuesta.body.gamificacion.puntosTotales, 100);
+});
+
+test('POST /api/corregir registra y responde 500 si falla la persistencia', async () => {
+  const aplicacion = crearAplicacion();
+  aplicacion.cerrar();
+  const respuestas = respuestasDeTematica(TEMATICA_ID, { correctas: 5 });
+
+  const respuesta = await enviarCorreccion(aplicacion, {
+    tematicaId: TEMATICA_ID,
+    respuestas
+  });
+
+  assert.equal(respuesta.status, 500);
+  assert.deepEqual(respuesta.body, {
+    error: 'No se pudo guardar la correccion'
+  });
 });
 
 test('POST /api/corregir responde 400 si el cuerpo es invalido', async () => {

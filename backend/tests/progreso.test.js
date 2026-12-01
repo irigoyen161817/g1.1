@@ -14,9 +14,9 @@ test('actualizarProgreso acumula puntos y conserva la mejor racha', () => {
     new Date('2026-11-30T10:00:00.000Z')
   );
 
-  assert.equal(primera.rachaActual, 3);
-  assert.equal(primera.mejorRacha, 3);
-  assert.equal(primera.puntosTotales, 110);
+  assert.equal(primera.progreso.rachaActual, 3);
+  assert.equal(primera.progreso.mejorRacha, 3);
+  assert.equal(primera.progreso.puntosTotales, 110);
 
   const reiniciada = actualizarProgreso(
     {
@@ -29,7 +29,7 @@ test('actualizarProgreso acumula puntos y conserva la mejor racha', () => {
     new Date('2026-12-02T10:00:00.000Z')
   );
 
-  assert.equal(reiniciada.rachaActual, 1);
-  assert.equal(reiniciada.mejorRacha, 3);
-  assert.equal(reiniciada.puntosTotales, 160);
+  assert.equal(reiniciada.progreso.rachaActual, 1);
+  assert.equal(reiniciada.progreso.mejorRacha, 3);
+  assert.equal(reiniciada.progreso.puntosTotales, 160);
 });

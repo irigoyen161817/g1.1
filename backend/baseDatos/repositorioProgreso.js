@@ -31,13 +31,7 @@ function crearRepositorioProgreso(baseDatos) {
     obtener(idUsuario) {
       const fila = consultaPorUsuario.get({ id_usuario: idUsuario });
       if (!fila) {
-        return {
-          idUsuario,
-          puntosTotales: 0,
-          rachaActual: 0,
-          mejorRacha: 0,
-          fechaUltimaPartida: null
-        };
+        return null;
       }
 
       return {

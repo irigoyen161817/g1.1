@@ -5,7 +5,7 @@ const { crearRepositorioTematicas } = require('./baseDatos/repositorioTematicas'
 const { crearRepositorioPreguntas } = require('./baseDatos/repositorioPreguntas');
 const { crearRepositorioHistorial } = require('./baseDatos/repositorioHistorial');
 const { crearRepositorioProgreso } = require('./baseDatos/repositorioProgreso');
-const { actualizarProgreso } = require('./logica/progreso');
+const { actualizarProgreso, PROGRESO_INICIAL } = require('./logica/progreso');
 
 const PREGUNTAS_POR_CUESTIONARIO = 5;
 const OPCIONES_POR_PREGUNTA = 4;
@@ -188,19 +188,20 @@ function crearAplicacion({
     const fallos = detalle.length - aciertos;
     const nota = Number(((aciertos / detalle.length) * 10).toFixed(1));
     // Una sola marca temporal garantiza que racha e historial usen exactamente la misma fecha.
-    const ahora = new Date(obtenerAhora());
+    const ahora = obtenerAhora();
     const fechaIso = ahora.toISOString();
-    let progresoActualizado;
+    let resultadoProgreso;
 
     try {
       // Mantener progreso e historial juntos evita dejar puntos o racha sin la partida correspondiente.
       baseDatos.transaction(() => {
-        const progreso = repositorioProgreso.obtener(ID_USUARIO_DEFECTO);
-        progresoActualizado = actualizarProgreso(progreso, aciertos, ahora);
+        const progresoGuardado = repositorioProgreso.obtener(ID_USUARIO_DEFECTO);
+        const progreso = progresoGuardado || PROGRESO_INICIAL;
+        resultadoProgreso = actualizarProgreso(progreso, aciertos, ahora);
 
         repositorioProgreso.guardar({
           idUsuario: ID_USUARIO_DEFECTO,
-          ...progresoActualizado
+          ...resultadoProgreso.progreso
         });
 
         repositorioHistorial.guardar({
@@ -213,7 +214,8 @@ function crearAplicacion({
           nota
         });
       })();
-    } catch {
+    } catch (error) {
+      console.error('Error al guardar la correccion:', error);
       respuesta.status(500).json({
         error: 'No se pudo guardar la correccion'
       });
@@ -226,10 +228,10 @@ function crearAplicacion({
       nota,
       detalle,
       gamificacion: {
-        racha: progresoActualizado.rachaActual,
-        puntosGanados: progresoActualizado.puntosGanados,
-        multiplicador: progresoActualizado.multiplicador,
-        puntosTotales: progresoActualizado.puntosTotales
+        racha: resultadoProgreso.progreso.rachaActual,
+        puntosGanados: resultadoProgreso.puntosGanados,
+        multiplicador: resultadoProgreso.multiplicador,
+        puntosTotales: resultadoProgreso.progreso.puntosTotales
       }
     });
   });
@@ -249,6 +251,7 @@ function crearAplicacion({
 
 module.exports = {
   crearAplicacion,
+  ID_USUARIO_DEFECTO,
   PREGUNTAS_POR_CUESTIONARIO,
   OPCIONES_POR_PREGUNTA
 };
