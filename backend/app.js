@@ -5,6 +5,8 @@ const { crearRepositorioTematicas } = require('./baseDatos/repositorioTematicas'
 const { crearRepositorioPreguntas } = require('./baseDatos/repositorioPreguntas');
 const { crearRepositorioHistorial } = require('./baseDatos/repositorioHistorial');
 const { crearRutasAutenticacion } = require('./autenticacion/autenticacionControlador');
+const { requerirSesion, requerirRol } = require('./autenticacion/autenticacionMiddleware');
+const { validarDatosPregunta } = require('./logica/validarPregunta');
 
 const PREGUNTAS_POR_CUESTIONARIO = 5;
 const OPCIONES_POR_PREGUNTA = 4;
@@ -102,6 +104,29 @@ function crearAplicacion({ rutaBaseDatos = RUTA_BASE_DATOS_MEMORIA } = {}) {
 
     respuesta.json(preguntasPublicas);
   });
+
+  aplicacion.post(
+    '/api/preguntas',
+    requerirSesion,
+    requerirRol('docente'),
+    (peticion, respuesta) => {
+      const { error, datos } = validarDatosPregunta(peticion.body);
+
+      if (error) {
+        respuesta.status(400).json({ error });
+        return;
+      }
+
+      if (!repositorioTematicas.obtenerPorId(datos.tematicaId)) {
+        respuesta.status(404).json({
+          error: 'La tematica solicitada no existe'
+        });
+        return;
+      }
+
+      respuesta.status(201).json(repositorioPreguntas.crear(datos));
+    }
+  );
 
   aplicacion.post('/api/corregir', (peticion, respuesta) => {
     const { tematicaId, respuestas } = peticion.body ?? {};
