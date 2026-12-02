@@ -1,13 +1,20 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { ContextoSesion, esSesionValida } from './contextoSesion'
 
 const CLAVE_SESION = 'eduquest-sesion'
 
-// localStorage puede fallar (navegación privada, cuota llena o JSON corrupto): en ese caso se arranca sin sesión
+// localStorage puede fallar (navegación privada, cuota llena o JSON corrupto): en ese caso se arranca sin sesión.
+// Una sesión guardada que ya no es válida (por ejemplo, con el token caducado) se borra para no volver a leerla
 function leerSesionGuardada() {
   try {
     const sesion = JSON.parse(localStorage.getItem(CLAVE_SESION))
-    return esSesionValida(sesion) ? sesion : null
+
+    if (sesion !== null && !esSesionValida(sesion)) {
+      localStorage.removeItem(CLAVE_SESION)
+      return null
+    }
+
+    return sesion
   } catch {
     return null
   }
@@ -34,10 +41,11 @@ function ProveedorSesion({ children }) {
     setSesion(nuevaSesion)
   }
 
-  const cerrarSesion = () => {
+  // Estable entre renders para que useApi no cambie de identidad y no relance los efectos que hacen peticiones
+  const cerrarSesion = useCallback(() => {
     guardarSesion(null)
     setSesion(null)
-  }
+  }, [])
 
   const valor = {
     token: sesion?.token ?? null,
