@@ -2,6 +2,8 @@
   height: 64px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 0 20px;
   background: var(--color-superficie);
   border-bottom: 1px solid var(--color-linea-suave);
@@ -49,6 +51,27 @@
 .marca-nombre {
   font-size: 20px;
   letter-spacing: -0.4px;
+}
+
+.sesion-encabezado {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.nombre-usuario {
+  overflow: hidden;
+  color: var(--color-texto-medio);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.boton-cerrar-sesion {
+  width: auto;
+  flex-shrink: 0;
+  padding: 8px 14px;
 }
 
 @media (min-width: 640px) {
