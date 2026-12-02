@@ -61,13 +61,13 @@ export function useApi() {
 
   return useCallback(
     async (ruta, opciones = {}) => {
-      const token = referenciaToken.current
+      const tokenActual = referenciaToken.current
 
       try {
-        return await peticionApi(ruta, { ...opciones, token })
+        return await peticionApi(ruta, { ...opciones, token: tokenActual })
       } catch (error) {
         // Un 401 con token significa que el backend ya no lo acepta (caducado o firmado con otra clave): se descarta la sesión
-        if (token && error.estado === ESTADO_NO_AUTORIZADO) {
+        if (tokenActual && error.estado === ESTADO_NO_AUTORIZADO) {
           cerrarSesion()
         }
         throw error
