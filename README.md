@@ -76,6 +76,7 @@ Cada fichero `*.test.js` de la API cubre un endpoint y prueba todos los códigos
 | :---------------------- | :---------------------------------- | :---------------------------------------------------------------------------- |
 | `tematicas.test.js`     | `GET /api/tematicas`                | `200`                                                                         |
 | `preguntas.test.js`     | `GET /api/preguntas`                | `200` y `404`                                                                 |
+| `crearPregunta.test.js` | `POST /api/preguntas`               | `201`, `400`, `401`, `403` y `404`                                            |
 | `corregir.test.js`      | `POST /api/corregir`                | `200`, `400` y `404`                                                          |
 | `historial.test.js`     | `GET /api/historial`                | `200`                                                                         |
 | `persistencia.test.js`  | Persistencia y SQLite               | Migraciones (`user_version`), carga inicial sin duplicados y reinicio.        |
@@ -136,7 +137,7 @@ g1.1/
 │   │   ├── repositorioHistorial.js  persistencia y lectura de partidas
 │   │   └── repositorioUsuarios.js   alta y búsqueda de usuarios por correo
 │   ├── tests/                  tests de la API, de la lógica, de persistencia y utilidades compartidas
-│   ├── logica/                 funciones puras de racha, puntos y fechas
+│   ├── logica/                 funciones puras de racha, puntos, fechas y validación de preguntas
 │   └── datos/
 │       ├── preguntas.json      datos semilla para la carga inicial
 │       └── eduquest.db         base de datos SQLite local (ignorado en git)
@@ -181,6 +182,7 @@ Los datos se gestionan a través de repositorios desacoplados (`repositorioTemat
 | POST   | `/api/auth/login`    | Body `{ correo, contrasena }`                                        |
 | GET    | `/api/tematicas`     | —                                                                    |
 | GET    | `/api/preguntas`     | Query `id` o `tematica` (nombre, sin distinguir mayúsculas)          |
+| POST   | `/api/preguntas`     | Body `{ tematicaId, enunciado, opciones, respuestaCorrecta }`        |
 | POST   | `/api/corregir`      | Body `{ tematicaId, respuestas: [{ idPregunta, indiceRespuesta }] }` |
 | GET    | `/api/historial`     | —                                                                    |
 | GET    | `/api/mensajes`      | —                                                                    |
@@ -235,6 +237,27 @@ Devuelve 5 preguntas de la temática al azar (todas si tiene menos), sin `respue
   }
 ]
 ```
+
+#### `POST /api/preguntas`
+
+Solo para docentes: con sesión de docente (cabecera `Authorization: Bearer <token>`) añade una pregunta al banco de su temática. Sin sesión responde `401` y a un alumno `403`.
+
+```json
+{
+  "tematicaId": "cat-filosofia",
+  "enunciado": "¿Quién escribió la Crítica de la razón pura?",
+  "opciones": ["Kant", "Hegel", "Descartes", "Hume"],
+  "respuestaCorrecta": 0
+}
+```
+
+Responde `201` con la pregunta creada (los mismos campos más su `id`, con el formato `preg-<uuid>`). Antes de guardar, la función `validarDatosPregunta` de `backend/logica/validarPregunta.js` recorta los espacios del principio y del final de los textos y comprueba estas reglas; si alguna falla responde `400` con el motivo en `error`:
+
+- `enunciado`: de 10 a 300 caracteres.
+- `opciones`: exactamente 4 textos de 1 a 150 caracteres, sin repetidos (sin distinguir mayúsculas).
+- `respuestaCorrecta`: entero entre 0 y 3.
+
+Si la temática no existe responde `404` `{ "error": "La tematica solicitada no existe" }`. La pregunta puede salir desde ese momento en los cuestionarios de la temática.
 
 #### `POST /api/corregir`
 
@@ -391,6 +414,7 @@ La lógica de gamificación está en `backend/logica/` como funciones puras, sin
 
 - **Persistencia en SQLite con migraciones versionadas:** se utiliza SQLite local embebido mediante `better-sqlite3` para almacenar las temáticas, preguntas e historial en `backend/datos/eduquest.db` sin requerir servicios externos ni servidores adicionales. El esquema se gestiona mediante una lista ordenada de migraciones versionadas y controladas por `PRAGMA user_version`. Si la base de datos está vacía al arrancar, se carga inicialmente desde `datos/preguntas.json`. Los tests utilizan una base en memoria (`:memory:`) para asegurar el aislamiento entre ejecuciones y evitar colisiones de estado.
 - **5 preguntas aleatorias por cuestionario:** la constante `PREGUNTAS_POR_CUESTIONARIO` de `backend/app.js` fija cuántas preguntas sirve `GET /api/preguntas` y cuántas respuestas exige `POST /api/corregir`. Así cada partida es distinta aunque se repita la temática, y una temática puede tener más preguntas en `preguntas.json` sin dejar de poder corregirse. El backend nunca envía la respuesta correcta al cliente, solo en la corrección.
+- **Validación de preguntas en una función común del backend:** `validarDatosPregunta` (`backend/logica/validarPregunta.js`) concentra las reglas de una pregunta nueva para que las preguntas de los docentes y las propuestas de los alumnos sigan las mismas. El frontend no las repite: muestra el error que devuelve el backend.
 - **Aplicación separada del arranque (`app.js` e `index.js`):** `crearAplicacion()` monta las rutas sin hacer `listen`, así los tests usan la aplicación con `supertest` sin ocupar un puerto. Cada instancia crea su propio historial y abre su propia base de datos (usando `:memory:` en los tests), de modo que cada prueba parte de un estado vacío; el servidor real crea una sola aplicación, así que su comportamiento no cambia.
 - **Días de racha en hora de Madrid, restados en UTC:** la racha se cuenta por días naturales de España y no del servidor. Para restar días, cada fecha local se convierte a medianoche UTC, donde todos los días duran 24 h, así el cambio de hora no altera la cuenta.
 - **Proxy de Vite en lugar de URLs absolutas:** el frontend llama a `/api/...` y Vite lo reenvía al backend, así no hay que configurar la URL del backend en el cliente.
