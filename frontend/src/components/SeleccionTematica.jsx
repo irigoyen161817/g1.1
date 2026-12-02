@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useApi } from '../api'
 import AccesoHistorial from './AccesoHistorial'
 import Encabezado from './Encabezado'
 import TarjetaTematica from './TarjetaTematica'
@@ -8,6 +9,7 @@ import './SeleccionTematica.css'
 
 function SeleccionTematica() {
   const navigate = useNavigate()
+  const peticion = useApi()
   const [tematicas, setTematicas] = useState([])
   const [estaCargando, setEstaCargando] = useState(true)
   const [mensajeError, setMensajeError] = useState('')
@@ -15,13 +17,7 @@ function SeleccionTematica() {
   useEffect(() => {
     const obtenerTematicas = async () => {
       try {
-        const respuesta = await fetch('/api/tematicas')
-
-        if (!respuesta.ok) {
-          throw new Error('No se pudieron obtener las temáticas')
-        }
-
-        const datos = await respuesta.json()
+        const datos = await peticion('/api/tematicas')
         setTematicas(datos)
       } catch (error) {
         console.error('Error al obtener las temáticas:', error)
@@ -32,7 +28,7 @@ function SeleccionTematica() {
     }
 
     obtenerTematicas()
-  }, [])
+  }, [peticion])
 
   const seleccionarTematica = (tematica) => {
     navigate(obtenerRutaCuestionario(tematica.id))

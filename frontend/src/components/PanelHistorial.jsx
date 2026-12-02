@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useApi } from '../api'
 import Encabezado from './Encabezado'
 import EstadisticasCategorias from './EstadisticasCategorias'
 import EvolucionHistorial from './EvolucionHistorial'
@@ -18,6 +19,7 @@ const MAXIMO_PARTIDAS_RECIENTES = 10
 
 function PanelHistorial() {
   const navigate = useNavigate()
+  const peticion = useApi()
   const [historial, setHistorial] = useState([])
   const [estadisticas, setEstadisticas] = useState([])
   const [estaCargando, setEstaCargando] = useState(true)
@@ -30,13 +32,7 @@ function PanelHistorial() {
 
     const obtenerHistorial = async () => {
       try {
-        const respuesta = await fetch('/api/historial', { signal: controlador.signal })
-
-        if (!respuesta.ok) {
-          throw new Error('No se pudo obtener el historial')
-        }
-
-        const datos = await respuesta.json()
+        const datos = await peticion('/api/historial', { senal: controlador.signal })
 
         if (!Array.isArray(datos?.historial) || !Array.isArray(datos?.estadisticas)) {
           throw new Error('Formato de respuesta inválido del servidor')
@@ -62,7 +58,7 @@ function PanelHistorial() {
     obtenerHistorial()
 
     return () => controlador.abort()
-  }, [intentoCarga])
+  }, [intentoCarga, peticion])
 
   const reintentar = () => {
     setEstaCargando(true)
