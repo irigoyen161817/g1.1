@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useSesion } from './contextoSesion'
 
 const MENSAJE_SIN_CONEXION = 'No se pudo conectar con el servidor. Inténtalo de nuevo.'
@@ -51,9 +51,18 @@ export async function peticionApi(ruta, { metodo = 'GET', cuerpo, token, senal }
 
 export function useApi() {
   const { token, cerrarSesion } = useSesion()
+  const referenciaToken = useRef(token)
+
+  // El token se lee de una ref para que la función devuelta no cambie al iniciar o cerrar sesión:
+  // si cambiara, los efectos que la usan volverían a pedir los datos (por ejemplo, otras preguntas a mitad de un cuestionario)
+  useEffect(() => {
+    referenciaToken.current = token
+  }, [token])
 
   return useCallback(
     async (ruta, opciones = {}) => {
+      const token = referenciaToken.current
+
       try {
         return await peticionApi(ruta, { ...opciones, token })
       } catch (error) {
@@ -64,6 +73,6 @@ export function useApi() {
         throw error
       }
     },
-    [token, cerrarSesion],
+    [cerrarSesion],
   )
 }
