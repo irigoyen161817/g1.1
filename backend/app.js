@@ -7,10 +7,10 @@ const { crearRepositorioHistorial } = require('./baseDatos/repositorioHistorial'
 const { crearRepositorioProgreso } = require('./baseDatos/repositorioProgreso');
 const { actualizarProgreso, PROGRESO_INICIAL } = require('./logica/progreso');
 const { crearRutasAutenticacion } = require('./autenticacion/autenticacionControlador');
+const { requerirSesion } = require('./autenticacion/autenticacionMiddleware');
 
 const PREGUNTAS_POR_CUESTIONARIO = 5;
 const OPCIONES_POR_PREGUNTA = 4;
-const ID_USUARIO_DEFECTO = 'alumno-1';
 
 // Agrupa las entradas del historial por tematica y calcula metricas acumuladas (totalTests y notaMedia)
 function calcularEstadisticasHistorial(entradasHistorial) {
@@ -75,17 +75,17 @@ function crearAplicacion({
   aplicacion.post('/api/auth/registro', registrarUsuario);
   aplicacion.post('/api/auth/login', iniciarSesion);
 
-  function registrarPartida({ categoria, aciertos, total, nota }) {
+  function registrarPartida({ idUsuario, categoria, aciertos, total, nota }) {
     const ahora = obtenerAhora();
 
     // Mantener progreso e historial juntos evita guardar racha o puntos sin la partida correspondiente.
     return baseDatos.transaction(() => {
-      const progresoGuardado = repositorioProgreso.obtener(ID_USUARIO_DEFECTO);
+      const progresoGuardado = repositorioProgreso.obtener(idUsuario);
       const progreso = progresoGuardado || PROGRESO_INICIAL;
       const resultadoProgreso = actualizarProgreso(progreso, aciertos, ahora);
 
       repositorioProgreso.guardar({
-        idUsuario: ID_USUARIO_DEFECTO,
+        idUsuario,
         ...resultadoProgreso.progreso
       });
 
@@ -138,7 +138,7 @@ function crearAplicacion({
     respuesta.json(preguntasPublicas);
   });
 
-  aplicacion.post('/api/corregir', (peticion, respuesta) => {
+  aplicacion.post('/api/corregir', requerirSesion, (peticion, respuesta) => {
     const { tematicaId, respuestas } = peticion.body ?? {};
 
     if (
@@ -224,6 +224,7 @@ function crearAplicacion({
 
     try {
       resultadoProgreso = registrarPartida({
+        idUsuario: peticion.usuario.id,
         categoria,
         aciertos,
         total: detalle.length,
@@ -242,12 +243,7 @@ function crearAplicacion({
       fallos,
       nota,
       detalle,
-      gamificacion: {
-        racha: resultadoProgreso.progreso.rachaActual,
-        puntosGanados: resultadoProgreso.puntosGanados,
-        multiplicador: resultadoProgreso.multiplicador,
-        puntosTotales: resultadoProgreso.progreso.puntosTotales
-      }
+      gamificacion: resultadoProgreso.gamificacion
     });
   });
 
@@ -266,7 +262,6 @@ function crearAplicacion({
 
 module.exports = {
   crearAplicacion,
-  ID_USUARIO_DEFECTO,
   PREGUNTAS_POR_CUESTIONARIO,
   OPCIONES_POR_PREGUNTA
 };

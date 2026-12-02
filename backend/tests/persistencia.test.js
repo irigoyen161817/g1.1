@@ -9,7 +9,7 @@ const { crearAplicacion } = require('../app');
 const { inicializarBaseDatos, RUTA_BASE_DATOS_MEMORIA } = require('../baseDatos/conexion');
 const { cargarDatosInicialesSiVacia } = require('../baseDatos/cargaInicial');
 const { ejecutarMigraciones, migraciones } = require('../baseDatos/migraciones');
-const { respuestasDeTematica, enviarCorreccion } = require('./utilidades');
+const { respuestasDeTematica, enviarCorreccion, registrarYEntrar } = require('./utilidades');
 const datosPreguntas = require('../datos/preguntas.json');
 
 const TEMATICA_ID = 'cat-filosofia';
@@ -35,18 +35,13 @@ test('las migraciones dejan user_version al dia y crean las tablas requeridas', 
 
 test('la migracion de progreso conserva usuarios y crea progreso_usuarios', () => {
   const baseDatos = new Database(RUTA_BASE_DATOS_MEMORIA);
+  for (const migracion of migraciones.slice(0, 2)) {
+    migracion.ejecutar(baseDatos);
+  }
+  baseDatos.pragma('user_version = 2');
   baseDatos.exec(`
-    CREATE TABLE usuarios (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      nombre TEXT NOT NULL,
-      correo TEXT NOT NULL UNIQUE,
-      hash_contrasena TEXT NOT NULL,
-      rol TEXT NOT NULL CHECK (rol IN ('alumno', 'docente')),
-      fecha_creacion TEXT NOT NULL
-    );
     INSERT INTO usuarios (nombre, correo, hash_contrasena, rol, fecha_creacion)
     VALUES ('Ana', 'ana@example.com', 'hash', 'alumno', '2026-11-30T10:00:00.000Z');
-    PRAGMA user_version = 2;
   `);
 
   ejecutarMigraciones(baseDatos);
@@ -101,12 +96,17 @@ test('el historial se conserva y continua la secuencia al cerrar y reabrir la ba
   try {
     // 1. Primera sesion: registrar una partida y comprobar que se guarda en hist-1
     aplicacion1 = crearAplicacion({ rutaBaseDatos: rutaTemporal });
+    const { token } = await registrarYEntrar(aplicacion1);
     const respuestas1 = respuestasDeTematica(TEMATICA_ID, { correctas: 5 });
 
-    await enviarCorreccion(aplicacion1, {
-      tematicaId: TEMATICA_ID,
-      respuestas: respuestas1
-    }).expect(200);
+    await enviarCorreccion(
+      aplicacion1,
+      {
+        tematicaId: TEMATICA_ID,
+        respuestas: respuestas1
+      },
+      token
+    ).expect(200);
 
     const respuesta1 = await request(aplicacion1).get('/api/historial');
     assert.equal(respuesta1.status, 200);
@@ -143,10 +143,14 @@ test('el historial se conserva y continua la secuencia al cerrar y reabrir la ba
     // 3. Registrar una segunda partida y verificar que genera hist-2 sin colisionar
     const respuestas2 = respuestasDeTematica(TEMATICA_ID, { correctas: 3 });
 
-    await enviarCorreccion(aplicacion2, {
-      tematicaId: TEMATICA_ID,
-      respuestas: respuestas2
-    }).expect(200);
+    await enviarCorreccion(
+      aplicacion2,
+      {
+        tematicaId: TEMATICA_ID,
+        respuestas: respuestas2
+      },
+      token
+    ).expect(200);
 
     const respuesta3 = await request(aplicacion2).get('/api/historial');
     assert.equal(respuesta3.status, 200);

@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
 const { crearAplicacion } = require('../app');
-const { respuestasDeTematica, enviarCorreccion } = require('./utilidades');
+const { respuestasDeTematica, enviarCorreccion, registrarYEntrar } = require('./utilidades');
 
 const TEMATICA_ID = 'cat-filosofia';
 
@@ -15,12 +15,17 @@ test('GET /api/historial de una aplicacion nueva llega vacio', async () => {
 
 test('GET /api/historial registra las partidas y calcula las estadisticas', async () => {
   const aplicacion = crearAplicacion();
+  const { token } = await registrarYEntrar(aplicacion);
 
   for (const correctas of [5, 2]) {
-    await enviarCorreccion(aplicacion, {
-      tematicaId: TEMATICA_ID,
-      respuestas: respuestasDeTematica(TEMATICA_ID, { correctas })
-    }).expect(200);
+    await enviarCorreccion(
+      aplicacion,
+      {
+        tematicaId: TEMATICA_ID,
+        respuestas: respuestasDeTematica(TEMATICA_ID, { correctas })
+      },
+      token
+    ).expect(200);
   }
 
   const respuesta = await request(aplicacion).get('/api/historial');
@@ -50,7 +55,8 @@ test('GET /api/historial no comparte partidas entre aplicaciones', async () => {
   };
 
   for (const aplicacion of [crearAplicacion(), crearAplicacion()]) {
-    await enviarCorreccion(aplicacion, cuerpo).expect(200);
+    const { token } = await registrarYEntrar(aplicacion);
+    await enviarCorreccion(aplicacion, cuerpo, token).expect(200);
     const respuesta = await request(aplicacion).get('/api/historial');
 
     assert.equal(respuesta.body.historial.length, 1);

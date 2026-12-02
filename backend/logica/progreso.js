@@ -11,16 +11,22 @@ const PROGRESO_INICIAL = {
 function actualizarProgreso(progreso, aciertos, ahora) {
   const racha = calcularNuevaRacha(progreso.rachaActual, progreso.fechaUltimaPartida, ahora);
   const puntosGanados = calcularPuntos(aciertos, racha);
+  const multiplicador = calcularMultiplicador(racha);
+  const puntosTotales = progreso.puntosTotales + puntosGanados;
 
   return {
     progreso: {
-      puntosTotales: progreso.puntosTotales + puntosGanados,
+      puntosTotales,
       rachaActual: racha,
       mejorRacha: Math.max(progreso.mejorRacha, racha),
       fechaUltimaPartida: ahora.toISOString()
     },
-    puntosGanados,
-    multiplicador: calcularMultiplicador(racha)
+    gamificacion: {
+      racha,
+      puntosGanados,
+      multiplicador,
+      puntosTotales
+    }
   };
 }
 

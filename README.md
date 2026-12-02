@@ -76,7 +76,7 @@ Cada fichero `*.test.js` de la API cubre un endpoint y prueba todos los códigos
 | :---------------------- | :---------------------------------- | :---------------------------------------------------------------------------- |
 | `tematicas.test.js`     | `GET /api/tematicas`                | `200`                                                                         |
 | `preguntas.test.js`     | `GET /api/preguntas`                | `200` y `404`                                                                 |
-| `corregir.test.js`      | `POST /api/corregir`                | `200`, `400` y `404`                                                          |
+| `corregir.test.js`      | `POST /api/corregir`                | `200`, `400`, `401` y `404`                                                   |
 | `historial.test.js`     | `GET /api/historial`                | `200`                                                                         |
 | `persistencia.test.js`  | Persistencia y SQLite               | Migraciones (`user_version`), carga inicial sin duplicados y reinicio.        |
 | `autenticacion.test.js` | `POST /api/auth/registro`, `/login` | `201`, `200`, `400`, `401`, `403`, `409` y middleware de verificación de JWT. |
@@ -86,7 +86,7 @@ Cada fichero `*.test.js` de la API cubre un endpoint y prueba todos los códigos
 Cada test crea su propia aplicación con `crearAplicacion()`, con el historial vacío, para no depender del estado de otro test. `tests/utilidades.js` reúne las funciones compartidas:
 
 - `respuestasDeTematica(tematicaId, { correctas })`: genera un cuerpo válido para `POST /api/corregir` con tantas respuestas acertadas como indique `correctas` y el resto falladas. Lanza un error si la temática no existe en `datos/preguntas.json`.
-- `enviarCorreccion(aplicacion, cuerpo)`: envía el cuerpo a `POST /api/corregir` de esa aplicación.
+- `enviarCorreccion(aplicacion, cuerpo, token)`: envía el cuerpo a `POST /api/corregir` de esa aplicación, añadiendo `Authorization: Bearer <token>` si se proporciona un token.
 - `registrarYEntrar(aplicacion, { rol, correo })`: registra un usuario de prueba con el rol indicado, hace login y devuelve `{ token, usuario }`. Sirve para obtener un token válido en los tests de endpoints protegidos.
 
 Los tests toman el número de preguntas por cuestionario y de opciones por pregunta de las constantes que exporta `app.js` (`PREGUNTAS_POR_CUESTIONARIO` y `OPCIONES_POR_PREGUNTA`), así no se desincronizan si cambian.
@@ -236,7 +236,7 @@ Devuelve 5 preguntas de la temática al azar (todas si tiene menos), sin `respue
 
 #### `POST /api/corregir`
 
-Corrige las respuestas y registra la partida en el historial. Cada respuesta indica la pregunta y el índice de la opción elegida (de 0 a 3). Ejemplo de cuerpo:
+Requiere sesión iniciada (`Authorization: Bearer <token>`). Corrige las respuestas, registra la partida en el historial y actualiza la racha y los puntos del usuario autenticado. Cada respuesta indica la pregunta y el índice de la opción elegida (de 0 a 3). Ejemplo de cuerpo:
 
 ```json
 {
@@ -356,13 +356,13 @@ La lógica de gamificación está en `backend/logica/` como funciones puras, sin
 - `fechas.js`: `ZONA_HORARIA` (`Europe/Madrid`), `obtenerFechaLocal(fecha)` (día `AAAA-MM-DD` en hora de Madrid) y `diasEntre(fechaA, fechaB)`.
 - `racha.js`: `calcularNuevaRacha(rachaActual, fechaUltimaPartida, fechaHoy)` y `obtenerRachaVigente(rachaActual, fechaUltimaPartida, fechaHoy)`.
 - `puntos.js`: `PUNTOS_POR_ACIERTO` (10), `calcularMultiplicador(racha)` y `calcularPuntos(aciertos, racha)`.
-- `progreso.js`: `actualizarProgreso(progreso, aciertos, ahora)`, que combina racha y puntos y devuelve el progreso persistible junto con `puntosGanados` y `multiplicador`.
+- `progreso.js`: `actualizarProgreso(progreso, aciertos, ahora)`, que combina racha y puntos y devuelve el progreso persistible junto con el objeto `gamificacion`.
 
 **Racha:** cuenta días naturales en hora de Madrid. La primera partida la deja en 1; jugar al día siguiente de la última partida suma 1, jugar el mismo día no la cambia y saltarse un día la reinicia a 1. La racha vigente es 0 si la última partida no fue hoy ni ayer.
 
 **Puntos:** `10 × aciertos × multiplicador`, redondeado al entero, con `multiplicador = min(1 + 0,1 × (racha − 1), 2)`. Con racha de 1 día es ×1 y llega a ×2 con 11 días o más; por ejemplo, 3 aciertos con racha de 4 días dan `30 × 1,3 = 39` puntos.
 
-El progreso se persiste en la tabla `progreso_usuarios` con las columnas `id_usuario`, `puntos_totales`, `racha_actual`, `mejor_racha` y `fecha_ultima_partida`. Mientras no exista sesión de alumno, la aplicación usa `alumno-1` como identificador provisional.
+El progreso se persiste por usuario en la tabla `progreso_usuarios` (`id_usuario` referencia a `usuarios(id)`) con las columnas `id_usuario`, `puntos_totales`, `racha_actual`, `mejor_racha` y `fecha_ultima_partida`.
 
 `POST /api/corregir` incluye el objeto `gamificacion` en sus respuestas exitosas:
 
@@ -401,7 +401,7 @@ La racha del objeto corresponde a la partida recién registrada. El multiplicado
 ### Decisiones técnicas
 
 - **Persistencia en SQLite con migraciones versionadas:** se utiliza SQLite local embebido mediante `better-sqlite3` para almacenar las temáticas, preguntas, historial y progreso en `backend/datos/eduquest.db` sin requerir servicios externos ni servidores adicionales. La tabla `progreso_usuarios` guarda los puntos, la racha actual, la mejor racha y la fecha de la última partida. El esquema se gestiona mediante una lista ordenada de migraciones versionadas y controladas por `PRAGMA user_version`. Si la base de datos está vacía al arrancar, se carga inicialmente desde `datos/preguntas.json`. Los tests utilizan una base en memoria (`:memory:`) para asegurar el aislamiento entre ejecuciones y evitar colisiones de estado.
-- **Usuario provisional y fecha inyectable:** mientras el progreso no se asocie al alumno autenticado (#44), se usa el identificador `alumno-1`. `crearAplicacion({ obtenerAhora })` permite fijar la hora en los tests; por defecto usa la hora real. La misma marca temporal se usa para la racha y el historial de la partida.
+- **Fecha inyectable para los tests:** `crearAplicacion({ obtenerAhora })` permite fijar la hora en los tests; por defecto usa la hora real. La misma marca temporal se usa para la racha y el historial de la partida.
 - **Actualización de gamificación e historial transaccional:** al corregir, el progreso y el historial se calculan y escriben dentro de una transacción SQLite, de modo que una escritura fallida no deje puntos o racha guardados sin su partida.
 - **5 preguntas aleatorias por cuestionario:** la constante `PREGUNTAS_POR_CUESTIONARIO` de `backend/app.js` fija cuántas preguntas sirve `GET /api/preguntas` y cuántas respuestas exige `POST /api/corregir`. Así cada partida es distinta aunque se repita la temática, y una temática puede tener más preguntas en `preguntas.json` sin dejar de poder corregirse. El backend nunca envía la respuesta correcta al cliente, solo en la corrección.
 - **Aplicación separada del arranque (`app.js` e `index.js`):** `crearAplicacion()` monta las rutas sin hacer `listen`, así los tests usan la aplicación con `supertest` sin ocupar un puerto. Cada instancia crea su propio historial y abre su propia base de datos (usando `:memory:` en los tests), de modo que cada prueba parte de un estado vacío; el servidor real crea una sola aplicación, así que su comportamiento no cambia.

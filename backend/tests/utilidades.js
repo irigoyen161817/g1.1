@@ -20,8 +20,12 @@ function respuestasDeTematica(tematicaId, { correctas = 0 } = {}) {
     }));
 }
 
-function enviarCorreccion(aplicacion, cuerpo) {
-  return request(aplicacion).post('/api/corregir').send(cuerpo);
+function enviarCorreccion(aplicacion, cuerpo, token) {
+  const peticion = request(aplicacion).post('/api/corregir').send(cuerpo);
+  if (token) {
+    peticion.set('Authorization', `Bearer ${token}`);
+  }
+  return peticion;
 }
 
 async function registrarYEntrar(aplicacion, { rol = 'alumno', correo } = {}) {

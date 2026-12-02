@@ -1,15 +1,27 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
-const { crearAplicacion, ID_USUARIO_DEFECTO } = require('../app');
+const { crearAplicacion } = require('../app');
 const { crearRepositorioProgreso } = require('../baseDatos/repositorioProgreso');
-const { respuestasDeTematica, enviarCorreccion } = require('./utilidades');
+const { respuestasDeTematica, enviarCorreccion, registrarYEntrar } = require('./utilidades');
 
 const TEMATICA_ID = 'cat-filosofia';
 
-function corregir(cuerpo) {
-  return enviarCorreccion(crearAplicacion(), cuerpo);
+async function corregir(cuerpo) {
+  const aplicacion = crearAplicacion();
+  const { token } = await registrarYEntrar(aplicacion);
+  return enviarCorreccion(aplicacion, cuerpo, token);
 }
+
+test('POST /api/corregir responde 401 sin sesion iniciada', async () => {
+  const respuestas = respuestasDeTematica(TEMATICA_ID, { correctas: 4 });
+  const respuesta = await enviarCorreccion(crearAplicacion(), {
+    tematicaId: TEMATICA_ID,
+    respuestas
+  });
+
+  assert.equal(respuesta.status, 401);
+});
 
 test('POST /api/corregir calcula aciertos, fallos y nota', async () => {
   const respuestas = respuestasDeTematica(TEMATICA_ID, { correctas: 4 });
@@ -28,12 +40,17 @@ test('POST /api/corregir calcula aciertos, fallos y nota', async () => {
 test('POST /api/corregir conserva puntos y actualiza la racha por dias consecutivos', async () => {
   let ahora = new Date('2026-11-30T10:00:00.000Z');
   const aplicacion = crearAplicacion({ obtenerAhora: () => ahora });
+  const { token } = await registrarYEntrar(aplicacion);
   const respuestas = respuestasDeTematica(TEMATICA_ID, { correctas: 5 });
 
-  const primerDia = await enviarCorreccion(aplicacion, {
-    tematicaId: TEMATICA_ID,
-    respuestas
-  });
+  const primerDia = await enviarCorreccion(
+    aplicacion,
+    {
+      tematicaId: TEMATICA_ID,
+      respuestas
+    },
+    token
+  );
   assert.equal(primerDia.status, 200);
   assert.deepEqual(primerDia.body.gamificacion, {
     racha: 1,
@@ -43,10 +60,14 @@ test('POST /api/corregir conserva puntos y actualiza la racha por dias consecuti
   });
 
   ahora = new Date('2026-12-01T10:00:00.000Z');
-  const segundoDia = await enviarCorreccion(aplicacion, {
-    tematicaId: TEMATICA_ID,
-    respuestas
-  });
+  const segundoDia = await enviarCorreccion(
+    aplicacion,
+    {
+      tematicaId: TEMATICA_ID,
+      respuestas
+    },
+    token
+  );
   assert.equal(segundoDia.status, 200);
   assert.deepEqual(segundoDia.body.gamificacion, {
     racha: 2,
@@ -59,16 +80,25 @@ test('POST /api/corregir conserva puntos y actualiza la racha por dias consecuti
 test('POST /api/corregir suma dos partidas perfectas del mismo dia', async () => {
   const ahora = new Date('2026-11-30T10:00:00.000Z');
   const aplicacion = crearAplicacion({ obtenerAhora: () => ahora });
+  const { token } = await registrarYEntrar(aplicacion);
   const respuestas = respuestasDeTematica(TEMATICA_ID, { correctas: 5 });
 
-  const primera = await enviarCorreccion(aplicacion, {
-    tematicaId: TEMATICA_ID,
-    respuestas
-  });
-  const segunda = await enviarCorreccion(aplicacion, {
-    tematicaId: TEMATICA_ID,
-    respuestas
-  });
+  const primera = await enviarCorreccion(
+    aplicacion,
+    {
+      tematicaId: TEMATICA_ID,
+      respuestas
+    },
+    token
+  );
+  const segunda = await enviarCorreccion(
+    aplicacion,
+    {
+      tematicaId: TEMATICA_ID,
+      respuestas
+    },
+    token
+  );
 
   assert.equal(primera.body.gamificacion.puntosGanados, 50);
   assert.equal(segunda.body.gamificacion.racha, 1);
@@ -79,32 +109,45 @@ test('POST /api/corregir suma dos partidas perfectas del mismo dia', async () =>
 test('POST /api/corregir conserva mejor racha, persiste el progreso y usa la fecha inyectada', async () => {
   let ahora = new Date('2026-11-29T10:00:00.000Z');
   const aplicacion = crearAplicacion({ obtenerAhora: () => ahora });
+  const { token, usuario } = await registrarYEntrar(aplicacion);
   const respuestas = respuestasDeTematica(TEMATICA_ID, { correctas: 5 });
 
-  await enviarCorreccion(aplicacion, {
-    tematicaId: TEMATICA_ID,
-    respuestas
-  }).expect(200);
+  await enviarCorreccion(
+    aplicacion,
+    {
+      tematicaId: TEMATICA_ID,
+      respuestas
+    },
+    token
+  ).expect(200);
 
   ahora = new Date('2026-11-30T10:00:00.000Z');
-  await enviarCorreccion(aplicacion, {
-    tematicaId: TEMATICA_ID,
-    respuestas
-  }).expect(200);
+  await enviarCorreccion(
+    aplicacion,
+    {
+      tematicaId: TEMATICA_ID,
+      respuestas
+    },
+    token
+  ).expect(200);
 
   ahora = new Date('2026-12-02T10:00:00.000Z');
-  const partidaTrasDiaSaltado = await enviarCorreccion(aplicacion, {
-    tematicaId: TEMATICA_ID,
-    respuestas
-  });
+  const partidaTrasDiaSaltado = await enviarCorreccion(
+    aplicacion,
+    {
+      tematicaId: TEMATICA_ID,
+      respuestas
+    },
+    token
+  );
 
   assert.equal(partidaTrasDiaSaltado.body.gamificacion.racha, 1);
   assert.equal(partidaTrasDiaSaltado.body.gamificacion.puntosTotales, 155);
 
-  const progreso = crearRepositorioProgreso(aplicacion.baseDatos).obtener(ID_USUARIO_DEFECTO);
+  const progreso = crearRepositorioProgreso(aplicacion.baseDatos).obtener(usuario.id);
 
   assert.deepEqual(progreso, {
-    idUsuario: ID_USUARIO_DEFECTO,
+    idUsuario: usuario.id,
     puntosTotales: 155,
     rachaActual: 1,
     mejorRacha: 2,
@@ -115,21 +158,75 @@ test('POST /api/corregir conserva mejor racha, persiste el progreso y usa la fec
   assert.equal(historial.body.historial.at(-1).fecha, '2026-12-02T10:00:00.000Z');
 });
 
+test('POST /api/corregir separa racha y puntos entre distintos alumnos', async () => {
+  let ahora = new Date('2026-11-30T10:00:00.000Z');
+  const aplicacion = crearAplicacion({ obtenerAhora: () => ahora });
+  const alumno1 = await registrarYEntrar(aplicacion);
+  const alumno2 = await registrarYEntrar(aplicacion);
+
+  await enviarCorreccion(
+    aplicacion,
+    {
+      tematicaId: TEMATICA_ID,
+      respuestas: respuestasDeTematica(TEMATICA_ID, { correctas: 5 })
+    },
+    alumno1.token
+  ).expect(200);
+
+  await enviarCorreccion(
+    aplicacion,
+    {
+      tematicaId: TEMATICA_ID,
+      respuestas: respuestasDeTematica(TEMATICA_ID, { correctas: 3 })
+    },
+    alumno2.token
+  ).expect(200);
+
+  ahora = new Date('2026-12-01T10:00:00.000Z');
+  const segundoDiaAlumno1 = await enviarCorreccion(
+    aplicacion,
+    {
+      tematicaId: TEMATICA_ID,
+      respuestas: respuestasDeTematica(TEMATICA_ID, { correctas: 5 })
+    },
+    alumno1.token
+  );
+
+  assert.equal(segundoDiaAlumno1.status, 200);
+  assert.deepEqual(segundoDiaAlumno1.body.gamificacion, {
+    racha: 2,
+    puntosGanados: 55,
+    multiplicador: 1.1,
+    puntosTotales: 105
+  });
+
+  const progresoAlumno2 = crearRepositorioProgreso(aplicacion.baseDatos).obtener(
+    alumno2.usuario.id
+  );
+  assert.equal(progresoAlumno2.rachaActual, 1);
+  assert.equal(progresoAlumno2.puntosTotales, 30);
+});
+
 test('POST /api/corregir actualiza la racha con una partida suspendida', async () => {
   const ahora = new Date('2026-11-30T10:00:00.000Z');
   const aplicacion = crearAplicacion({ obtenerAhora: () => ahora });
+  const { token, usuario } = await registrarYEntrar(aplicacion);
   const respuestas = respuestasDeTematica(TEMATICA_ID, { correctas: 0 });
 
-  const respuesta = await enviarCorreccion(aplicacion, {
-    tematicaId: TEMATICA_ID,
-    respuestas
-  });
+  const respuesta = await enviarCorreccion(
+    aplicacion,
+    {
+      tematicaId: TEMATICA_ID,
+      respuestas
+    },
+    token
+  );
 
   assert.equal(respuesta.status, 200);
   assert.equal(respuesta.body.gamificacion.racha, 1);
   assert.equal(respuesta.body.gamificacion.puntosGanados, 0);
 
-  const progreso = crearRepositorioProgreso(aplicacion.baseDatos).obtener(ID_USUARIO_DEFECTO);
+  const progreso = crearRepositorioProgreso(aplicacion.baseDatos).obtener(usuario.id);
 
   assert.equal(progreso.rachaActual, 1);
   assert.equal(progreso.fechaUltimaPartida, ahora.toISOString());
@@ -138,18 +235,27 @@ test('POST /api/corregir actualiza la racha con una partida suspendida', async (
 test('POST /api/corregir usa el dia local de Madrid cerca de medianoche', async () => {
   let ahora = new Date('2026-11-30T23:30:00.000Z');
   const aplicacion = crearAplicacion({ obtenerAhora: () => ahora });
+  const { token } = await registrarYEntrar(aplicacion);
   const respuestas = respuestasDeTematica(TEMATICA_ID, { correctas: 5 });
 
-  await enviarCorreccion(aplicacion, {
-    tematicaId: TEMATICA_ID,
-    respuestas
-  }).expect(200);
+  await enviarCorreccion(
+    aplicacion,
+    {
+      tematicaId: TEMATICA_ID,
+      respuestas
+    },
+    token
+  ).expect(200);
 
   ahora = new Date('2026-12-01T10:00:00.000Z');
-  const respuesta = await enviarCorreccion(aplicacion, {
-    tematicaId: TEMATICA_ID,
-    respuestas
-  });
+  const respuesta = await enviarCorreccion(
+    aplicacion,
+    {
+      tematicaId: TEMATICA_ID,
+      respuestas
+    },
+    token
+  );
 
   assert.equal(respuesta.status, 200);
   assert.equal(respuesta.body.gamificacion.racha, 1);
@@ -158,6 +264,7 @@ test('POST /api/corregir usa el dia local de Madrid cerca de medianoche', async 
 
 test('POST /api/corregir revierte el progreso si falla al guardar el historial', async () => {
   const aplicacion = crearAplicacion();
+  const { token, usuario } = await registrarYEntrar(aplicacion);
   aplicacion.baseDatos.exec(`
     CREATE TRIGGER provocar_fallo_historial
     BEFORE INSERT ON historial
@@ -167,16 +274,20 @@ test('POST /api/corregir revierte el progreso si falla al guardar el historial',
   `);
   const respuestas = respuestasDeTematica(TEMATICA_ID, { correctas: 5 });
 
-  const respuesta = await enviarCorreccion(aplicacion, {
-    tematicaId: TEMATICA_ID,
-    respuestas
-  });
+  const respuesta = await enviarCorreccion(
+    aplicacion,
+    {
+      tematicaId: TEMATICA_ID,
+      respuestas
+    },
+    token
+  );
 
   assert.equal(respuesta.status, 500);
   assert.deepEqual(respuesta.body, {
     error: 'No se pudo guardar la correccion'
   });
-  assert.equal(crearRepositorioProgreso(aplicacion.baseDatos).obtener(ID_USUARIO_DEFECTO), null);
+  assert.equal(crearRepositorioProgreso(aplicacion.baseDatos).obtener(usuario.id), null);
   assert.equal(
     aplicacion.baseDatos.prepare('SELECT COUNT(*) AS total FROM historial').get().total,
     0
@@ -187,12 +298,17 @@ test('POST /api/corregir responde 500 si obtenerAhora devuelve una fecha invalid
   const aplicacion = crearAplicacion({
     obtenerAhora: () => new Date('fecha invalida')
   });
+  const { token } = await registrarYEntrar(aplicacion);
   const respuestas = respuestasDeTematica(TEMATICA_ID, { correctas: 5 });
 
-  const respuesta = await enviarCorreccion(aplicacion, {
-    tematicaId: TEMATICA_ID,
-    respuestas
-  });
+  const respuesta = await enviarCorreccion(
+    aplicacion,
+    {
+      tematicaId: TEMATICA_ID,
+      respuestas
+    },
+    token
+  );
 
   assert.equal(respuesta.status, 500);
   assert.deepEqual(respuesta.body, {

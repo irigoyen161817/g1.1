@@ -59,7 +59,7 @@ const migraciones = [
     ejecutar(baseDatos) {
       baseDatos.exec(`
         CREATE TABLE IF NOT EXISTS progreso_usuarios (
-          id_usuario TEXT PRIMARY KEY,
+          id_usuario INTEGER PRIMARY KEY REFERENCES usuarios(id),
           puntos_totales INTEGER NOT NULL DEFAULT 0,
           racha_actual INTEGER NOT NULL DEFAULT 0,
           mejor_racha INTEGER NOT NULL DEFAULT 0,
