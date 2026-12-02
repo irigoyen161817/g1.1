@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { peticionApi } from './api'
+import { useApi } from './api'
 import { esSesionValida, useSesion } from './contextoSesion'
 import { rutaInicioDeRol } from './utils'
 
 export function useEnvioAutenticacion(ruta) {
   const navigate = useNavigate()
   const { iniciarSesion } = useSesion()
+  const peticion = useApi()
   const [estaEnviando, setEstaEnviando] = useState(false)
   const [mensajeError, setMensajeError] = useState('')
 
@@ -15,7 +16,7 @@ export function useEnvioAutenticacion(ruta) {
     setMensajeError('')
 
     try {
-      const datos = await peticionApi(ruta, { metodo: 'POST', cuerpo })
+      const datos = await peticion(ruta, { metodo: 'POST', cuerpo })
 
       if (!esSesionValida(datos)) {
         throw new Error('Respuesta inesperada del servidor. Inténtalo de nuevo.')

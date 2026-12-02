@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useApi } from '../api'
 import ControlesPregunta from './ControlesPregunta'
 import ResumenCuestionario from './ResumenCuestionario'
 import ProgresoCuestionario from './ProgresoCuestionario'
@@ -20,6 +21,7 @@ function construirCuerpoCorreccion(tematicaId, preguntas, respuestas) {
 }
 
 function PantallaPregunta({ tematicaId, preguntas, alSalir }) {
+  const peticion = useApi()
   const [indicePregunta, setIndicePregunta] = useState(0)
   const [respuestas, setRespuestas] = useState(() => crearRespuestasIniciales(preguntas.length))
   const [cuestionarioFinalizado, setCuestionarioFinalizado] = useState(false)
@@ -54,19 +56,7 @@ function PantallaPregunta({ tematicaId, preguntas, alSalir }) {
 
     try {
       const cuerpo = construirCuerpoCorreccion(tematicaId, preguntas, respuestas)
-      const respuesta = await fetch('/api/corregir', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(cuerpo),
-      })
-
-      if (!respuesta.ok) {
-        throw new Error('Error al corregir el cuestionario en el servidor')
-      }
-
-      const datosResultado = await respuesta.json()
+      const datosResultado = await peticion('/api/corregir', { metodo: 'POST', cuerpo })
 
       if (
         !datosResultado ||
