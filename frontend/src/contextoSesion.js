@@ -25,6 +25,7 @@ function esTokenVigente(token) {
 export function esSesionValida(sesion) {
   return (
     typeof sesion?.token === 'string' &&
+    typeof sesion.usuario?.nombre === 'string' &&
     ROLES_VALIDOS.includes(sesion.usuario?.rol) &&
     esTokenVigente(sesion.token)
   )
