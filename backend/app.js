@@ -4,6 +4,8 @@ const { inicializarBaseDatos, RUTA_BASE_DATOS_MEMORIA } = require('./baseDatos/c
 const { crearRepositorioTematicas } = require('./baseDatos/repositorioTematicas');
 const { crearRepositorioPreguntas } = require('./baseDatos/repositorioPreguntas');
 const { crearRepositorioHistorial } = require('./baseDatos/repositorioHistorial');
+const { crearRepositorioProgreso } = require('./baseDatos/repositorioProgreso');
+const { actualizarProgreso } = require('./logica/progreso');
 const { crearRutasAutenticacion } = require('./autenticacion/autenticacionControlador');
 const { requerirSesion, requerirRol } = require('./autenticacion/autenticacionMiddleware');
 const { validarDatosPregunta } = require('./logica/validarPregunta');
@@ -41,12 +43,16 @@ function calcularEstadisticasHistorial(entradasHistorial) {
   );
 }
 
-function crearAplicacion({ rutaBaseDatos = RUTA_BASE_DATOS_MEMORIA } = {}) {
+function crearAplicacion({
+  rutaBaseDatos = RUTA_BASE_DATOS_MEMORIA,
+  obtenerAhora = () => new Date()
+} = {}) {
   const aplicacion = express();
   const baseDatos = inicializarBaseDatos(rutaBaseDatos);
   const repositorioTematicas = crearRepositorioTematicas(baseDatos);
   const repositorioPreguntas = crearRepositorioPreguntas(baseDatos);
   const repositorioHistorial = crearRepositorioHistorial(baseDatos);
+  const repositorioProgreso = crearRepositorioProgreso(baseDatos);
   const { registrarUsuario, iniciarSesion } = crearRutasAutenticacion(baseDatos);
 
   aplicacion.baseDatos = baseDatos;
@@ -69,6 +75,33 @@ function crearAplicacion({ rutaBaseDatos = RUTA_BASE_DATOS_MEMORIA } = {}) {
 
   aplicacion.post('/api/auth/registro', registrarUsuario);
   aplicacion.post('/api/auth/login', iniciarSesion);
+
+  function registrarPartida({ idUsuario, tematica, aciertos, total, nota }) {
+    const ahora = obtenerAhora();
+
+    // Mantener progreso e historial juntos evita guardar racha o puntos sin la partida correspondiente.
+    return baseDatos.transaction(() => {
+      const progreso = repositorioProgreso.obtener(idUsuario);
+      const resultadoProgreso = actualizarProgreso(progreso, aciertos, ahora);
+
+      repositorioProgreso.guardar({
+        idUsuario,
+        ...resultadoProgreso.progreso
+      });
+
+      repositorioHistorial.guardar({
+        id: repositorioHistorial.obtenerSiguienteId(),
+        fecha: ahora,
+        tematica,
+        aciertos,
+        total,
+        nota,
+        idUsuario
+      });
+
+      return resultadoProgreso;
+    })();
+  }
 
   aplicacion.get('/api/tematicas', (peticion, respuesta) => {
     const tematicas = repositorioTematicas.obtenerTodas();
@@ -128,7 +161,7 @@ function crearAplicacion({ rutaBaseDatos = RUTA_BASE_DATOS_MEMORIA } = {}) {
     }
   );
 
-  aplicacion.post('/api/corregir', (peticion, respuesta) => {
+  aplicacion.post('/api/corregir', requerirSesion, requerirRol('alumno'), (peticion, respuesta) => {
     const { tematicaId, respuestas } = peticion.body ?? {};
 
     if (
@@ -142,16 +175,16 @@ function crearAplicacion({ rutaBaseDatos = RUTA_BASE_DATOS_MEMORIA } = {}) {
       return;
     }
 
-    const categoria = repositorioTematicas.obtenerPorId(String(tematicaId));
+    const tematica = repositorioTematicas.obtenerPorId(String(tematicaId));
 
-    if (!categoria) {
+    if (!tematica) {
       respuesta.status(404).json({
         error: 'La tematica solicitada no existe'
       });
       return;
     }
 
-    const preguntasDeTematica = repositorioPreguntas.obtenerPorTematica(categoria.id);
+    const preguntasDeTematica = repositorioPreguntas.obtenerPorTematica(tematica.id);
 
     // GET /api/preguntas sirve un subconjunto de la tematica, asi que se esperan tantas respuestas
     // como preguntas tiene un cuestionario (o todas si la tematica tiene menos), no el total
@@ -210,21 +243,35 @@ function crearAplicacion({ rutaBaseDatos = RUTA_BASE_DATOS_MEMORIA } = {}) {
     const aciertos = detalle.filter(({ esCorrecta }) => esCorrecta).length;
     const fallos = detalle.length - aciertos;
     const nota = Number(((aciertos / detalle.length) * 10).toFixed(1));
+    let resultadoProgreso;
 
-    repositorioHistorial.guardar({
-      id: repositorioHistorial.obtenerSiguienteId(),
-      tematicaId: categoria.id,
-      tematicaNombre: categoria.nombre,
+    try {
+      resultadoProgreso = registrarPartida({
+        idUsuario: peticion.usuario.id,
+        tematica,
+        aciertos,
+        total: detalle.length,
+        nota
+      });
+    } catch (error) {
+      console.error('Error al guardar la correccion:', error);
+      respuesta.status(500).json({
+        error: 'No se pudo guardar la correccion'
+      });
+      return;
+    }
+
+    respuesta.json({
       aciertos,
-      total: detalle.length,
-      nota
+      fallos,
+      nota,
+      detalle,
+      gamificacion: resultadoProgreso.gamificacion
     });
-
-    respuesta.json({ aciertos, fallos, nota, detalle });
   });
 
-  aplicacion.get('/api/historial', (peticion, respuesta) => {
-    const listaHistorial = repositorioHistorial.obtenerTodas();
+  aplicacion.get('/api/historial', requerirSesion, requerirRol('alumno'), (peticion, respuesta) => {
+    const listaHistorial = repositorioHistorial.obtenerPorUsuario(peticion.usuario.id);
     const estadisticas = calcularEstadisticasHistorial(listaHistorial);
 
     respuesta.json({

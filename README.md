@@ -77,8 +77,8 @@ Cada fichero `*.test.js` de la API cubre un endpoint y prueba todos los códigos
 | `tematicas.test.js`     | `GET /api/tematicas`                | `200`                                                                         |
 | `preguntas.test.js`     | `GET /api/preguntas`                | `200` y `404`                                                                 |
 | `crearPregunta.test.js` | `POST /api/preguntas`               | `201`, `400`, `401`, `403` y `404`                                            |
-| `corregir.test.js`      | `POST /api/corregir`                | `200`, `400` y `404`                                                          |
-| `historial.test.js`     | `GET /api/historial`                | `200`                                                                         |
+| `corregir.test.js`      | `POST /api/corregir`                | `200`, `400`, `401`, `403`, `404` y `500`                                     |
+| `historial.test.js`     | `GET /api/historial`                | `200`, `401` y `403`                                                          |
 | `persistencia.test.js`  | Persistencia y SQLite               | Migraciones (`user_version`), carga inicial sin duplicados y reinicio.        |
 | `autenticacion.test.js` | `POST /api/auth/registro`, `/login` | `201`, `200`, `400`, `401`, `403`, `409` y middleware de verificación de JWT. |
 
@@ -87,7 +87,8 @@ Cada fichero `*.test.js` de la API cubre un endpoint y prueba todos los códigos
 Cada test crea su propia aplicación con `crearAplicacion()`, con el historial vacío, para no depender del estado de otro test. `tests/utilidades.js` reúne las funciones compartidas:
 
 - `respuestasDeTematica(tematicaId, { correctas })`: genera un cuerpo válido para `POST /api/corregir` con tantas respuestas acertadas como indique `correctas` y el resto falladas. Lanza un error si la temática no existe en `datos/preguntas.json`.
-- `enviarCorreccion(aplicacion, cuerpo)`: envía el cuerpo a `POST /api/corregir` de esa aplicación.
+- `enviarCorreccion(aplicacion, cuerpo, token)`: envía el cuerpo a `POST /api/corregir` de esa aplicación, adjuntando `Authorization: Bearer <token>` si se indica.
+- `obtenerHistorial(aplicacion, token)`: consulta `GET /api/historial` adjuntando `Authorization: Bearer <token>` si se indica.
 - `registrarYEntrar(aplicacion, { rol, correo })`: registra un usuario de prueba con el rol indicado, hace login y devuelve `{ token, usuario }`. Sirve para obtener un token válido en los tests de endpoints protegidos.
 
 Los tests toman el número de preguntas por cuestionario y de opciones por pregunta de las constantes que exporta `app.js` (`PREGUNTAS_POR_CUESTIONARIO` y `OPCIONES_POR_PREGUNTA`), así no se desincronizan si cambian.
@@ -135,9 +136,10 @@ g1.1/
 │   │   ├── repositorioTematicas.js  consultas de temáticas
 │   │   ├── repositorioPreguntas.js  consultas de preguntas y opciones
 │   │   ├── repositorioHistorial.js  persistencia y lectura de partidas
+│   │   ├── repositorioProgreso.js   persistencia de racha y puntos por usuario
 │   │   └── repositorioUsuarios.js   alta y búsqueda de usuarios por correo
 │   ├── tests/                  tests de la API, de la lógica, de persistencia y utilidades compartidas
-│   ├── logica/                 funciones puras de racha, puntos, fechas y validación de preguntas
+│   ├── logica/                 funciones puras de fechas, racha, puntos, progreso y validación de preguntas
 │   └── datos/
 │       ├── preguntas.json      datos semilla para la carga inicial
 │       └── eduquest.db         base de datos SQLite local (ignorado en git)
@@ -165,27 +167,28 @@ g1.1/
 
 ### Backend
 
-El punto de entrada es `backend/index.js`, que arranca el servidor en `PUERTO` sobre la base de datos configurada en `RUTA_BASE_DATOS` (por defecto `backend/datos/eduquest.db`). La aplicación Express se define en `backend/app.js` mediante `crearAplicacion({ rutaBaseDatos })`, permitiendo que los tests ejecuten una base en memoria (`:memory:`) totalmente aislada sin ocupar puertos ni tocar el archivo local.
+El punto de entrada es `backend/index.js`, que arranca el servidor en `PUERTO` sobre la base de datos configurada en `RUTA_BASE_DATOS` (por defecto `backend/datos/eduquest.db`). La aplicación Express se define en `backend/app.js` mediante `crearAplicacion({ rutaBaseDatos, obtenerAhora })`, permitiendo que los tests ejecuten una base en memoria (`:memory:`) totalmente aislada y fijar la fecha mediante `obtenerAhora`.
 
-Los datos se gestionan a través de repositorios desacoplados (`repositorioTematicas`, `repositorioPreguntas`, `repositorioHistorial`, `repositorioUsuarios`) que interactúan con las siguientes tablas SQLite:
+Los datos se gestionan a través de repositorios desacoplados (`repositorioTematicas`, `repositorioPreguntas`, `repositorioHistorial`, `repositorioProgreso`, `repositorioUsuarios`) que interactúan con las siguientes tablas SQLite:
 
 - `tematicas`: almacena el identificador (`id`), `nombre`, `descripcion` y la ruta del `logo`.
 - `preguntas`: almacena cada pregunta con su clave primaria (`id`), clave foránea `id_tematica` referenciando a `tematicas(id)`, el `enunciado`, las `opciones` (array serializado en JSON) y el índice de `respuesta_correcta`.
-- `historial`: almacena cada partida completada con su clave primaria (`id`), `fecha`, clave foránea `id_tematica`, `nombre_tematica`, `aciertos`, `total` y la `nota` obtenida.
+- `historial`: almacena cada partida completada con su clave primaria (`id`), `fecha`, claves foráneas `id_tematica` e `id_usuario`, `nombre_tematica`, `aciertos`, `total` y la `nota` obtenida. Las partidas anteriores a la migración quedan sin usuario (`NULL`) y no se muestran a ningún alumno.
+- `progreso_usuarios`: almacena el progreso por alumno, con `id_usuario` como clave primaria y clave foránea a `usuarios(id)` (`fk_progreso_usuarios_usuario`), además de `puntos_totales`, `racha_actual`, `mejor_racha` y `fecha_ultima_partida`.
 - `usuarios`: almacena cada cuenta registrada con su clave primaria autoincremental (`id`), `nombre`, `correo` (único y normalizado en minúsculas), `hash_contrasena` (cifrada con `bcryptjs`), `rol` (`alumno` o `docente`) y `fecha_creacion`.
 
 `app.js` también exporta `PREGUNTAS_POR_CUESTIONARIO` (5) y `OPCIONES_POR_PREGUNTA` (4), que usan las validaciones y los tests.
 
-| Método | Ruta                 | Parámetros                                                           |
-| :----- | :------------------- | :------------------------------------------------------------------- |
-| POST   | `/api/auth/registro` | Body `{ nombre, correo, contrasena, rol }`                           |
-| POST   | `/api/auth/login`    | Body `{ correo, contrasena }`                                        |
-| GET    | `/api/tematicas`     | —                                                                    |
-| GET    | `/api/preguntas`     | Query `id` o `tematica` (nombre, sin distinguir mayúsculas)          |
-| POST   | `/api/preguntas`     | Body `{ tematicaId, enunciado, opciones, respuestaCorrecta }`        |
-| POST   | `/api/corregir`      | Body `{ tematicaId, respuestas: [{ idPregunta, indiceRespuesta }] }` |
-| GET    | `/api/historial`     | —                                                                    |
-| GET    | `/api/mensajes`      | —                                                                    |
+| Método | Ruta                 | Acceso           | Parámetros                                                           |
+| :----- | :------------------- | :--------------- | :------------------------------------------------------------------- |
+| POST   | `/api/auth/registro` | Público          | Body `{ nombre, correo, contrasena, rol }`                           |
+| POST   | `/api/auth/login`    | Público          | Body `{ correo, contrasena }`                                        |
+| GET    | `/api/tematicas`     | Público          | —                                                                    |
+| GET    | `/api/preguntas`     | Público          | Query `id` o `tematica` (nombre, sin distinguir mayúsculas)          |
+| POST   | `/api/preguntas`     | Sesión `docente` | Body `{ tematicaId, enunciado, opciones, respuestaCorrecta }`        |
+| POST   | `/api/corregir`      | Sesión `alumno`  | Body `{ tematicaId, respuestas: [{ idPregunta, indiceRespuesta }] }` |
+| GET    | `/api/historial`     | Sesión `alumno`  | —                                                                    |
+| GET    | `/api/mensajes`      | Público          | —                                                                    |
 
 Cuando una petición falla, la respuesta lleva el código de error HTTP y un cuerpo con el motivo, por ejemplo `{ "error": "La tematica solicitada no existe" }`.
 
@@ -261,7 +264,7 @@ Si la temática no existe responde `404` `{ "error": "La tematica solicitada no 
 
 #### `POST /api/corregir`
 
-Corrige las respuestas y registra la partida en el historial. Cada respuesta indica la pregunta y el índice de la opción elegida (de 0 a 3). Ejemplo de cuerpo:
+Requiere sesión de `alumno` (`Authorization: Bearer <token>`; `401` sin sesión, `403` si el rol es `docente`). Corrige las respuestas, registra la partida en el historial y actualiza la racha y los puntos del alumno autenticado (`id_usuario`). La respuesta incluye `gamificacion` con la racha, los puntos ganados, el multiplicador y el total acumulado. Cada respuesta indica la pregunta y el índice de la opción elegida (de 0 a 3). Ejemplo de cuerpo:
 
 ```json
 {
@@ -280,6 +283,12 @@ Respuesta (en el ejemplo, el detalle de solo dos preguntas):
   "aciertos": 4,
   "fallos": 1,
   "nota": 8,
+  "gamificacion": {
+    "racha": 2,
+    "puntosGanados": 44,
+    "multiplicador": 1.1,
+    "puntosTotales": 94
+  },
   "detalle": [
     {
       "idPregunta": "preg-fil-01",
@@ -301,7 +310,7 @@ La `nota` es sobre 10 con un decimal. Responde `400` si el cuerpo no es válido,
 
 #### `GET /api/historial`
 
-Devuelve las partidas corregidas en orden cronológico ascendente y las estadísticas por temática (`totalTests` y `notaMedia`). Con el historial vacío, los dos arrays llegan vacíos.
+Requiere sesión de `alumno` (`401` sin sesión, `403` si el rol es `docente`). Devuelve las partidas corregidas del alumno autenticado en orden cronológico ascendente y sus estadísticas por temática (`totalTests` y `notaMedia`). Con el historial vacío, los dos arrays llegan vacíos.
 
 ```json
 {
@@ -327,7 +336,7 @@ Devuelve las partidas corregidas en orden cronológico ascendente y las estadís
 }
 ```
 
-El historial se almacena en la base de datos SQLite local del backend (`backend/datos/eduquest.db`). Es persistente entre reinicios del servidor y compartido por todos los clientes, por lo que las estadísticas agregan las partidas de todos los usuarios.
+El historial se almacena en la base de datos SQLite local del backend (`backend/datos/eduquest.db`). Es persistente entre reinicios del servidor y cada alumno solo ve sus propias partidas; las anteriores a la incorporación de `id_usuario` quedan sin usuario y no se muestran a nadie.
 
 #### `GET /api/mensajes`
 
@@ -356,16 +365,17 @@ flowchart LR
   H -->|repetir suspendido| C
 ```
 
-| Ruta                        | Pantalla         | Componente principal  | Qué muestra                                                                             | Componentes hijos                                                                                                            |
-| :-------------------------- | :--------------- | :-------------------- | :-------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
-| `/`                         | Temáticas        | `SeleccionTematica`   | Una tarjeta por temática y el botón para ver el historial                               | `Encabezado`, `TarjetaTematica`, `AccesoHistorial`                                                                           |
-| `/cuestionario/:tematicaId` | Cuestionario     | `PaginaCuestionario`  | Carga y muestra el cuestionario o 404                                                   | `Encabezado`, `PantallaPregunta` (con `ProgresoCuestionario`, `TarjetaPregunta`, `ControlesPregunta`, `ResumenCuestionario`) |
-| —                           | Resumen          | `ResumenCuestionario` | La nota, los aciertos y fallos, y el detalle de cada pregunta                           | `DetallePregunta`                                                                                                            |
-| `/historial`                | Historial        | `PanelHistorial`      | Resumen de partidas, dos gráficos, las últimas partidas y opción de repetir suspendidos | `Encabezado`, `EvolucionHistorial` (líneas), `EstadisticasCategorias` (barras)                                               |
-| `/login`                    | Inicio de sesión | `PaginaInicioSesion`  | Formulario de correo y contraseña                                                       | `TarjetaAutenticacion` (con `Encabezado`)                                                                                    |
-| `/registro`                 | Registro         | `PaginaRegistro`      | Formulario de nombre, correo, contraseña y rol (Alumno/Profesor)                        | `TarjetaAutenticacion` (con `Encabezado`)                                                                                    |
+| Ruta                        | Acceso           | Pantalla         | Componente principal  | Qué muestra                                                                             | Componentes hijos                                                                                                            |
+| :-------------------------- | :--------------- | :--------------- | :-------------------- | :-------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
+| `/`                         | `alumno`         | Temáticas        | `SeleccionTematica`   | Una tarjeta por temática y el botón para ver el historial                               | `Encabezado`, `TarjetaTematica`, `AccesoHistorial`                                                                           |
+| `/cuestionario/:tematicaId` | `alumno`         | Cuestionario     | `PaginaCuestionario`  | Carga y muestra el cuestionario o 404                                                   | `Encabezado`, `PantallaPregunta` (con `ProgresoCuestionario`, `TarjetaPregunta`, `ControlesPregunta`, `ResumenCuestionario`) |
+| —                           | `alumno`         | Resumen          | `ResumenCuestionario` | La nota, los aciertos y fallos, y el detalle de cada pregunta                           | `DetallePregunta`                                                                                                            |
+| `/historial`                | `alumno`         | Historial        | `PanelHistorial`      | Resumen de partidas, dos gráficos, las últimas partidas y opción de repetir suspendidos | `Encabezado`, `EvolucionHistorial` (líneas), `EstadisticasCategorias` (barras)                                               |
+| `/docente`                  | `docente`        | Panel docente    | `PanelDocente`        | Accesos a añadir preguntas (`/docente/preguntas/nueva`) y revisar propuestas (`/docente/propuestas`) | `Encabezado`                                                                                                                 |
+| `/login`                    | Público          | Inicio de sesión | `PaginaInicioSesion`  | Formulario de correo y contraseña                                                       | `TarjetaAutenticacion` (con `Encabezado`)                                                                                    |
+| `/registro`                 | Público          | Registro         | `PaginaRegistro`      | Formulario de nombre, correo, contraseña y rol (Alumno/Profesor)                        | `TarjetaAutenticacion` (con `Encabezado`)                                                                                    |
 
-La redirección `*` → `/` lleva cualquier otra ruta a la selección de temáticas.
+La redirección `*` → `/` lleva cualquier otra ruta a `/` (y `RutaProtegida` redirige desde ahí a `/login` si no hay sesión o a `/docente` si el rol es `docente`).
 
 - **Navegación:** gestionada mediante `react-router-dom` v7 con `BrowserRouter`, `Routes` y `Route` en `App.jsx`, permitiendo recargar o compartir la URL y usar el botón "atrás" del navegador. `SeleccionTematica` navega mediante `useNavigate`, mientras que `PanelHistorial` combina `useNavigate` (botón de volver a las temáticas) con `<Link>` (botón para repetir exámenes suspendidos). El resumen sigue siendo un estado dentro del cuestionario.
 - **Utilidades compartidas (`src/utils.js`):** `formatearNota`, `formatearFecha`, `obtenerClaseNota` (color de la nota con umbrales en `NOTA_MINIMA_APROBADO = 5` y `NOTA_MINIMA_ALTA = 8`), `esNotaAprobada` y `obtenerRutaCuestionario` (construcción centralizada de la ruta del cuestionario para una temática) y `rutaInicioDeRol(rol)` (`/` para el alumno y `/docente` para el docente), para que los criterios de aprobado, formato y navegación sean consistentes en toda la aplicación.
@@ -376,20 +386,25 @@ La redirección `*` → `/` lleva cualquier otra ruta a la selección de temáti
 - **`useApi()` (`src/api.js`):** devuelve `peticion(ruta, { metodo, cuerpo, senal })`, construida sobre `peticionApi`, que añade `Authorization: Bearer <token>` si hay sesión. Si recibe un error con estado 401 teniendo sesión, llama a `cerrarSesion()` y relanza el error. `senal` es la `signal` de un `AbortController`, para cancelar la petición al desmontar el componente. Todas las llamadas al backend de los componentes usan `useApi`; no queda ningún `fetch` directo fuera de `api.js`. La función devuelta no cambia al iniciar o cerrar sesión (el token se lee de una ref), así los efectos que piden datos no se relanzan por un cambio de sesión.
 - **`useSesion()`:** devuelve `{ token, usuario, estaAutenticado, iniciarSesion, cerrarSesion }`. `ProveedorSesion` envuelve la aplicación en `App.jsx` y guarda la sesión en `localStorage` con la clave `eduquest-sesion`, así se conserva al recargar. Si `localStorage` falla o tiene datos corruptos, con un rol desconocido o con el token caducado, la aplicación arranca sin sesión y la sesión inválida se borra de `localStorage`. `esSesionValida(sesion)` (en `src/contextoSesion.js`) hace esa comprobación tanto para la sesión guardada como para la respuesta del backend; para la caducidad lee el campo `exp` del JWT sin verificar la firma, que la comprueba el backend.
 - **Cabecera (`Encabezado`):** con sesión iniciada muestra el nombre del usuario y el botón "Cerrar sesión", que cierra la sesión y lleva a `/login`.
-- **Pantallas `/login` y `/registro`:** llaman a `POST /api/auth/login` y `POST /api/auth/registro`; si van bien (y la respuesta trae `token` y un `usuario.rol` válido, `alumno` o `docente`) inician la sesión y navegan a la ruta de inicio del rol, y si fallan muestran el mensaje del backend (por ejemplo, "Ya existe una cuenta con ese correo"). Las dos comparten ese envío mediante el hook `useEnvioAutenticacion(ruta)` (`src/useEnvioAutenticacion.js`), que devuelve `{ enviar, estaEnviando, mensajeError }`. Cada pantalla enlaza con la otra. Con sesión iniciada, `/login` y `/registro` redirigen a la ruta de inicio del rol (componente `RutaSinSesion` de `App.jsx`).
-- Todavía no se protege ninguna ruta: sin sesión, el cuestionario y el historial funcionan igual que antes. Con sesión, sus peticiones ya llevan el token, aunque el backend aún no lo exige. `/docente` aún no existe, así que la redirección `*` lleva al docente a `/`.
+- **Pantallas `/login` y `/registro`:** llaman a `POST /api/auth/login` y `POST /api/auth/registro`; si van bien (y la respuesta trae `token` y un `usuario.rol` válido, `alumno` o `docente`) inician la sesión y navegan a la ruta de inicio del rol, y si fallan muestran el mensaje del backend (por ejemplo, "Ya existe una cuenta con ese correo"). Las dos comparten ese envío mediante el hook `useEnvioAutenticacion(ruta)` (`src/useEnvioAutenticacion.js`), que devuelve `{ enviar, estaEnviando, mensajeError }`. Cada pantalla enlaza con la otra. Con sesión iniciada, `/login` y `/registro` redirigen a la ruta de inicio del rol (componente `RutaSinSesion` en `src/components/RutaSinSesion.jsx`).
+- **Protección de rutas (`RutaProtegida` en `src/components/RutaProtegida.jsx`):** actúa como ruta de layout en `App.jsx` para restringir el acceso según la sesión y el rol. Si no hay sesión iniciada, redirige a `/login`; si el rol del usuario no coincide con el requerido (`alumno` para `/`, `/cuestionario/:tematicaId` y `/historial`, o `docente` para `/docente`), redirige a `rutaInicioDeRol(usuario.rol)`.
 
 #### Racha y puntos
 
-La lógica de gamificación está en `backend/logica/` como funciones puras, sin base de datos ni sesión, y todavía no la usa ningún endpoint:
+La lógica de gamificación está en `backend/logica/` como funciones puras, sin sesión. `POST /api/corregir` usa estas funciones para actualizar el progreso:
 
 - `fechas.js`: `ZONA_HORARIA` (`Europe/Madrid`), `obtenerFechaLocal(fecha)` (día `AAAA-MM-DD` en hora de Madrid) y `diasEntre(fechaA, fechaB)`.
 - `racha.js`: `calcularNuevaRacha(rachaActual, fechaUltimaPartida, fechaHoy)` y `obtenerRachaVigente(rachaActual, fechaUltimaPartida, fechaHoy)`.
 - `puntos.js`: `PUNTOS_POR_ACIERTO` (10), `calcularMultiplicador(racha)` y `calcularPuntos(aciertos, racha)`.
+- `progreso.js`: `actualizarProgreso(progreso, aciertos, ahora)`, que combina racha y puntos y devuelve el progreso persistible junto con el objeto `gamificacion`.
 
 **Racha:** cuenta días naturales en hora de Madrid. La primera partida la deja en 1; jugar al día siguiente de la última partida suma 1, jugar el mismo día no la cambia y saltarse un día la reinicia a 1. La racha vigente es 0 si la última partida no fue hoy ni ayer.
 
 **Puntos:** `10 × aciertos × multiplicador`, redondeado al entero, con `multiplicador = min(1 + 0,1 × (racha − 1), 2)`. Con racha de 1 día es ×1 y llega a ×2 con 11 días o más; por ejemplo, 3 aciertos con racha de 4 días dan `30 × 1,3 = 39` puntos.
+
+El progreso se persiste por usuario en `progreso_usuarios`; su esquema y claves se detallan en [Backend](#backend).
+
+`POST /api/corregir` incluye el objeto `gamificacion` en sus respuestas exitosas (véase el [ejemplo de respuesta](#post-apicorregir)). La racha corresponde a la partida recién registrada; el multiplicador se calcula con esa racha y los puntos totales acumulan las partidas anteriores.
 
 ### Dependencias
 
@@ -412,7 +427,9 @@ La lógica de gamificación está en `backend/logica/` como funciones puras, sin
 
 ### Decisiones técnicas
 
-- **Persistencia en SQLite con migraciones versionadas:** se utiliza SQLite local embebido mediante `better-sqlite3` para almacenar las temáticas, preguntas e historial en `backend/datos/eduquest.db` sin requerir servicios externos ni servidores adicionales. El esquema se gestiona mediante una lista ordenada de migraciones versionadas y controladas por `PRAGMA user_version`. Si la base de datos está vacía al arrancar, se carga inicialmente desde `datos/preguntas.json`. Los tests utilizan una base en memoria (`:memory:`) para asegurar el aislamiento entre ejecuciones y evitar colisiones de estado.
+- **Persistencia en SQLite con migraciones versionadas:** se utiliza SQLite local embebido mediante `better-sqlite3` para almacenar las temáticas, preguntas, historial y progreso en `backend/datos/eduquest.db` sin requerir servicios externos ni servidores adicionales. El esquema y las claves de `progreso_usuarios` se documentan en el apartado Backend. El esquema se gestiona mediante una lista ordenada de migraciones versionadas y controladas por `PRAGMA user_version`. Si la base de datos está vacía al arrancar, se carga inicialmente desde `datos/preguntas.json`. Los tests utilizan una base en memoria (`:memory:`) para asegurar el aislamiento entre ejecuciones y evitar colisiones de estado.
+- **Fecha inyectable para los tests:** `crearAplicacion({ obtenerAhora })` permite fijar la hora en los tests; por defecto usa la hora real. La misma marca temporal se usa para la racha y el historial de la partida.
+- **Actualización de gamificación e historial transaccional:** al corregir, el progreso y el historial se calculan y escriben dentro de una transacción SQLite, de modo que una escritura fallida no deje puntos o racha guardados sin su partida.
 - **5 preguntas aleatorias por cuestionario:** la constante `PREGUNTAS_POR_CUESTIONARIO` de `backend/app.js` fija cuántas preguntas sirve `GET /api/preguntas` y cuántas respuestas exige `POST /api/corregir`. Así cada partida es distinta aunque se repita la temática, y una temática puede tener más preguntas en `preguntas.json` sin dejar de poder corregirse. El backend nunca envía la respuesta correcta al cliente, solo en la corrección.
 - **Validación de preguntas en una función común del backend:** `validarDatosPregunta` (`backend/logica/validarPregunta.js`) concentra las reglas de una pregunta nueva para que las preguntas de los docentes y las propuestas de los alumnos sigan las mismas. El frontend no las repite: muestra el error que devuelve el backend.
 - **Aplicación separada del arranque (`app.js` e `index.js`):** `crearAplicacion()` monta las rutas sin hacer `listen`, así los tests usan la aplicación con `supertest` sin ocupar un puerto. Cada instancia crea su propio historial y abre su propia base de datos (usando `:memory:` en los tests), de modo que cada prueba parte de un estado vacío; el servidor real crea una sola aplicación, así que su comportamiento no cambia.

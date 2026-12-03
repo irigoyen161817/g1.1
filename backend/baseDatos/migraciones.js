@@ -52,6 +52,32 @@ const migraciones = [
         );
       `);
     }
+  },
+  {
+    version: 3,
+    nombre: 'anadir_usuario_a_historial',
+    ejecutar(baseDatos) {
+      baseDatos.exec(`
+        ALTER TABLE historial ADD COLUMN id_usuario INTEGER CONSTRAINT fk_historial_usuario REFERENCES usuarios(id);
+        CREATE INDEX IF NOT EXISTS idx_historial_id_usuario ON historial(id_usuario);
+      `);
+    }
+  },
+  {
+    version: 4,
+    nombre: 'crear_progreso_usuarios',
+    ejecutar(baseDatos) {
+      baseDatos.exec(`
+        CREATE TABLE IF NOT EXISTS progreso_usuarios (
+          id_usuario INTEGER PRIMARY KEY,
+          puntos_totales INTEGER NOT NULL DEFAULT 0,
+          racha_actual INTEGER NOT NULL DEFAULT 0,
+          mejor_racha INTEGER NOT NULL DEFAULT 0,
+          fecha_ultima_partida TEXT,
+          CONSTRAINT fk_progreso_usuarios_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id)
+        );
+      `);
+    }
   }
 ];
 

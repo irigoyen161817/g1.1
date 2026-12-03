@@ -3,15 +3,52 @@ const path = require('path');
 const os = require('os');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const request = require('supertest');
+const Database = require('better-sqlite3');
 const { crearAplicacion } = require('../app');
 const { inicializarBaseDatos, RUTA_BASE_DATOS_MEMORIA } = require('../baseDatos/conexion');
 const { cargarDatosInicialesSiVacia } = require('../baseDatos/cargaInicial');
-const { migraciones } = require('../baseDatos/migraciones');
-const { respuestasDeTematica, enviarCorreccion } = require('./utilidades');
+const { ejecutarMigraciones, migraciones } = require('../baseDatos/migraciones');
+const { crearRepositorioProgreso } = require('../baseDatos/repositorioProgreso');
+const { crearRepositorioUsuarios } = require('../baseDatos/repositorioUsuarios');
+const {
+  respuestasDeTematica,
+  enviarCorreccion,
+  obtenerHistorial,
+  registrarYEntrar
+} = require('./utilidades');
 const datosPreguntas = require('../datos/preguntas.json');
 
 const TEMATICA_ID = 'cat-filosofia';
+
+test('el repositorio de progreso devuelve null sin fila y persiste el progreso en camelCase', () => {
+  const baseDatos = inicializarBaseDatos(RUTA_BASE_DATOS_MEMORIA);
+  const { id } = crearRepositorioUsuarios(baseDatos).guardar({
+    nombre: 'Ana',
+    correo: 'ana@ejemplo.com',
+    hashContrasena: 'hash',
+    rol: 'alumno'
+  });
+  const repositorioProgreso = crearRepositorioProgreso(baseDatos);
+
+  assert.equal(repositorioProgreso.obtener(id), null);
+
+  const fechaUltimaPartida = new Date('2026-12-01T10:00:00.000Z');
+  const progreso = {
+    idUsuario: id,
+    puntosTotales: 30,
+    rachaActual: 1,
+    mejorRacha: 1,
+    fechaUltimaPartida
+  };
+  repositorioProgreso.guardar(progreso);
+
+  assert.deepEqual(repositorioProgreso.obtener(id), {
+    ...progreso,
+    fechaUltimaPartida: fechaUltimaPartida.toISOString()
+  });
+
+  baseDatos.close();
+});
 
 test('las migraciones dejan user_version al dia y crean las tablas requeridas', () => {
   const baseDatos = inicializarBaseDatos(RUTA_BASE_DATOS_MEMORIA);
@@ -27,6 +64,45 @@ test('las migraciones dejan user_version al dia y crean las tablas requeridas', 
   assert.ok(tablas.includes('tematicas'));
   assert.ok(tablas.includes('preguntas'));
   assert.ok(tablas.includes('historial'));
+  assert.ok(tablas.includes('progreso_usuarios'));
+
+  baseDatos.close();
+});
+
+test('la migracion de progreso conserva usuarios y crea progreso_usuarios', () => {
+  const baseDatos = new Database(RUTA_BASE_DATOS_MEMORIA);
+  const migracionProgreso = migraciones.find(({ nombre }) => nombre === 'crear_progreso_usuarios');
+  assert.ok(migracionProgreso);
+
+  const migracionesPrevias = migraciones.filter(
+    ({ version }) => version < migracionProgreso.version
+  );
+  for (const migracion of migracionesPrevias) {
+    migracion.ejecutar(baseDatos);
+  }
+  baseDatos.pragma(`user_version = ${migracionesPrevias.at(-1).version}`);
+  baseDatos.exec(`
+    INSERT INTO usuarios (nombre, correo, hash_contrasena, rol, fecha_creacion)
+    VALUES ('Ana', 'ana@example.com', 'hash', 'alumno', '2026-11-30T10:00:00.000Z');
+  `);
+
+  ejecutarMigraciones(baseDatos);
+
+  const usuario = baseDatos.prepare('SELECT correo, rol FROM usuarios').get();
+  const tablas = baseDatos.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all();
+  const progresoSql = baseDatos
+    .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'progreso_usuarios'")
+    .get().sql;
+  const clavesForaneas = baseDatos.pragma('foreign_key_list(progreso_usuarios)');
+
+  assert.deepEqual(usuario, { correo: 'ana@example.com', rol: 'alumno' });
+  assert.ok(tablas.some(({ name }) => name === 'progreso_usuarios'));
+  assert.match(progresoSql, /CONSTRAINT fk_progreso_usuarios_usuario/);
+  assert.deepEqual(
+    clavesForaneas.map(({ table, from, to }) => ({ table, from, to })),
+    [{ table: 'usuarios', from: 'id_usuario', to: 'id' }]
+  );
+  assert.equal(baseDatos.pragma('user_version', { simple: true }), migraciones.at(-1).version);
 
   baseDatos.close();
 });
@@ -69,16 +145,21 @@ test('el historial se conserva y continua la secuencia al cerrar y reabrir la ba
   let aplicacion2;
 
   try {
-    // 1. Primera sesion: registrar una partida y comprobar que se guarda en hist-1
+    // 1. Primera sesion: registrar un alumno, guardar una partida y comprobar hist-1
     aplicacion1 = crearAplicacion({ rutaBaseDatos: rutaTemporal });
+    const { token } = await registrarYEntrar(aplicacion1, { rol: 'alumno' });
     const respuestas1 = respuestasDeTematica(TEMATICA_ID, { correctas: 5 });
 
-    await enviarCorreccion(aplicacion1, {
-      tematicaId: TEMATICA_ID,
-      respuestas: respuestas1
-    }).expect(200);
+    await enviarCorreccion(
+      aplicacion1,
+      {
+        tematicaId: TEMATICA_ID,
+        respuestas: respuestas1
+      },
+      token
+    ).expect(200);
 
-    const respuesta1 = await request(aplicacion1).get('/api/historial');
+    const respuesta1 = await obtenerHistorial(aplicacion1, token);
     assert.equal(respuesta1.status, 200);
     assert.equal(respuesta1.body.historial.length, 1);
     assert.equal(respuesta1.body.historial[0].id, 'hist-1');
@@ -103,7 +184,7 @@ test('el historial se conserva y continua la secuencia al cerrar y reabrir la ba
     );
     assert.equal(totalPreguntasReabierta, totalPreguntasEsperadas);
 
-    const respuesta2 = await request(aplicacion2).get('/api/historial');
+    const respuesta2 = await obtenerHistorial(aplicacion2, token);
 
     assert.equal(respuesta2.status, 200);
     assert.equal(respuesta2.body.historial.length, 1);
@@ -113,12 +194,16 @@ test('el historial se conserva y continua la secuencia al cerrar y reabrir la ba
     // 3. Registrar una segunda partida y verificar que genera hist-2 sin colisionar
     const respuestas2 = respuestasDeTematica(TEMATICA_ID, { correctas: 3 });
 
-    await enviarCorreccion(aplicacion2, {
-      tematicaId: TEMATICA_ID,
-      respuestas: respuestas2
-    }).expect(200);
+    await enviarCorreccion(
+      aplicacion2,
+      {
+        tematicaId: TEMATICA_ID,
+        respuestas: respuestas2
+      },
+      token
+    ).expect(200);
 
-    const respuesta3 = await request(aplicacion2).get('/api/historial');
+    const respuesta3 = await obtenerHistorial(aplicacion2, token);
     assert.equal(respuesta3.status, 200);
     assert.equal(respuesta3.body.historial.length, 2);
     assert.equal(respuesta3.body.historial[1].id, 'hist-2');
