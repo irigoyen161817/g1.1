@@ -76,8 +76,8 @@ Cada fichero `*.test.js` de la API cubre un endpoint y prueba todos los códigos
 | :---------------------- | :---------------------------------- | :---------------------------------------------------------------------------- |
 | `tematicas.test.js`     | `GET /api/tematicas`                | `200`                                                                         |
 | `preguntas.test.js`     | `GET /api/preguntas`                | `200` y `404`                                                                 |
-| `corregir.test.js`      | `POST /api/corregir`                | `200`, `400` y `404`                                                          |
-| `historial.test.js`     | `GET /api/historial`                | `200`                                                                         |
+| `corregir.test.js`      | `POST /api/corregir`                | `200`, `400`, `401`, `403`, `404` y `500`                                     |
+| `historial.test.js`     | `GET /api/historial`                | `200`, `401` y `403`                                                          |
 | `persistencia.test.js`  | Persistencia y SQLite               | Migraciones (`user_version`), carga inicial sin duplicados y reinicio.        |
 | `autenticacion.test.js` | `POST /api/auth/registro`, `/login` | `201`, `200`, `400`, `401`, `403`, `409` y middleware de verificación de JWT. |
 
@@ -135,9 +135,10 @@ g1.1/
 │   │   ├── repositorioTematicas.js  consultas de temáticas
 │   │   ├── repositorioPreguntas.js  consultas de preguntas y opciones
 │   │   ├── repositorioHistorial.js  persistencia y lectura de partidas
+│   │   ├── repositorioProgreso.js   persistencia de racha y puntos por usuario
 │   │   └── repositorioUsuarios.js   alta y búsqueda de usuarios por correo
 │   ├── tests/                  tests de la API, de la lógica, de persistencia y utilidades compartidas
-│   ├── logica/                 funciones puras de racha, puntos y fechas
+│   ├── logica/                 funciones puras de fechas, racha, puntos y progreso
 │   └── datos/
 │       ├── preguntas.json      datos semilla para la carga inicial
 │       └── eduquest.db         base de datos SQLite local (ignorado en git)
@@ -165,13 +166,14 @@ g1.1/
 
 ### Backend
 
-El punto de entrada es `backend/index.js`, que arranca el servidor en `PUERTO` sobre la base de datos configurada en `RUTA_BASE_DATOS` (por defecto `backend/datos/eduquest.db`). La aplicación Express se define en `backend/app.js` mediante `crearAplicacion({ rutaBaseDatos })`, permitiendo que los tests ejecuten una base en memoria (`:memory:`) totalmente aislada sin ocupar puertos ni tocar el archivo local.
+El punto de entrada es `backend/index.js`, que arranca el servidor en `PUERTO` sobre la base de datos configurada en `RUTA_BASE_DATOS` (por defecto `backend/datos/eduquest.db`). La aplicación Express se define en `backend/app.js` mediante `crearAplicacion({ rutaBaseDatos, obtenerAhora })`, permitiendo que los tests ejecuten una base en memoria (`:memory:`) totalmente aislada y fijar la fecha mediante `obtenerAhora`.
 
-Los datos se gestionan a través de repositorios desacoplados (`repositorioTematicas`, `repositorioPreguntas`, `repositorioHistorial`, `repositorioUsuarios`) que interactúan con las siguientes tablas SQLite:
+Los datos se gestionan a través de repositorios desacoplados (`repositorioTematicas`, `repositorioPreguntas`, `repositorioHistorial`, `repositorioProgreso`, `repositorioUsuarios`) que interactúan con las siguientes tablas SQLite:
 
 - `tematicas`: almacena el identificador (`id`), `nombre`, `descripcion` y la ruta del `logo`.
 - `preguntas`: almacena cada pregunta con su clave primaria (`id`), clave foránea `id_tematica` referenciando a `tematicas(id)`, el `enunciado`, las `opciones` (array serializado en JSON) y el índice de `respuesta_correcta`.
-- `historial`: almacena cada partida completada con su clave primaria (`id`), `fecha`, clave foránea `id_tematica`, `nombre_tematica`, `aciertos`, `total`, `nota` y clave foránea `id_usuario` (referencia a `usuarios(id)`; las partidas anteriores a la migración quedan con `NULL` y no se muestran a ningún alumno).
+- `historial`: almacena cada partida completada con su clave primaria (`id`), `fecha`, claves foráneas `id_tematica` e `id_usuario`, `nombre_tematica`, `aciertos`, `total` y la `nota` obtenida. Las partidas anteriores a la migración quedan sin usuario (`NULL`) y no se muestran a ningún alumno.
+- `progreso_usuarios`: almacena el progreso por alumno, con `id_usuario` como clave primaria y clave foránea a `usuarios(id)` (`fk_progreso_usuarios_usuario`), además de `puntos_totales`, `racha_actual`, `mejor_racha` y `fecha_ultima_partida`.
 - `usuarios`: almacena cada cuenta registrada con su clave primaria autoincremental (`id`), `nombre`, `correo` (único y normalizado en minúsculas), `hash_contrasena` (cifrada con `bcryptjs`), `rol` (`alumno` o `docente`) y `fecha_creacion`.
 
 `app.js` también exporta `PREGUNTAS_POR_CUESTIONARIO` (5) y `OPCIONES_POR_PREGUNTA` (4), que usan las validaciones y los tests.
@@ -239,7 +241,7 @@ Devuelve 5 preguntas de la temática al azar (todas si tiene menos), sin `respue
 
 #### `POST /api/corregir`
 
-Requiere sesión de `alumno` (`401` sin sesión, `403` si el rol es `docente`). Corrige las respuestas y registra la partida en el historial asociada al alumno autenticado (`id_usuario`). Cada respuesta indica la pregunta y el índice de la opción elegida (de 0 a 3). Ejemplo de cuerpo:
+Requiere sesión de `alumno` (`Authorization: Bearer <token>`; `401` sin sesión, `403` si el rol es `docente`). Corrige las respuestas, registra la partida en el historial y actualiza la racha y los puntos del alumno autenticado (`id_usuario`). La respuesta incluye `gamificacion` con la racha, los puntos ganados, el multiplicador y el total acumulado. Cada respuesta indica la pregunta y el índice de la opción elegida (de 0 a 3). Ejemplo de cuerpo:
 
 ```json
 {
@@ -258,6 +260,12 @@ Respuesta (en el ejemplo, el detalle de solo dos preguntas):
   "aciertos": 4,
   "fallos": 1,
   "nota": 8,
+  "gamificacion": {
+    "racha": 2,
+    "puntosGanados": 44,
+    "multiplicador": 1.1,
+    "puntosTotales": 94
+  },
   "detalle": [
     {
       "idPregunta": "preg-fil-01",
@@ -360,15 +368,20 @@ La redirección `*` → `/` lleva cualquier otra ruta a `/` (y `RutaProtegida` r
 
 #### Racha y puntos
 
-La lógica de gamificación está en `backend/logica/` como funciones puras, sin base de datos ni sesión, y todavía no la usa ningún endpoint:
+La lógica de gamificación está en `backend/logica/` como funciones puras, sin sesión. `POST /api/corregir` usa estas funciones para actualizar el progreso:
 
 - `fechas.js`: `ZONA_HORARIA` (`Europe/Madrid`), `obtenerFechaLocal(fecha)` (día `AAAA-MM-DD` en hora de Madrid) y `diasEntre(fechaA, fechaB)`.
 - `racha.js`: `calcularNuevaRacha(rachaActual, fechaUltimaPartida, fechaHoy)` y `obtenerRachaVigente(rachaActual, fechaUltimaPartida, fechaHoy)`.
 - `puntos.js`: `PUNTOS_POR_ACIERTO` (10), `calcularMultiplicador(racha)` y `calcularPuntos(aciertos, racha)`.
+- `progreso.js`: `actualizarProgreso(progreso, aciertos, ahora)`, que combina racha y puntos y devuelve el progreso persistible junto con el objeto `gamificacion`.
 
 **Racha:** cuenta días naturales en hora de Madrid. La primera partida la deja en 1; jugar al día siguiente de la última partida suma 1, jugar el mismo día no la cambia y saltarse un día la reinicia a 1. La racha vigente es 0 si la última partida no fue hoy ni ayer.
 
 **Puntos:** `10 × aciertos × multiplicador`, redondeado al entero, con `multiplicador = min(1 + 0,1 × (racha − 1), 2)`. Con racha de 1 día es ×1 y llega a ×2 con 11 días o más; por ejemplo, 3 aciertos con racha de 4 días dan `30 × 1,3 = 39` puntos.
+
+El progreso se persiste por usuario en `progreso_usuarios`; su esquema y claves se detallan en [Backend](#backend).
+
+`POST /api/corregir` incluye el objeto `gamificacion` en sus respuestas exitosas (véase el [ejemplo de respuesta](#post-apicorregir)). La racha corresponde a la partida recién registrada; el multiplicador se calcula con esa racha y los puntos totales acumulan las partidas anteriores.
 
 ### Dependencias
 
@@ -391,7 +404,9 @@ La lógica de gamificación está en `backend/logica/` como funciones puras, sin
 
 ### Decisiones técnicas
 
-- **Persistencia en SQLite con migraciones versionadas:** se utiliza SQLite local embebido mediante `better-sqlite3` para almacenar las temáticas, preguntas e historial en `backend/datos/eduquest.db` sin requerir servicios externos ni servidores adicionales. El esquema se gestiona mediante una lista ordenada de migraciones versionadas y controladas por `PRAGMA user_version`. Si la base de datos está vacía al arrancar, se carga inicialmente desde `datos/preguntas.json`. Los tests utilizan una base en memoria (`:memory:`) para asegurar el aislamiento entre ejecuciones y evitar colisiones de estado.
+- **Persistencia en SQLite con migraciones versionadas:** se utiliza SQLite local embebido mediante `better-sqlite3` para almacenar las temáticas, preguntas, historial y progreso en `backend/datos/eduquest.db` sin requerir servicios externos ni servidores adicionales. El esquema y las claves de `progreso_usuarios` se documentan en el apartado Backend. El esquema se gestiona mediante una lista ordenada de migraciones versionadas y controladas por `PRAGMA user_version`. Si la base de datos está vacía al arrancar, se carga inicialmente desde `datos/preguntas.json`. Los tests utilizan una base en memoria (`:memory:`) para asegurar el aislamiento entre ejecuciones y evitar colisiones de estado.
+- **Fecha inyectable para los tests:** `crearAplicacion({ obtenerAhora })` permite fijar la hora en los tests; por defecto usa la hora real. La misma marca temporal se usa para la racha y el historial de la partida.
+- **Actualización de gamificación e historial transaccional:** al corregir, el progreso y el historial se calculan y escriben dentro de una transacción SQLite, de modo que una escritura fallida no deje puntos o racha guardados sin su partida.
 - **5 preguntas aleatorias por cuestionario:** la constante `PREGUNTAS_POR_CUESTIONARIO` de `backend/app.js` fija cuántas preguntas sirve `GET /api/preguntas` y cuántas respuestas exige `POST /api/corregir`. Así cada partida es distinta aunque se repita la temática, y una temática puede tener más preguntas en `preguntas.json` sin dejar de poder corregirse. El backend nunca envía la respuesta correcta al cliente, solo en la corrección.
 - **Aplicación separada del arranque (`app.js` e `index.js`):** `crearAplicacion()` monta las rutas sin hacer `listen`, así los tests usan la aplicación con `supertest` sin ocupar un puerto. Cada instancia crea su propio historial y abre su propia base de datos (usando `:memory:` en los tests), de modo que cada prueba parte de un estado vacío; el servidor real crea una sola aplicación, así que su comportamiento no cambia.
 - **Días de racha en hora de Madrid, restados en UTC:** la racha se cuenta por días naturales de España y no del servidor. Para restar días, cada fecha local se convierte a medianoche UTC, donde todos los días duran 24 h, así el cambio de hora no altera la cuenta.

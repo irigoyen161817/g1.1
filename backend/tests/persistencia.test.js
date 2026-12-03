@@ -3,10 +3,13 @@ const path = require('path');
 const os = require('os');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const Database = require('better-sqlite3');
 const { crearAplicacion } = require('../app');
 const { inicializarBaseDatos, RUTA_BASE_DATOS_MEMORIA } = require('../baseDatos/conexion');
 const { cargarDatosInicialesSiVacia } = require('../baseDatos/cargaInicial');
-const { migraciones } = require('../baseDatos/migraciones');
+const { ejecutarMigraciones, migraciones } = require('../baseDatos/migraciones');
+const { crearRepositorioProgreso } = require('../baseDatos/repositorioProgreso');
+const { crearRepositorioUsuarios } = require('../baseDatos/repositorioUsuarios');
 const {
   respuestasDeTematica,
   enviarCorreccion,
@@ -16,6 +19,36 @@ const {
 const datosPreguntas = require('../datos/preguntas.json');
 
 const TEMATICA_ID = 'cat-filosofia';
+
+test('el repositorio de progreso devuelve null sin fila y persiste el progreso en camelCase', () => {
+  const baseDatos = inicializarBaseDatos(RUTA_BASE_DATOS_MEMORIA);
+  const { id } = crearRepositorioUsuarios(baseDatos).guardar({
+    nombre: 'Ana',
+    correo: 'ana@ejemplo.com',
+    hashContrasena: 'hash',
+    rol: 'alumno'
+  });
+  const repositorioProgreso = crearRepositorioProgreso(baseDatos);
+
+  assert.equal(repositorioProgreso.obtener(id), null);
+
+  const fechaUltimaPartida = new Date('2026-12-01T10:00:00.000Z');
+  const progreso = {
+    idUsuario: id,
+    puntosTotales: 30,
+    rachaActual: 1,
+    mejorRacha: 1,
+    fechaUltimaPartida
+  };
+  repositorioProgreso.guardar(progreso);
+
+  assert.deepEqual(repositorioProgreso.obtener(id), {
+    ...progreso,
+    fechaUltimaPartida: fechaUltimaPartida.toISOString()
+  });
+
+  baseDatos.close();
+});
 
 test('las migraciones dejan user_version al dia y crean las tablas requeridas', () => {
   const baseDatos = inicializarBaseDatos(RUTA_BASE_DATOS_MEMORIA);
@@ -31,6 +64,45 @@ test('las migraciones dejan user_version al dia y crean las tablas requeridas', 
   assert.ok(tablas.includes('tematicas'));
   assert.ok(tablas.includes('preguntas'));
   assert.ok(tablas.includes('historial'));
+  assert.ok(tablas.includes('progreso_usuarios'));
+
+  baseDatos.close();
+});
+
+test('la migracion de progreso conserva usuarios y crea progreso_usuarios', () => {
+  const baseDatos = new Database(RUTA_BASE_DATOS_MEMORIA);
+  const migracionProgreso = migraciones.find(({ nombre }) => nombre === 'crear_progreso_usuarios');
+  assert.ok(migracionProgreso);
+
+  const migracionesPrevias = migraciones.filter(
+    ({ version }) => version < migracionProgreso.version
+  );
+  for (const migracion of migracionesPrevias) {
+    migracion.ejecutar(baseDatos);
+  }
+  baseDatos.pragma(`user_version = ${migracionesPrevias.at(-1).version}`);
+  baseDatos.exec(`
+    INSERT INTO usuarios (nombre, correo, hash_contrasena, rol, fecha_creacion)
+    VALUES ('Ana', 'ana@example.com', 'hash', 'alumno', '2026-11-30T10:00:00.000Z');
+  `);
+
+  ejecutarMigraciones(baseDatos);
+
+  const usuario = baseDatos.prepare('SELECT correo, rol FROM usuarios').get();
+  const tablas = baseDatos.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all();
+  const progresoSql = baseDatos
+    .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'progreso_usuarios'")
+    .get().sql;
+  const clavesForaneas = baseDatos.pragma('foreign_key_list(progreso_usuarios)');
+
+  assert.deepEqual(usuario, { correo: 'ana@example.com', rol: 'alumno' });
+  assert.ok(tablas.some(({ name }) => name === 'progreso_usuarios'));
+  assert.match(progresoSql, /CONSTRAINT fk_progreso_usuarios_usuario/);
+  assert.deepEqual(
+    clavesForaneas.map(({ table, from, to }) => ({ table, from, to })),
+    [{ table: 'usuarios', from: 'id_usuario', to: 'id' }]
+  );
+  assert.equal(baseDatos.pragma('user_version', { simple: true }), migraciones.at(-1).version);
 
   baseDatos.close();
 });
