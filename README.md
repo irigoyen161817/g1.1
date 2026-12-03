@@ -78,6 +78,7 @@ Cada fichero `*.test.js` de la API cubre un endpoint y prueba todos los códigos
 | `preguntas.test.js`     | `GET /api/preguntas`                | `200` y `404`                                                                 |
 | `corregir.test.js`      | `POST /api/corregir`                | `200`, `400`, `401`, `403`, `404` y `500`                                     |
 | `historial.test.js`     | `GET /api/historial`                | `200`, `401` y `403`                                                          |
+| `logros.test.js`        | Logros y `GET /api/progreso`         | Condiciones, logros nuevos y racha vigente.                                  |
 | `persistencia.test.js`  | Persistencia y SQLite               | Migraciones (`user_version`), carga inicial sin duplicados y reinicio.        |
 | `autenticacion.test.js` | `POST /api/auth/registro`, `/login` | `201`, `200`, `400`, `401`, `403`, `409` y middleware de verificación de JWT. |
 
@@ -138,7 +139,12 @@ g1.1/
 │   │   ├── repositorioProgreso.js   persistencia de racha y puntos por usuario
 │   │   └── repositorioUsuarios.js   alta y búsqueda de usuarios por correo
 │   ├── tests/                  tests de la API, de la lógica, de persistencia y utilidades compartidas
-│   ├── logica/                 funciones puras de fechas, racha, puntos y progreso
+│   ├── logica/
+│   │   ├── fechas.js           fechas locales y diferencias de días
+│   │   ├── racha.js            cálculo y vigencia de la racha
+│   │   ├── puntos.js           cálculo de puntos y multiplicador
+│   │   ├── logros.js           catálogo y condiciones puras de los seis logros
+│   │   └── progreso.js         actualización combinada de racha y puntos
 │   └── datos/
 │       ├── preguntas.json      datos semilla para la carga inicial
 │       └── eduquest.db         base de datos SQLite local (ignorado en git)
@@ -186,6 +192,7 @@ Los datos se gestionan a través de repositorios desacoplados (`repositorioTemat
 | GET    | `/api/preguntas`     | Público          | Query `id` o `tematica` (nombre, sin distinguir mayúsculas)          |
 | POST   | `/api/corregir`      | Sesión `alumno`  | Body `{ tematicaId, respuestas: [{ idPregunta, indiceRespuesta }] }` |
 | GET    | `/api/historial`     | Sesión `alumno`  | —                                                                    |
+| GET    | `/api/progreso`      | Sesión `alumno`  | —                                                                    |
 | GET    | `/api/mensajes`      | Público          | —                                                                    |
 
 Cuando una petición falla, la respuesta lleva el código de error HTTP y un cuerpo con el motivo, por ejemplo `{ "error": "La tematica solicitada no existe" }`.
@@ -241,7 +248,7 @@ Devuelve 5 preguntas de la temática al azar (todas si tiene menos), sin `respue
 
 #### `POST /api/corregir`
 
-Requiere sesión de `alumno` (`Authorization: Bearer <token>`; `401` sin sesión, `403` si el rol es `docente`). Corrige las respuestas, registra la partida en el historial y actualiza la racha y los puntos del alumno autenticado (`id_usuario`). La respuesta incluye `gamificacion` con la racha, los puntos ganados, el multiplicador y el total acumulado. Cada respuesta indica la pregunta y el índice de la opción elegida (de 0 a 3). Ejemplo de cuerpo:
+Requiere sesión de `alumno` (`Authorization: Bearer <token>`; `401` sin sesión, `403` si el rol es `docente`). Corrige las respuestas, registra la partida en el historial y actualiza la racha y los puntos del alumno autenticado (`id_usuario`). La respuesta incluye `gamificacion` con la racha, los puntos ganados, el multiplicador, el total acumulado y `logrosNuevos`, con los logros desbloqueados por primera vez en esa partida. Cada respuesta indica la pregunta y el índice de la opción elegida (de 0 a 3). Ejemplo de cuerpo:
 
 ```json
 {
@@ -264,7 +271,14 @@ Respuesta (en el ejemplo, el detalle de solo dos preguntas):
     "racha": 2,
     "puntosGanados": 44,
     "multiplicador": 1.1,
-    "puntosTotales": 94
+    "puntosTotales": 94,
+    "logrosNuevos": [
+      {
+        "id": "primer-cuestionario",
+        "nombre": "Primeros pasos",
+        "descripcion": "Completa tu primer cuestionario"
+      }
+    ]
   },
   "detalle": [
     {
@@ -314,6 +328,56 @@ Requiere sesión de `alumno` (`401` sin sesión, `403` si el rol es `docente`). 
 ```
 
 El historial se almacena en la base de datos SQLite local del backend (`backend/datos/eduquest.db`). Es persistente entre reinicios del servidor y cada alumno solo ve sus propias partidas; las anteriores a la incorporación de `id_usuario` quedan sin usuario y no se muestran a nadie.
+
+#### `GET /api/progreso`
+
+Requiere sesión de `alumno` (`401` sin sesión, `403` si el rol es `docente`). Devuelve puntos totales, racha vigente, mejor racha y los seis logros con su estado. `rachaActual` vale `0` cuando la última partida fue hace más de un día.
+
+```json
+{
+  "puntosTotales": 94,
+  "rachaActual": 2,
+  "mejorRacha": 2,
+  "logros": [
+    {
+      "id": "primer-cuestionario",
+      "nombre": "Primeros pasos",
+      "descripcion": "Completa tu primer cuestionario",
+      "desbloqueado": true
+    },
+    {
+      "id": "nota-perfecta",
+      "nombre": "Matrícula de honor",
+      "descripcion": "Saca un 10 en un cuestionario",
+      "desbloqueado": true
+    },
+    {
+      "id": "racha-3",
+      "nombre": "Constancia",
+      "descripcion": "Mantén una racha de 3 días",
+      "desbloqueado": false
+    },
+    {
+      "id": "racha-7",
+      "nombre": "Imparable",
+      "descripcion": "Mantén una racha de 7 días",
+      "desbloqueado": false
+    },
+    {
+      "id": "todas-tematicas",
+      "nombre": "Explorador",
+      "descripcion": "Completa un cuestionario de cada temática",
+      "desbloqueado": false
+    },
+    {
+      "id": "puntos-500",
+      "nombre": "Coleccionista",
+      "descripcion": "Consigue 500 puntos",
+      "desbloqueado": false
+    }
+  ]
+}
+```
 
 #### `GET /api/mensajes`
 
@@ -374,6 +438,9 @@ La lógica de gamificación está en `backend/logica/` como funciones puras, sin
 - `racha.js`: `calcularNuevaRacha(rachaActual, fechaUltimaPartida, fechaHoy)` y `obtenerRachaVigente(rachaActual, fechaUltimaPartida, fechaHoy)`.
 - `puntos.js`: `PUNTOS_POR_ACIERTO` (10), `calcularMultiplicador(racha)` y `calcularPuntos(aciertos, racha)`.
 - `progreso.js`: `actualizarProgreso(progreso, aciertos, ahora)`, que combina racha y puntos y devuelve el progreso persistible junto con el objeto `gamificacion`.
+- `logros.js`: catálogo congelado de seis logros con sus condiciones y funciones puras para obtener los logros cumplidos y los recién desbloqueados.
+
+Las condiciones son crecientes: `primer-cuestionario` requiere al menos una partida; `nota-perfecta`, nota máxima 10; `racha-3` y `racha-7`, mejor racha de al menos 3 y 7 días; `todas-tematicas`, cuatro temáticas distintas jugadas; y `puntos-500`, al menos 500 puntos. El umbral fijo de cuatro temáticas evita que añadir una temática nueva revoque un logro. Los logros no se guardan en una tabla propia: se calculan desde el historial y el progreso, por lo que tampoco se conserva la fecha de desbloqueo.
 
 **Racha:** cuenta días naturales en hora de Madrid. La primera partida la deja en 1; jugar al día siguiente de la última partida suma 1, jugar el mismo día no la cambia y saltarse un día la reinicia a 1. La racha vigente es 0 si la última partida no fue hoy ni ayer.
 
@@ -381,7 +448,7 @@ La lógica de gamificación está en `backend/logica/` como funciones puras, sin
 
 El progreso se persiste por usuario en `progreso_usuarios`; su esquema y claves se detallan en [Backend](#backend).
 
-`POST /api/corregir` incluye el objeto `gamificacion` en sus respuestas exitosas (véase el [ejemplo de respuesta](#post-apicorregir)). La racha corresponde a la partida recién registrada; el multiplicador se calcula con esa racha y los puntos totales acumulan las partidas anteriores.
+`POST /api/corregir` incluye el objeto `gamificacion` en sus respuestas exitosas (véase el [ejemplo de respuesta](#post-apicorregir)). La racha corresponde a la partida recién registrada; el multiplicador se calcula con esa racha y los puntos totales acumulan las partidas anteriores. `logrosNuevos` contiene únicamente los logros que pasan a cumplirse con esa partida. `GET /api/progreso` calcula el estado de los seis logros al consultar el historial y el progreso guardado. `backend/tests/logros.test.js` prueba estas condiciones, el endpoint y los logros nuevos.
 
 ### Dependencias
 
