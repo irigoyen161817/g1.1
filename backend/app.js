@@ -92,12 +92,11 @@ function crearAplicacion({
       repositorioHistorial.guardar({
         id: repositorioHistorial.obtenerSiguienteId(),
         fecha: resultadoProgreso.progreso.fechaUltimaPartida,
-        tematicaId: tematica.id,
-        tematicaNombre: tematica.nombre,
+        tematica,
         aciertos,
         total,
         nota,
-        usuarioId: idUsuario
+        idUsuario
       });
 
       return resultadoProgreso;

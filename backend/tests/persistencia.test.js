@@ -39,10 +39,16 @@ test('las migraciones dejan user_version al dia y crean las tablas requeridas', 
 
 test('la migracion de progreso conserva usuarios y crea progreso_usuarios', () => {
   const baseDatos = new Database(RUTA_BASE_DATOS_MEMORIA);
-  for (const migracion of migraciones.slice(0, 3)) {
+  const migracionProgreso = migraciones.find(({ nombre }) => nombre === 'crear_progreso_usuarios');
+  assert.ok(migracionProgreso);
+
+  const migracionesPrevias = migraciones.filter(
+    ({ version }) => version < migracionProgreso.version
+  );
+  for (const migracion of migracionesPrevias) {
     migracion.ejecutar(baseDatos);
   }
-  baseDatos.pragma('user_version = 3');
+  baseDatos.pragma(`user_version = ${migracionesPrevias.at(-1).version}`);
   baseDatos.exec(`
     INSERT INTO usuarios (nombre, correo, hash_contrasena, rol, fecha_creacion)
     VALUES ('Ana', 'ana@example.com', 'hash', 'alumno', '2026-11-30T10:00:00.000Z');

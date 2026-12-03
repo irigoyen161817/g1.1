@@ -9,7 +9,7 @@ function crearRepositorioHistorial(baseDatos) {
   const consultaPorUsuario = baseDatos.prepare(`
     SELECT id, fecha, id_tematica AS tematicaId, nombre_tematica AS tematicaNombre, aciertos, total, nota
     FROM historial
-    WHERE id_usuario = @usuarioId
+    WHERE id_usuario = @idUsuario
     ORDER BY rowid ASC
   `);
 
@@ -19,12 +19,12 @@ function crearRepositorioHistorial(baseDatos) {
   );
 
   return {
-    guardar({ id, fecha, tematicaId, tematicaNombre, aciertos, total, nota, usuarioId }) {
+    guardar({ id, fecha, tematica, aciertos, total, nota, idUsuario }) {
       const entrada = {
         id,
         fecha,
-        tematicaId,
-        tematicaNombre,
+        tematicaId: tematica.id,
+        tematicaNombre: tematica.nombre,
         aciertos,
         total,
         nota
@@ -38,13 +38,13 @@ function crearRepositorioHistorial(baseDatos) {
         aciertos: entrada.aciertos,
         total: entrada.total,
         nota: entrada.nota,
-        id_usuario: usuarioId ?? null
+        id_usuario: idUsuario ?? null
       });
 
       return entrada;
     },
-    obtenerPorUsuario(usuarioId) {
-      return consultaPorUsuario.all({ usuarioId });
+    obtenerPorUsuario(idUsuario) {
+      return consultaPorUsuario.all({ idUsuario });
     },
     obtenerSiguienteId() {
       const fila = consultaMaximoId.get();

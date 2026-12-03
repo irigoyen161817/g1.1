@@ -76,7 +76,7 @@ Cada fichero `*.test.js` de la API cubre un endpoint y prueba todos los códigos
 | :---------------------- | :---------------------------------- | :---------------------------------------------------------------------------- |
 | `tematicas.test.js`     | `GET /api/tematicas`                | `200`                                                                         |
 | `preguntas.test.js`     | `GET /api/preguntas`                | `200` y `404`                                                                 |
-| `corregir.test.js`      | `POST /api/corregir`                | `200`, `400`, `401`, `403` y `404`                                            |
+| `corregir.test.js`      | `POST /api/corregir`                | `200`, `400`, `401`, `403`, `404` y `500`                                     |
 | `historial.test.js`     | `GET /api/historial`                | `200`, `401` y `403`                                                          |
 | `persistencia.test.js`  | Persistencia y SQLite               | Migraciones (`user_version`), carga inicial sin duplicados y reinicio.        |
 | `autenticacion.test.js` | `POST /api/auth/registro`, `/login` | `201`, `200`, `400`, `401`, `403`, `409` y middleware de verificación de JWT. |
@@ -381,20 +381,7 @@ La lógica de gamificación está en `backend/logica/` como funciones puras, sin
 
 El progreso se persiste por usuario en la tabla `progreso_usuarios` (`id_usuario` referencia a `usuarios(id)`) con las columnas `id_usuario`, `puntos_totales`, `racha_actual`, `mejor_racha` y `fecha_ultima_partida`.
 
-`POST /api/corregir` incluye el objeto `gamificacion` en sus respuestas exitosas:
-
-```json
-{
-  "gamificacion": {
-    "racha": 2,
-    "puntosGanados": 55,
-    "multiplicador": 1.1,
-    "puntosTotales": 105
-  }
-}
-```
-
-La racha del objeto corresponde a la partida recién registrada. El multiplicador se calcula con esa racha y los puntos totales acumulan las partidas anteriores.
+`POST /api/corregir` incluye el objeto `gamificacion` en sus respuestas exitosas (véase el [ejemplo de respuesta](#post-apicorregir)). La racha corresponde a la partida recién registrada; el multiplicador se calcula con esa racha y los puntos totales acumulan las partidas anteriores.
 
 ### Dependencias
 
