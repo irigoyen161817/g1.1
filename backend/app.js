@@ -5,6 +5,7 @@ const { crearRepositorioTematicas } = require('./baseDatos/repositorioTematicas'
 const { crearRepositorioPreguntas } = require('./baseDatos/repositorioPreguntas');
 const { crearRepositorioHistorial } = require('./baseDatos/repositorioHistorial');
 const { crearRutasAutenticacion } = require('./autenticacion/autenticacionControlador');
+const { requerirSesion, requerirRol } = require('./autenticacion/autenticacionMiddleware');
 
 const PREGUNTAS_POR_CUESTIONARIO = 5;
 const OPCIONES_POR_PREGUNTA = 4;
@@ -103,7 +104,7 @@ function crearAplicacion({ rutaBaseDatos = RUTA_BASE_DATOS_MEMORIA } = {}) {
     respuesta.json(preguntasPublicas);
   });
 
-  aplicacion.post('/api/corregir', (peticion, respuesta) => {
+  aplicacion.post('/api/corregir', requerirSesion, requerirRol('alumno'), (peticion, respuesta) => {
     const { tematicaId, respuestas } = peticion.body ?? {};
 
     if (
@@ -192,14 +193,15 @@ function crearAplicacion({ rutaBaseDatos = RUTA_BASE_DATOS_MEMORIA } = {}) {
       tematicaNombre: categoria.nombre,
       aciertos,
       total: detalle.length,
-      nota
+      nota,
+      usuarioId: peticion.usuario.id
     });
 
     respuesta.json({ aciertos, fallos, nota, detalle });
   });
 
-  aplicacion.get('/api/historial', (peticion, respuesta) => {
-    const listaHistorial = repositorioHistorial.obtenerTodas();
+  aplicacion.get('/api/historial', requerirSesion, requerirRol('alumno'), (peticion, respuesta) => {
+    const listaHistorial = repositorioHistorial.obtenerPorUsuario(peticion.usuario.id);
     const estadisticas = calcularEstadisticasHistorial(listaHistorial);
 
     respuesta.json({

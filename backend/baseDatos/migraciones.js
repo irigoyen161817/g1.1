@@ -52,6 +52,16 @@ const migraciones = [
         );
       `);
     }
+  },
+  {
+    version: 3,
+    nombre: 'anadir_usuario_a_historial',
+    ejecutar(baseDatos) {
+      baseDatos.exec(`
+        ALTER TABLE historial ADD COLUMN id_usuario INTEGER CONSTRAINT fk_historial_usuario REFERENCES usuarios(id);
+        CREATE INDEX IF NOT EXISTS idx_historial_id_usuario ON historial(id_usuario);
+      `);
+    }
   }
 ];
 

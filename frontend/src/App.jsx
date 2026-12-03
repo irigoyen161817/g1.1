@@ -2,46 +2,33 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import PaginaCuestionario from './components/PaginaCuestionario'
 import PaginaInicioSesion from './components/PaginaInicioSesion'
 import PaginaRegistro from './components/PaginaRegistro'
+import PanelDocente from './components/PanelDocente'
 import PanelHistorial from './components/PanelHistorial'
+import RutaProtegida from './components/RutaProtegida'
+import RutaSinSesion from './components/RutaSinSesion'
 import SeleccionTematica from './components/SeleccionTematica'
 import ProveedorSesion from './ProveedorSesion'
-import { useSesion } from './contextoSesion'
-import { rutaInicioDeRol } from './utils'
-
-function RutaSinSesion({ children }) {
-  const { usuario, estaAutenticado } = useSesion()
-
-  if (estaAutenticado) {
-    return <Navigate to={rutaInicioDeRol(usuario.rol)} replace />
-  }
-
-  return children
-}
 
 function App() {
   return (
     <ProveedorSesion>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<SeleccionTematica />} />
-          <Route path="/cuestionario/:tematicaId" element={<PaginaCuestionario />} />
-          <Route path="/historial" element={<PanelHistorial />} />
-          <Route
-            path="/login"
-            element={
-              <RutaSinSesion>
-                <PaginaInicioSesion />
-              </RutaSinSesion>
-            }
-          />
-          <Route
-            path="/registro"
-            element={
-              <RutaSinSesion>
-                <PaginaRegistro />
-              </RutaSinSesion>
-            }
-          />
+          <Route element={<RutaProtegida rol="alumno" />}>
+            <Route path="/" element={<SeleccionTematica />} />
+            <Route path="/cuestionario/:tematicaId" element={<PaginaCuestionario />} />
+            <Route path="/historial" element={<PanelHistorial />} />
+          </Route>
+
+          <Route element={<RutaProtegida rol="docente" />}>
+            <Route path="/docente" element={<PanelDocente />} />
+          </Route>
+
+          <Route element={<RutaSinSesion />}>
+            <Route path="/login" element={<PaginaInicioSesion />} />
+            <Route path="/registro" element={<PaginaRegistro />} />
+          </Route>
+
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>

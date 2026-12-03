@@ -1,13 +1,39 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { crearAplicacion } = require('../app');
-const { respuestasDeTematica, enviarCorreccion } = require('./utilidades');
+const { respuestasDeTematica, enviarCorreccion, registrarYEntrar } = require('./utilidades');
 
 const TEMATICA_ID = 'cat-filosofia';
 
-function corregir(cuerpo) {
-  return enviarCorreccion(crearAplicacion(), cuerpo);
+async function corregir(cuerpo) {
+  const aplicacion = crearAplicacion();
+  const { token } = await registrarYEntrar(aplicacion, { rol: 'alumno' });
+  return enviarCorreccion(aplicacion, cuerpo, token);
 }
+
+test('POST /api/corregir responde 401 sin sesion', async () => {
+  const respuesta = await enviarCorreccion(crearAplicacion(), {
+    tematicaId: TEMATICA_ID,
+    respuestas: respuestasDeTematica(TEMATICA_ID)
+  });
+
+  assert.equal(respuesta.status, 401);
+});
+
+test('POST /api/corregir responde 403 si el usuario es docente', async () => {
+  const aplicacion = crearAplicacion();
+  const { token } = await registrarYEntrar(aplicacion, { rol: 'docente' });
+  const respuesta = await enviarCorreccion(
+    aplicacion,
+    {
+      tematicaId: TEMATICA_ID,
+      respuestas: respuestasDeTematica(TEMATICA_ID)
+    },
+    token
+  );
+
+  assert.equal(respuesta.status, 403);
+});
 
 test('POST /api/corregir calcula aciertos, fallos y nota', async () => {
   const respuestas = respuestasDeTematica(TEMATICA_ID, { correctas: 4 });
