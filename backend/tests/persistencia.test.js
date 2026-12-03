@@ -3,12 +3,16 @@ const path = require('path');
 const os = require('os');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const request = require('supertest');
 const { crearAplicacion } = require('../app');
 const { inicializarBaseDatos, RUTA_BASE_DATOS_MEMORIA } = require('../baseDatos/conexion');
 const { cargarDatosInicialesSiVacia } = require('../baseDatos/cargaInicial');
 const { migraciones } = require('../baseDatos/migraciones');
-const { respuestasDeTematica, enviarCorreccion } = require('./utilidades');
+const {
+  respuestasDeTematica,
+  enviarCorreccion,
+  obtenerHistorial,
+  registrarYEntrar
+} = require('./utilidades');
 const datosPreguntas = require('../datos/preguntas.json');
 
 const TEMATICA_ID = 'cat-filosofia';
@@ -69,16 +73,21 @@ test('el historial se conserva y continua la secuencia al cerrar y reabrir la ba
   let aplicacion2;
 
   try {
-    // 1. Primera sesion: registrar una partida y comprobar que se guarda en hist-1
+    // 1. Primera sesion: registrar un alumno, guardar una partida y comprobar hist-1
     aplicacion1 = crearAplicacion({ rutaBaseDatos: rutaTemporal });
+    const { token } = await registrarYEntrar(aplicacion1, { rol: 'alumno' });
     const respuestas1 = respuestasDeTematica(TEMATICA_ID, { correctas: 5 });
 
-    await enviarCorreccion(aplicacion1, {
-      tematicaId: TEMATICA_ID,
-      respuestas: respuestas1
-    }).expect(200);
+    await enviarCorreccion(
+      aplicacion1,
+      {
+        tematicaId: TEMATICA_ID,
+        respuestas: respuestas1
+      },
+      token
+    ).expect(200);
 
-    const respuesta1 = await request(aplicacion1).get('/api/historial');
+    const respuesta1 = await obtenerHistorial(aplicacion1, token);
     assert.equal(respuesta1.status, 200);
     assert.equal(respuesta1.body.historial.length, 1);
     assert.equal(respuesta1.body.historial[0].id, 'hist-1');
@@ -103,7 +112,7 @@ test('el historial se conserva y continua la secuencia al cerrar y reabrir la ba
     );
     assert.equal(totalPreguntasReabierta, totalPreguntasEsperadas);
 
-    const respuesta2 = await request(aplicacion2).get('/api/historial');
+    const respuesta2 = await obtenerHistorial(aplicacion2, token);
 
     assert.equal(respuesta2.status, 200);
     assert.equal(respuesta2.body.historial.length, 1);
@@ -113,12 +122,16 @@ test('el historial se conserva y continua la secuencia al cerrar y reabrir la ba
     // 3. Registrar una segunda partida y verificar que genera hist-2 sin colisionar
     const respuestas2 = respuestasDeTematica(TEMATICA_ID, { correctas: 3 });
 
-    await enviarCorreccion(aplicacion2, {
-      tematicaId: TEMATICA_ID,
-      respuestas: respuestas2
-    }).expect(200);
+    await enviarCorreccion(
+      aplicacion2,
+      {
+        tematicaId: TEMATICA_ID,
+        respuestas: respuestas2
+      },
+      token
+    ).expect(200);
 
-    const respuesta3 = await request(aplicacion2).get('/api/historial');
+    const respuesta3 = await obtenerHistorial(aplicacion2, token);
     assert.equal(respuesta3.status, 200);
     assert.equal(respuesta3.body.historial.length, 2);
     assert.equal(respuesta3.body.historial[1].id, 'hist-2');
