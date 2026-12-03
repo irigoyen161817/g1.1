@@ -88,7 +88,19 @@ test('POST /api/corregir conserva puntos y actualiza la racha por dias consecuti
     racha: 1,
     puntosGanados: 50,
     multiplicador: 1,
-    puntosTotales: 50
+    puntosTotales: 50,
+    logrosNuevos: [
+      {
+        id: 'primer-cuestionario',
+        nombre: 'Primeros pasos',
+        descripcion: 'Completa tu primer cuestionario'
+      },
+      {
+        id: 'nota-perfecta',
+        nombre: 'Matrícula de honor',
+        descripcion: 'Saca un 10 en un cuestionario'
+      }
+    ]
   });
 
   ahora = new Date('2026-12-01T10:00:00.000Z');
@@ -98,7 +110,8 @@ test('POST /api/corregir conserva puntos y actualiza la racha por dias consecuti
     racha: 2,
     puntosGanados: 55,
     multiplicador: 1.1,
-    puntosTotales: 105
+    puntosTotales: 105,
+    logrosNuevos: []
   });
 });
 
@@ -166,7 +179,8 @@ test('POST /api/corregir separa racha y puntos entre distintos alumnos', async (
     racha: 2,
     puntosGanados: 55,
     multiplicador: 1.1,
-    puntosTotales: 105
+    puntosTotales: 105,
+    logrosNuevos: []
   });
 
   const progresoAlumno2 = crearRepositorioProgreso(aplicacion.baseDatos).obtener(
