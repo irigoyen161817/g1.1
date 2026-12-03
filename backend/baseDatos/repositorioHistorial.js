@@ -22,7 +22,7 @@ function crearRepositorioHistorial(baseDatos) {
     guardar({ id, fecha, tematica, aciertos, total, nota, idUsuario }) {
       const entrada = {
         id,
-        fecha,
+        fecha: fecha.toISOString(),
         tematicaId: tematica.id,
         tematicaNombre: tematica.nombre,
         aciertos,

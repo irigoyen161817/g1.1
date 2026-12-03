@@ -2,6 +2,23 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { actualizarProgreso } = require('../logica/progreso');
 
+test('actualizarProgreso inicializa el progreso cuando aun no existe', () => {
+  const resultado = actualizarProgreso(null, 5, new Date('2026-11-30T10:00:00.000Z'));
+
+  assert.deepEqual(resultado.progreso, {
+    puntosTotales: 50,
+    rachaActual: 1,
+    mejorRacha: 1,
+    fechaUltimaPartida: '2026-11-30T10:00:00.000Z'
+  });
+  assert.deepEqual(resultado.gamificacion, {
+    racha: 1,
+    puntosGanados: 50,
+    multiplicador: 1,
+    puntosTotales: 50
+  });
+});
+
 test('actualizarProgreso acumula puntos y conserva la mejor racha', () => {
   const primera = actualizarProgreso(
     {

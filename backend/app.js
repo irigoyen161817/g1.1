@@ -5,7 +5,7 @@ const { crearRepositorioTematicas } = require('./baseDatos/repositorioTematicas'
 const { crearRepositorioPreguntas } = require('./baseDatos/repositorioPreguntas');
 const { crearRepositorioHistorial } = require('./baseDatos/repositorioHistorial');
 const { crearRepositorioProgreso } = require('./baseDatos/repositorioProgreso');
-const { actualizarProgreso, PROGRESO_INICIAL } = require('./logica/progreso');
+const { actualizarProgreso } = require('./logica/progreso');
 const { crearRutasAutenticacion } = require('./autenticacion/autenticacionControlador');
 const { requerirSesion, requerirRol } = require('./autenticacion/autenticacionMiddleware');
 
@@ -80,8 +80,7 @@ function crearAplicacion({
 
     // Mantener progreso e historial juntos evita guardar racha o puntos sin la partida correspondiente.
     return baseDatos.transaction(() => {
-      const progresoGuardado = repositorioProgreso.obtener(idUsuario);
-      const progreso = progresoGuardado || PROGRESO_INICIAL;
+      const progreso = repositorioProgreso.obtener(idUsuario);
       const resultadoProgreso = actualizarProgreso(progreso, aciertos, ahora);
 
       repositorioProgreso.guardar({
@@ -91,7 +90,7 @@ function crearAplicacion({
 
       repositorioHistorial.guardar({
         id: repositorioHistorial.obtenerSiguienteId(),
-        fecha: resultadoProgreso.progreso.fechaUltimaPartida,
+        fecha: ahora,
         tematica,
         aciertos,
         total,
@@ -152,16 +151,16 @@ function crearAplicacion({
       return;
     }
 
-    const categoria = repositorioTematicas.obtenerPorId(String(tematicaId));
+    const tematica = repositorioTematicas.obtenerPorId(String(tematicaId));
 
-    if (!categoria) {
+    if (!tematica) {
       respuesta.status(404).json({
         error: 'La tematica solicitada no existe'
       });
       return;
     }
 
-    const preguntasDeTematica = repositorioPreguntas.obtenerPorTematica(categoria.id);
+    const preguntasDeTematica = repositorioPreguntas.obtenerPorTematica(tematica.id);
 
     // GET /api/preguntas sirve un subconjunto de la tematica, asi que se esperan tantas respuestas
     // como preguntas tiene un cuestionario (o todas si la tematica tiene menos), no el total
@@ -225,7 +224,7 @@ function crearAplicacion({
     try {
       resultadoProgreso = registrarPartida({
         idUsuario: peticion.usuario.id,
-        tematica: categoria,
+        tematica,
         aciertos,
         total: detalle.length,
         nota

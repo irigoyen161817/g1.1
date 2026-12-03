@@ -9,16 +9,21 @@ const PROGRESO_INICIAL = {
 };
 
 function actualizarProgreso(progreso, aciertos, ahora) {
-  const racha = calcularNuevaRacha(progreso.rachaActual, progreso.fechaUltimaPartida, ahora);
+  const progresoActual = progreso ?? PROGRESO_INICIAL;
+  const racha = calcularNuevaRacha(
+    progresoActual.rachaActual,
+    progresoActual.fechaUltimaPartida,
+    ahora
+  );
   const puntosGanados = calcularPuntos(aciertos, racha);
   const multiplicador = calcularMultiplicador(racha);
-  const puntosTotales = progreso.puntosTotales + puntosGanados;
+  const puntosTotales = progresoActual.puntosTotales + puntosGanados;
 
   return {
     progreso: {
       puntosTotales,
       rachaActual: racha,
-      mejorRacha: Math.max(progreso.mejorRacha, racha),
+      mejorRacha: Math.max(progresoActual.mejorRacha, racha),
       fechaUltimaPartida: ahora.toISOString()
     },
     gamificacion: {
@@ -30,4 +35,4 @@ function actualizarProgreso(progreso, aciertos, ahora) {
   };
 }
 
-module.exports = { actualizarProgreso, PROGRESO_INICIAL };
+module.exports = { actualizarProgreso };

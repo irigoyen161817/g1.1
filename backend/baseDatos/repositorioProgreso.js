@@ -1,8 +1,13 @@
 function crearRepositorioProgreso(baseDatos) {
   const consultaPorUsuario = baseDatos.prepare(`
-    SELECT id_usuario, puntos_totales, racha_actual, mejor_racha, fecha_ultima_partida
+    SELECT
+      id_usuario AS idUsuario,
+      puntos_totales AS puntosTotales,
+      racha_actual AS rachaActual,
+      mejor_racha AS mejorRacha,
+      fecha_ultima_partida AS fechaUltimaPartida
     FROM progreso_usuarios
-    WHERE id_usuario = @id_usuario
+    WHERE id_usuario = @idUsuario
   `);
 
   const guardarProgreso = baseDatos.prepare(`
@@ -29,29 +34,16 @@ function crearRepositorioProgreso(baseDatos) {
 
   return {
     obtener(idUsuario) {
-      const fila = consultaPorUsuario.get({ id_usuario: idUsuario });
-      if (!fila) {
-        return null;
-      }
-
-      return {
-        idUsuario: fila.id_usuario,
-        puntosTotales: fila.puntos_totales,
-        rachaActual: fila.racha_actual,
-        mejorRacha: fila.mejor_racha,
-        fechaUltimaPartida: fila.fecha_ultima_partida
-      };
+      return consultaPorUsuario.get({ idUsuario }) || null;
     },
     guardar({ idUsuario, puntosTotales, rachaActual, mejorRacha, fechaUltimaPartida }) {
-      const parametros = {
+      guardarProgreso.run({
         id_usuario: idUsuario,
         puntos_totales: puntosTotales,
         racha_actual: rachaActual,
         mejor_racha: mejorRacha,
         fecha_ultima_partida: fechaUltimaPartida
-      };
-
-      guardarProgreso.run(parametros);
+      });
     }
   };
 }
