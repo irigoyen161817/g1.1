@@ -24,7 +24,7 @@ function actualizarProgreso(progreso, aciertos, ahora) {
       puntosTotales,
       rachaActual: racha,
       mejorRacha: Math.max(progresoActual.mejorRacha, racha),
-      fechaUltimaPartida: ahora.toISOString()
+      fechaUltimaPartida: ahora
     },
     gamificacion: {
       racha,

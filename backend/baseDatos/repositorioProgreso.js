@@ -34,7 +34,7 @@ function crearRepositorioProgreso(baseDatos) {
 
   return {
     obtener(idUsuario) {
-      return consultaPorUsuario.get({ idUsuario }) || null;
+      return consultaPorUsuario.get({ idUsuario }) ?? null;
     },
     guardar({ idUsuario, puntosTotales, rachaActual, mejorRacha, fechaUltimaPartida }) {
       guardarProgreso.run({
@@ -42,7 +42,7 @@ function crearRepositorioProgreso(baseDatos) {
         puntos_totales: puntosTotales,
         racha_actual: rachaActual,
         mejor_racha: mejorRacha,
-        fecha_ultima_partida: fechaUltimaPartida
+        fecha_ultima_partida: fechaUltimaPartida.toISOString()
       });
     }
   };

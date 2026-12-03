@@ -9,7 +9,7 @@ test('actualizarProgreso inicializa el progreso cuando aun no existe', () => {
     puntosTotales: 50,
     rachaActual: 1,
     mejorRacha: 1,
-    fechaUltimaPartida: '2026-11-30T10:00:00.000Z'
+    fechaUltimaPartida: new Date('2026-11-30T10:00:00.000Z')
   });
   assert.deepEqual(resultado.gamificacion, {
     racha: 1,

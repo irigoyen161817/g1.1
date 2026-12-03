@@ -8,6 +8,8 @@ const { crearAplicacion } = require('../app');
 const { inicializarBaseDatos, RUTA_BASE_DATOS_MEMORIA } = require('../baseDatos/conexion');
 const { cargarDatosInicialesSiVacia } = require('../baseDatos/cargaInicial');
 const { ejecutarMigraciones, migraciones } = require('../baseDatos/migraciones');
+const { crearRepositorioProgreso } = require('../baseDatos/repositorioProgreso');
+const { crearRepositorioUsuarios } = require('../baseDatos/repositorioUsuarios');
 const {
   respuestasDeTematica,
   enviarCorreccion,
@@ -17,6 +19,36 @@ const {
 const datosPreguntas = require('../datos/preguntas.json');
 
 const TEMATICA_ID = 'cat-filosofia';
+
+test('el repositorio de progreso devuelve null sin fila y persiste el progreso en camelCase', () => {
+  const baseDatos = inicializarBaseDatos(RUTA_BASE_DATOS_MEMORIA);
+  const { id } = crearRepositorioUsuarios(baseDatos).guardar({
+    nombre: 'Ana',
+    correo: 'ana@ejemplo.com',
+    hashContrasena: 'hash',
+    rol: 'alumno'
+  });
+  const repositorioProgreso = crearRepositorioProgreso(baseDatos);
+
+  assert.equal(repositorioProgreso.obtener(id), null);
+
+  const fechaUltimaPartida = new Date('2026-12-01T10:00:00.000Z');
+  const progreso = {
+    idUsuario: id,
+    puntosTotales: 30,
+    rachaActual: 1,
+    mejorRacha: 1,
+    fechaUltimaPartida
+  };
+  repositorioProgreso.guardar(progreso);
+
+  assert.deepEqual(repositorioProgreso.obtener(id), {
+    ...progreso,
+    fechaUltimaPartida: fechaUltimaPartida.toISOString()
+  });
+
+  baseDatos.close();
+});
 
 test('las migraciones dejan user_version al dia y crean las tablas requeridas', () => {
   const baseDatos = inicializarBaseDatos(RUTA_BASE_DATOS_MEMORIA);
