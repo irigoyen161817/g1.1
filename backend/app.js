@@ -6,6 +6,8 @@ const { crearRepositorioPreguntas } = require('./baseDatos/repositorioPreguntas'
 const { crearRepositorioHistorial } = require('./baseDatos/repositorioHistorial');
 const { crearRepositorioProgreso } = require('./baseDatos/repositorioProgreso');
 const { actualizarProgreso } = require('./logica/progreso');
+const { obtenerRachaVigente } = require('./logica/racha');
+const { CATALOGO_LOGROS, obtenerLogrosCumplidos, obtenerLogrosNuevos } = require('./logica/logros');
 const { crearRutasAutenticacion } = require('./autenticacion/autenticacionControlador');
 const { requerirSesion, requerirRol } = require('./autenticacion/autenticacionMiddleware');
 
@@ -40,6 +42,16 @@ function calcularEstadisticasHistorial(entradasHistorial) {
       notaMedia: Number((sumaNotas / totalTests).toFixed(1))
     })
   );
+}
+
+function calcularEstadisticasLogros(entradasHistorial, progreso) {
+  return {
+    cuestionariosCompletados: entradasHistorial.length,
+    notaMaxima: entradasHistorial.reduce((notaMaxima, { nota }) => Math.max(notaMaxima, nota), 0),
+    mejorRacha: progreso?.mejorRacha ?? 0,
+    tematicasJugadas: [...new Set(entradasHistorial.map(({ tematicaId }) => tematicaId))],
+    puntosTotales: progreso?.puntosTotales ?? 0
+  };
 }
 
 function crearAplicacion({
@@ -81,6 +93,10 @@ function crearAplicacion({
     // Mantener progreso e historial juntos evita guardar racha o puntos sin la partida correspondiente.
     return baseDatos.transaction(() => {
       const progreso = repositorioProgreso.obtener(idUsuario);
+      const estadisticasAnteriores = calcularEstadisticasLogros(
+        repositorioHistorial.obtenerPorUsuario(idUsuario),
+        progreso
+      );
       const resultadoProgreso = actualizarProgreso(progreso, aciertos, ahora);
 
       repositorioProgreso.guardar({
@@ -98,7 +114,18 @@ function crearAplicacion({
         idUsuario
       });
 
-      return resultadoProgreso;
+      const estadisticasActuales = calcularEstadisticasLogros(
+        repositorioHistorial.obtenerPorUsuario(idUsuario),
+        resultadoProgreso.progreso
+      );
+
+      return {
+        ...resultadoProgreso,
+        gamificacion: {
+          ...resultadoProgreso.gamificacion,
+          logrosNuevos: obtenerLogrosNuevos(estadisticasAnteriores, estadisticasActuales)
+        }
+      };
     })();
   }
 
@@ -253,6 +280,29 @@ function crearAplicacion({
     respuesta.json({
       historial: listaHistorial,
       estadisticas
+    });
+  });
+
+  aplicacion.get('/api/progreso', requerirSesion, requerirRol('alumno'), (peticion, respuesta) => {
+    const progreso = repositorioProgreso.obtener(peticion.usuario.id);
+    const entradasHistorial = repositorioHistorial.obtenerPorUsuario(peticion.usuario.id);
+    const estadisticas = calcularEstadisticasLogros(entradasHistorial, progreso);
+    const idsLogrosCumplidos = new Set(obtenerLogrosCumplidos(estadisticas).map(({ id }) => id));
+
+    respuesta.json({
+      puntosTotales: progreso?.puntosTotales ?? 0,
+      rachaActual: obtenerRachaVigente(
+        progreso?.rachaActual ?? 0,
+        progreso?.fechaUltimaPartida ?? null,
+        obtenerAhora()
+      ),
+      mejorRacha: progreso?.mejorRacha ?? 0,
+      logros: CATALOGO_LOGROS.map(({ id, nombre, descripcion }) => ({
+        id,
+        nombre,
+        descripcion,
+        desbloqueado: idsLogrosCumplidos.has(id)
+      }))
     });
   });
 

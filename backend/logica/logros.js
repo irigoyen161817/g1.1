@@ -1,54 +1,53 @@
+const RACHA_CONSTANCIA = 3;
+const RACHA_IMPARABLE = 7;
+const NOTA_PERFECTA = 10;
+const PUNTOS_COLECCIONISTA = 500;
+const TEMATICAS_EXPLORADOR = 4;
+
 const CATALOGO_LOGROS = Object.freeze([
   Object.freeze({
     id: 'primer-cuestionario',
     nombre: 'Primeros pasos',
-    descripcion: 'Completa tu primer cuestionario'
+    descripcion: 'Completa tu primer cuestionario',
+    cumple: ({ cuestionariosCompletados }) => cuestionariosCompletados >= 1
   }),
   Object.freeze({
     id: 'nota-perfecta',
     nombre: 'Matrícula de honor',
-    descripcion: 'Saca un 10 en un cuestionario'
+    descripcion: 'Saca un 10 en un cuestionario',
+    cumple: ({ notaMaxima }) => notaMaxima === NOTA_PERFECTA
   }),
   Object.freeze({
     id: 'racha-3',
     nombre: 'Constancia',
-    descripcion: 'Mantén una racha de 3 días'
+    descripcion: 'Mantén una racha de 3 días',
+    cumple: ({ mejorRacha }) => mejorRacha >= RACHA_CONSTANCIA
   }),
   Object.freeze({
     id: 'racha-7',
     nombre: 'Imparable',
-    descripcion: 'Mantén una racha de 7 días'
+    descripcion: 'Mantén una racha de 7 días',
+    cumple: ({ mejorRacha }) => mejorRacha >= RACHA_IMPARABLE
   }),
   Object.freeze({
     id: 'todas-tematicas',
     nombre: 'Explorador',
-    descripcion: 'Completa un cuestionario de cada temática'
+    descripcion: 'Completa un cuestionario de cada temática',
+    // El umbral fijo mantiene la condición creciente aunque se añadan temáticas.
+    cumple: ({ tematicasJugadas }) => new Set(tematicasJugadas).size >= TEMATICAS_EXPLORADOR
   }),
   Object.freeze({
     id: 'puntos-500',
     nombre: 'Coleccionista',
-    descripcion: 'Consigue 500 puntos'
+    descripcion: 'Consigue 500 puntos',
+    cumple: ({ puntosTotales }) => puntosTotales >= PUNTOS_COLECCIONISTA
   })
 ]);
 
-const CONDICIONES_LOGROS = Object.freeze({
-  'primer-cuestionario': ({ cuestionariosCompletados }) => cuestionariosCompletados >= 1,
-  'nota-perfecta': ({ notaMaxima }) => notaMaxima === 10,
-  'racha-3': ({ mejorRacha }) => mejorRacha >= 3,
-  'racha-7': ({ mejorRacha }) => mejorRacha >= 7,
-  'todas-tematicas': ({ tematicasDisponibles, tematicasJugadas }) => {
-    if (tematicasDisponibles.length === 0) {
-      return false;
-    }
-
-    const idsTematicasJugadas = new Set(tematicasJugadas);
-    return tematicasDisponibles.every((id) => idsTematicasJugadas.has(id));
-  },
-  'puntos-500': ({ puntosTotales }) => puntosTotales >= 500
-});
-
 function obtenerLogrosCumplidos(estadisticas) {
-  return CATALOGO_LOGROS.filter(({ id }) => CONDICIONES_LOGROS[id](estadisticas));
+  return CATALOGO_LOGROS.filter(({ cumple }) => cumple(estadisticas)).map(
+    ({ id, nombre, descripcion }) => ({ id, nombre, descripcion })
+  );
 }
 
 function obtenerLogrosNuevos(estadisticasAnteriores, estadisticasActuales) {
