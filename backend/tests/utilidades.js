@@ -20,12 +20,16 @@ function respuestasDeTematica(tematicaId, { correctas = 0 } = {}) {
     }));
 }
 
+function conToken(peticion, token) {
+  return token ? peticion.set('Authorization', `Bearer ${token}`) : peticion;
+}
+
 function enviarCorreccion(aplicacion, cuerpo, token) {
-  const peticion = request(aplicacion).post('/api/corregir').send(cuerpo);
-  if (token) {
-    peticion.set('Authorization', `Bearer ${token}`);
-  }
-  return peticion;
+  return conToken(request(aplicacion).post('/api/corregir'), token).send(cuerpo);
+}
+
+function obtenerHistorial(aplicacion, token) {
+  return conToken(request(aplicacion).get('/api/historial'), token);
 }
 
 async function registrarYEntrar(aplicacion, { rol = 'alumno', correo } = {}) {
@@ -63,5 +67,6 @@ async function registrarYEntrar(aplicacion, { rol = 'alumno', correo } = {}) {
 module.exports = {
   respuestasDeTematica,
   enviarCorreccion,
+  obtenerHistorial,
   registrarYEntrar
 };

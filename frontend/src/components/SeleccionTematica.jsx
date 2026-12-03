@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useApi } from '../api'
 import AccesoHistorial from './AccesoHistorial'
 import Encabezado from './Encabezado'
 import TarjetaTematica from './TarjetaTematica'
@@ -8,31 +9,37 @@ import './SeleccionTematica.css'
 
 function SeleccionTematica() {
   const navigate = useNavigate()
+  const peticion = useApi()
   const [tematicas, setTematicas] = useState([])
   const [estaCargando, setEstaCargando] = useState(true)
   const [mensajeError, setMensajeError] = useState('')
 
   useEffect(() => {
+    const controlador = new AbortController()
+
     const obtenerTematicas = async () => {
       try {
-        const respuesta = await fetch('/api/tematicas')
-
-        if (!respuesta.ok) {
-          throw new Error('No se pudieron obtener las temáticas')
-        }
-
-        const datos = await respuesta.json()
+        const datos = await peticion('/api/tematicas', { senal: controlador.signal })
         setTematicas(datos)
       } catch (error) {
+        // Una petición cancelada al salir de la pantalla no es un fallo: el componente ya no está en pantalla
+        if (controlador.signal.aborted) {
+          return
+        }
+
         console.error('Error al obtener las temáticas:', error)
         setMensajeError('No se pudieron cargar las temáticas. Inténtalo de nuevo.')
       } finally {
-        setEstaCargando(false)
+        if (!controlador.signal.aborted) {
+          setEstaCargando(false)
+        }
       }
     }
 
     obtenerTematicas()
-  }, [])
+
+    return () => controlador.abort()
+  }, [peticion])
 
   const seleccionarTematica = (tematica) => {
     navigate(obtenerRutaCuestionario(tematica.id))

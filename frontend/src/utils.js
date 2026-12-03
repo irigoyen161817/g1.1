@@ -28,3 +28,7 @@ export function obtenerClaseNota(nota) {
 export function obtenerRutaCuestionario(tematicaId) {
   return `/cuestionario/${encodeURIComponent(tematicaId)}`
 }
+
+export function rutaInicioDeRol(rol) {
+  return rol === 'docente' ? '/docente' : '/'
+}

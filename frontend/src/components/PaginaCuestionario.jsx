@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { useApi } from '../api'
 import Encabezado from './Encabezado'
 import PantallaPregunta from './PantallaPregunta'
 import './PaginaCuestionario.css'
@@ -7,6 +8,7 @@ import './PaginaCuestionario.css'
 function PaginaCuestionario() {
   const { tematicaId } = useParams()
   const navigate = useNavigate()
+  const peticion = useApi()
 
   const [preguntas, setPreguntas] = useState([])
   const [estaCargando, setEstaCargando] = useState(true)
@@ -20,23 +22,16 @@ function PaginaCuestionario() {
       setMensajeError('')
 
       try {
-        const respuesta = await fetch(`/api/preguntas?id=${encodeURIComponent(tematicaId)}`, {
-          signal: controlador.signal,
+        const datos = await peticion(`/api/preguntas?id=${encodeURIComponent(tematicaId)}`, {
+          senal: controlador.signal,
         })
-
-        if (respuesta.status === 404) {
-          setMensajeError('La temática solicitada no existe o no se encuentra disponible.')
-          return
-        }
-
-        if (!respuesta.ok) {
-          throw new Error('No se pudieron obtener las preguntas')
-        }
-
-        const datos = await respuesta.json()
         setPreguntas(datos)
       } catch (error) {
         if (controlador.signal.aborted) {
+          return
+        }
+        if (error.estado === 404) {
+          setMensajeError('La temática solicitada no existe o no se encuentra disponible.')
           return
         }
         console.error('Error al obtener las preguntas:', error)
@@ -51,7 +46,7 @@ function PaginaCuestionario() {
     cargarPreguntas()
 
     return () => controlador.abort()
-  }, [tematicaId])
+  }, [tematicaId, peticion])
 
   const volverAInicio = () => {
     navigate('/')

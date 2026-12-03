@@ -1,15 +1,19 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const request = require('supertest');
 const { crearAplicacion } = require('../app');
 const { crearRepositorioProgreso } = require('../baseDatos/repositorioProgreso');
-const { respuestasDeTematica, enviarCorreccion, registrarYEntrar } = require('./utilidades');
+const {
+  respuestasDeTematica,
+  enviarCorreccion,
+  obtenerHistorial,
+  registrarYEntrar
+} = require('./utilidades');
 
 const TEMATICA_ID = 'cat-filosofia';
 
 async function corregir(cuerpo) {
   const aplicacion = crearAplicacion();
-  const { token } = await registrarYEntrar(aplicacion);
+  const { token } = await registrarYEntrar(aplicacion, { rol: 'alumno' });
   return enviarCorreccion(aplicacion, cuerpo, token);
 }
 
@@ -21,6 +25,21 @@ test('POST /api/corregir responde 401 sin sesion iniciada', async () => {
   });
 
   assert.equal(respuesta.status, 401);
+});
+
+test('POST /api/corregir responde 403 si el usuario es docente', async () => {
+  const aplicacion = crearAplicacion();
+  const { token } = await registrarYEntrar(aplicacion, { rol: 'docente' });
+  const respuesta = await enviarCorreccion(
+    aplicacion,
+    {
+      tematicaId: TEMATICA_ID,
+      respuestas: respuestasDeTematica(TEMATICA_ID)
+    },
+    token
+  );
+
+  assert.equal(respuesta.status, 403);
 });
 
 test('POST /api/corregir calcula aciertos, fallos y nota', async () => {
@@ -154,15 +173,16 @@ test('POST /api/corregir conserva mejor racha, persiste el progreso y usa la fec
     fechaUltimaPartida: '2026-12-02T10:00:00.000Z'
   });
 
-  const historial = await request(aplicacion).get('/api/historial');
+  const historial = await obtenerHistorial(aplicacion, token);
   assert.equal(historial.body.historial.at(-1).fecha, '2026-12-02T10:00:00.000Z');
+  aplicacion.cerrar();
 });
 
 test('POST /api/corregir separa racha y puntos entre distintos alumnos', async () => {
   let ahora = new Date('2026-11-30T10:00:00.000Z');
   const aplicacion = crearAplicacion({ obtenerAhora: () => ahora });
-  const alumno1 = await registrarYEntrar(aplicacion);
-  const alumno2 = await registrarYEntrar(aplicacion);
+  const alumno1 = await registrarYEntrar(aplicacion, { rol: 'alumno' });
+  const alumno2 = await registrarYEntrar(aplicacion, { rol: 'alumno' });
 
   await enviarCorreccion(
     aplicacion,
@@ -210,7 +230,7 @@ test('POST /api/corregir separa racha y puntos entre distintos alumnos', async (
 test('POST /api/corregir actualiza la racha con una partida suspendida', async () => {
   const ahora = new Date('2026-11-30T10:00:00.000Z');
   const aplicacion = crearAplicacion({ obtenerAhora: () => ahora });
-  const { token, usuario } = await registrarYEntrar(aplicacion);
+  const { token, usuario } = await registrarYEntrar(aplicacion, { rol: 'alumno' });
   const respuestas = respuestasDeTematica(TEMATICA_ID, { correctas: 0 });
 
   const respuesta = await enviarCorreccion(

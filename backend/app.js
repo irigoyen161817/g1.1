@@ -7,7 +7,7 @@ const { crearRepositorioHistorial } = require('./baseDatos/repositorioHistorial'
 const { crearRepositorioProgreso } = require('./baseDatos/repositorioProgreso');
 const { actualizarProgreso, PROGRESO_INICIAL } = require('./logica/progreso');
 const { crearRutasAutenticacion } = require('./autenticacion/autenticacionControlador');
-const { requerirSesion } = require('./autenticacion/autenticacionMiddleware');
+const { requerirSesion, requerirRol } = require('./autenticacion/autenticacionMiddleware');
 
 const PREGUNTAS_POR_CUESTIONARIO = 5;
 const OPCIONES_POR_PREGUNTA = 4;
@@ -75,7 +75,7 @@ function crearAplicacion({
   aplicacion.post('/api/auth/registro', registrarUsuario);
   aplicacion.post('/api/auth/login', iniciarSesion);
 
-  function registrarPartida({ idUsuario, categoria, aciertos, total, nota }) {
+  function registrarPartida({ idUsuario, tematica, aciertos, total, nota }) {
     const ahora = obtenerAhora();
 
     // Mantener progreso e historial juntos evita guardar racha o puntos sin la partida correspondiente.
@@ -92,11 +92,12 @@ function crearAplicacion({
       repositorioHistorial.guardar({
         id: repositorioHistorial.obtenerSiguienteId(),
         fecha: resultadoProgreso.progreso.fechaUltimaPartida,
-        tematicaId: categoria.id,
-        tematicaNombre: categoria.nombre,
+        tematicaId: tematica.id,
+        tematicaNombre: tematica.nombre,
         aciertos,
         total,
-        nota
+        nota,
+        usuarioId: idUsuario
       });
 
       return resultadoProgreso;
@@ -138,7 +139,7 @@ function crearAplicacion({
     respuesta.json(preguntasPublicas);
   });
 
-  aplicacion.post('/api/corregir', requerirSesion, (peticion, respuesta) => {
+  aplicacion.post('/api/corregir', requerirSesion, requerirRol('alumno'), (peticion, respuesta) => {
     const { tematicaId, respuestas } = peticion.body ?? {};
 
     if (
@@ -225,7 +226,7 @@ function crearAplicacion({
     try {
       resultadoProgreso = registrarPartida({
         idUsuario: peticion.usuario.id,
-        categoria,
+        tematica: categoria,
         aciertos,
         total: detalle.length,
         nota
@@ -247,8 +248,8 @@ function crearAplicacion({
     });
   });
 
-  aplicacion.get('/api/historial', (peticion, respuesta) => {
-    const listaHistorial = repositorioHistorial.obtenerTodas();
+  aplicacion.get('/api/historial', requerirSesion, requerirRol('alumno'), (peticion, respuesta) => {
+    const listaHistorial = repositorioHistorial.obtenerPorUsuario(peticion.usuario.id);
     const estadisticas = calcularEstadisticasHistorial(listaHistorial);
 
     respuesta.json({

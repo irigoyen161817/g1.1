@@ -2,13 +2,14 @@ const PREFIJO_ID = 'hist-';
 
 function crearRepositorioHistorial(baseDatos) {
   const insertar = baseDatos.prepare(`
-    INSERT INTO historial (id, fecha, id_tematica, nombre_tematica, aciertos, total, nota)
-    VALUES (@id, @fecha, @id_tematica, @nombre_tematica, @aciertos, @total, @nota)
+    INSERT INTO historial (id, fecha, id_tematica, nombre_tematica, aciertos, total, nota, id_usuario)
+    VALUES (@id, @fecha, @id_tematica, @nombre_tematica, @aciertos, @total, @nota, @id_usuario)
   `);
 
-  const consultaTodas = baseDatos.prepare(`
+  const consultaPorUsuario = baseDatos.prepare(`
     SELECT id, fecha, id_tematica AS tematicaId, nombre_tematica AS tematicaNombre, aciertos, total, nota
     FROM historial
+    WHERE id_usuario = @usuarioId
     ORDER BY rowid ASC
   `);
 
@@ -18,7 +19,7 @@ function crearRepositorioHistorial(baseDatos) {
   );
 
   return {
-    guardar({ id, fecha, tematicaId, tematicaNombre, aciertos, total, nota }) {
+    guardar({ id, fecha, tematicaId, tematicaNombre, aciertos, total, nota, usuarioId }) {
       const entrada = {
         id,
         fecha,
@@ -36,13 +37,14 @@ function crearRepositorioHistorial(baseDatos) {
         nombre_tematica: entrada.tematicaNombre,
         aciertos: entrada.aciertos,
         total: entrada.total,
-        nota: entrada.nota
+        nota: entrada.nota,
+        id_usuario: usuarioId ?? null
       });
 
       return entrada;
     },
-    obtenerTodas() {
-      return consultaTodas.all();
+    obtenerPorUsuario(usuarioId) {
+      return consultaPorUsuario.all({ usuarioId });
     },
     obtenerSiguienteId() {
       const fila = consultaMaximoId.get();
