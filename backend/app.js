@@ -8,10 +8,10 @@ const { crearRepositorioProgreso } = require('./baseDatos/repositorioProgreso');
 const { actualizarProgreso } = require('./logica/progreso');
 const { crearRutasAutenticacion } = require('./autenticacion/autenticacionControlador');
 const { requerirSesion, requerirRol } = require('./autenticacion/autenticacionMiddleware');
-const { validarDatosPregunta } = require('./logica/validarPregunta');
+const { validarDatosPregunta, NUMERO_OPCIONES } = require('./logica/validarPregunta');
 
 const PREGUNTAS_POR_CUESTIONARIO = 5;
-const OPCIONES_POR_PREGUNTA = 4;
+const OPCIONES_POR_PREGUNTA = NUMERO_OPCIONES;
 
 // Agrupa las entradas del historial por tematica y calcula metricas acumuladas (totalTests y notaMedia)
 function calcularEstadisticasHistorial(entradasHistorial) {

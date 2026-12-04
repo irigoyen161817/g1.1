@@ -73,4 +73,4 @@ function validarDatosPregunta(cuerpo) {
   };
 }
 
-module.exports = { validarDatosPregunta };
+module.exports = { validarDatosPregunta, NUMERO_OPCIONES };
