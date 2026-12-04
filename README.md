@@ -243,7 +243,7 @@ Devuelve 5 preguntas de la temática al azar (todas si tiene menos), sin `respue
 
 #### `POST /api/preguntas`
 
-Solo para docentes: con sesión de docente (cabecera `Authorization: Bearer <token>`) añade una pregunta al banco de su temática. Sin sesión responde `401` y a un alumno `403`.
+Solo para docentes: con sesión de docente (cabecera `Authorization: Bearer <token>`) añade una pregunta al banco de la temática indicada en `tematicaId`. Sin sesión responde `401` y a un alumno `403`.
 
 ```json
 {

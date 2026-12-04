@@ -104,7 +104,7 @@ const CASOS_INVALIDOS = [
   { descripcion: 'enunciado de mas de 300 caracteres', cambios: { enunciado: 'a'.repeat(301) } },
   { descripcion: 'respuesta correcta 4', cambios: { respuestaCorrecta: 4 } },
   { descripcion: 'respuesta correcta no entera', cambios: { respuestaCorrecta: '0' } },
-  { descripcion: 'sin tematica', cambios: { tematicaId: undefined } }
+  { descripcion: 'la tematica sin indicar', cambios: { tematicaId: undefined } }
 ];
 
 for (const { descripcion, cambios } of CASOS_INVALIDOS) {
