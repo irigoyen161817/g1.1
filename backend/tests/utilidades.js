@@ -28,6 +28,10 @@ function enviarCorreccion(aplicacion, cuerpo, token) {
   return conToken(request(aplicacion).post('/api/corregir'), token).send(cuerpo);
 }
 
+function enviarPregunta(aplicacion, cuerpo, token) {
+  return conToken(request(aplicacion).post('/api/preguntas'), token).send(cuerpo);
+}
+
 function obtenerHistorial(aplicacion, token) {
   return conToken(request(aplicacion).get('/api/historial'), token);
 }
@@ -67,6 +71,7 @@ async function registrarYEntrar(aplicacion, { rol = 'alumno', correo } = {}) {
 module.exports = {
   respuestasDeTematica,
   enviarCorreccion,
+  enviarPregunta,
   obtenerHistorial,
   registrarYEntrar
 };

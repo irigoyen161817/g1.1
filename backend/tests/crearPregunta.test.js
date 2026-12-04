@@ -1,9 +1,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const request = require('supertest');
 const { crearAplicacion } = require('../app');
 const { crearRepositorioPreguntas } = require('../baseDatos/repositorioPreguntas');
-const { registrarYEntrar } = require('./utilidades');
+const { enviarPregunta, registrarYEntrar } = require('./utilidades');
 
 const PREGUNTA_VALIDA = {
   tematicaId: 'cat-filosofia',
@@ -12,20 +11,10 @@ const PREGUNTA_VALIDA = {
   respuestaCorrecta: 0
 };
 
-function crearPregunta(aplicacion, cuerpo, token) {
-  const peticion = request(aplicacion).post('/api/preguntas');
-
-  if (token) {
-    peticion.set('Authorization', `Bearer ${token}`);
-  }
-
-  return peticion.send(cuerpo);
-}
-
 async function crearComoDocente(cuerpo) {
   const aplicacion = crearAplicacion();
   const { token } = await registrarYEntrar(aplicacion, { rol: 'docente' });
-  const respuesta = await crearPregunta(aplicacion, cuerpo, token);
+  const respuesta = await enviarPregunta(aplicacion, cuerpo, token);
   return { aplicacion, respuesta };
 }
 
@@ -34,7 +23,7 @@ test('POST /api/preguntas crea la pregunta del docente en su tematica', async ()
 
   assert.equal(respuesta.status, 201);
   assert.ok(respuesta.body.id.startsWith('preg-'));
-  assert.deepEqual({ ...respuesta.body, id: undefined }, { ...PREGUNTA_VALIDA, id: undefined });
+  assert.deepEqual(respuesta.body, { ...PREGUNTA_VALIDA, id: respuesta.body.id });
 
   const preguntasTematica = crearRepositorioPreguntas(aplicacion.baseDatos).obtenerPorTematica(
     'cat-filosofia'
@@ -62,7 +51,7 @@ test('POST /api/preguntas recorta los espacios del enunciado y las opciones', as
 });
 
 test('POST /api/preguntas responde 401 sin sesion', async () => {
-  const respuesta = await crearPregunta(crearAplicacion(), PREGUNTA_VALIDA);
+  const respuesta = await enviarPregunta(crearAplicacion(), PREGUNTA_VALIDA);
 
   assert.equal(respuesta.status, 401);
 });
@@ -70,7 +59,7 @@ test('POST /api/preguntas responde 401 sin sesion', async () => {
 test('POST /api/preguntas responde 403 a un alumno', async () => {
   const aplicacion = crearAplicacion();
   const { token } = await registrarYEntrar(aplicacion, { rol: 'alumno' });
-  const respuesta = await crearPregunta(aplicacion, PREGUNTA_VALIDA, token);
+  const respuesta = await enviarPregunta(aplicacion, PREGUNTA_VALIDA, token);
 
   assert.equal(respuesta.status, 403);
 });
