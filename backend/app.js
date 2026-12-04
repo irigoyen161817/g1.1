@@ -12,6 +12,7 @@ const { validarDatosPregunta, NUMERO_OPCIONES } = require('./logica/validarPregu
 
 const PREGUNTAS_POR_CUESTIONARIO = 5;
 const OPCIONES_POR_PREGUNTA = NUMERO_OPCIONES;
+const ERROR_TEMATICA_NO_EXISTE = { error: 'La tematica solicitada no existe' };
 
 // Agrupa las entradas del historial por tematica y calcula metricas acumuladas (totalTests y notaMedia)
 function calcularEstadisticasHistorial(entradasHistorial) {
@@ -119,9 +120,7 @@ function crearAplicacion({
     }
 
     if (!categoria) {
-      respuesta.status(404).json({
-        error: 'La tematica solicitada no existe'
-      });
+      respuesta.status(404).json(ERROR_TEMATICA_NO_EXISTE);
       return;
     }
 
@@ -151,9 +150,7 @@ function crearAplicacion({
       }
 
       if (!repositorioTematicas.obtenerPorId(datos.tematicaId)) {
-        respuesta.status(404).json({
-          error: 'La tematica solicitada no existe'
-        });
+        respuesta.status(404).json(ERROR_TEMATICA_NO_EXISTE);
         return;
       }
 
@@ -178,9 +175,7 @@ function crearAplicacion({
     const tematica = repositorioTematicas.obtenerPorId(String(tematicaId));
 
     if (!tematica) {
-      respuesta.status(404).json({
-        error: 'La tematica solicitada no existe'
-      });
+      respuesta.status(404).json(ERROR_TEMATICA_NO_EXISTE);
       return;
     }
 
