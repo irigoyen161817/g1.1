@@ -78,7 +78,7 @@ Cada fichero `*.test.js` de la API cubre un endpoint y prueba todos los códigos
 | `preguntas.test.js`     | `GET /api/preguntas`                | `200` y `404`                                                                 |
 | `corregir.test.js`      | `POST /api/corregir`                | `200`, `400`, `401`, `403`, `404` y `500`                                     |
 | `historial.test.js`     | `GET /api/historial`                | `200`, `401` y `403`                                                          |
-| `logros.test.js`        | Logros y `GET /api/progreso`         | Condiciones, logros nuevos y racha vigente.                                  |
+| `logros.test.js`        | Logros y `GET /api/progreso`         | Condiciones, logros nuevos, racha vigente y GET /api/progreso (200, 401 y 403). |
 | `persistencia.test.js`  | Persistencia y SQLite               | Migraciones (`user_version`), carga inicial sin duplicados y reinicio.        |
 | `autenticacion.test.js` | `POST /api/auth/registro`, `/login` | `201`, `200`, `400`, `401`, `403`, `409` y middleware de verificación de JWT. |
 
@@ -438,9 +438,9 @@ La lógica de gamificación está en `backend/logica/` como funciones puras, sin
 - `racha.js`: `calcularNuevaRacha(rachaActual, fechaUltimaPartida, fechaHoy)` y `obtenerRachaVigente(rachaActual, fechaUltimaPartida, fechaHoy)`.
 - `puntos.js`: `PUNTOS_POR_ACIERTO` (10), `calcularMultiplicador(racha)` y `calcularPuntos(aciertos, racha)`.
 - `progreso.js`: `actualizarProgreso(progreso, aciertos, ahora)`, que combina racha y puntos y devuelve el progreso persistible junto con el objeto `gamificacion`.
-- `logros.js`: catálogo congelado de seis logros con sus condiciones y funciones puras para obtener los logros cumplidos y los recién desbloqueados.
+- `logros.js`: catálogo interno de seis logros con funciones puras para obtener su estado (`obtenerLogrosConEstado`), los cumplidos y los recién desbloqueados.
 
-Las condiciones son crecientes: `primer-cuestionario` requiere al menos una partida; `nota-perfecta`, nota máxima 10; `racha-3` y `racha-7`, mejor racha de al menos 3 y 7 días; `todas-tematicas`, cuatro temáticas distintas jugadas; y `puntos-500`, al menos 500 puntos. El umbral fijo de cuatro temáticas evita que añadir una temática nueva revoque un logro. Los logros no se guardan en una tabla propia: se calculan desde el historial y el progreso, por lo que tampoco se conserva la fecha de desbloqueo.
+`primer-cuestionario` requiere al menos una partida; `nota-perfecta`, nota máxima 10; `racha-3` y `racha-7`, mejor racha de al menos 3 y 7 días; `todas-tematicas`, haber jugado todas las temáticas disponibles; y `puntos-500`, al menos 500 puntos. Los logros no se guardan en una tabla propia: se calculan desde el historial y el progreso, por lo que tampoco se conserva la fecha de desbloqueo. Si en el futuro se añade una temática, quienes ya tenían «Explorador» lo perderán temporalmente y volverá a aparecer en `logrosNuevos` cuando jueguen esa nueva temática.
 
 **Racha:** cuenta días naturales en hora de Madrid. La primera partida la deja en 1; jugar al día siguiente de la última partida suma 1, jugar el mismo día no la cambia y saltarse un día la reinicia a 1. La racha vigente es 0 si la última partida no fue hoy ni ayer.
 

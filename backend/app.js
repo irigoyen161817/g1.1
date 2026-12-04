@@ -7,7 +7,7 @@ const { crearRepositorioHistorial } = require('./baseDatos/repositorioHistorial'
 const { crearRepositorioProgreso } = require('./baseDatos/repositorioProgreso');
 const { actualizarProgreso } = require('./logica/progreso');
 const { obtenerRachaVigente } = require('./logica/racha');
-const { CATALOGO_LOGROS, obtenerLogrosCumplidos, obtenerLogrosNuevos } = require('./logica/logros');
+const { obtenerLogrosConEstado, obtenerLogrosNuevos } = require('./logica/logros');
 const { crearRutasAutenticacion } = require('./autenticacion/autenticacionControlador');
 const { requerirSesion, requerirRol } = require('./autenticacion/autenticacionMiddleware');
 
@@ -44,12 +44,13 @@ function calcularEstadisticasHistorial(entradasHistorial) {
   );
 }
 
-function calcularEstadisticasLogros(entradasHistorial, progreso) {
+function calcularEstadisticasLogros(entradasHistorial, progreso, tematicasDisponibles) {
   return {
     cuestionariosCompletados: entradasHistorial.length,
     notaMaxima: entradasHistorial.reduce((notaMaxima, { nota }) => Math.max(notaMaxima, nota), 0),
     mejorRacha: progreso?.mejorRacha ?? 0,
     tematicasJugadas: [...new Set(entradasHistorial.map(({ tematicaId }) => tematicaId))],
+    tematicasDisponibles,
     puntosTotales: progreso?.puntosTotales ?? 0
   };
 }
@@ -87,7 +88,7 @@ function crearAplicacion({
   aplicacion.post('/api/auth/registro', registrarUsuario);
   aplicacion.post('/api/auth/login', iniciarSesion);
 
-  function registrarPartida({ idUsuario, tematica, aciertos, total, nota }) {
+  function registrarPartida({ idUsuario, tematica, aciertos, total, nota, tematicasDisponibles }) {
     const ahora = obtenerAhora();
 
     // Mantener progreso e historial juntos evita guardar racha o puntos sin la partida correspondiente.
@@ -95,7 +96,8 @@ function crearAplicacion({
       const progreso = repositorioProgreso.obtener(idUsuario);
       const estadisticasAnteriores = calcularEstadisticasLogros(
         repositorioHistorial.obtenerPorUsuario(idUsuario),
-        progreso
+        progreso,
+        tematicasDisponibles
       );
       const resultadoProgreso = actualizarProgreso(progreso, aciertos, ahora);
 
@@ -116,7 +118,8 @@ function crearAplicacion({
 
       const estadisticasActuales = calcularEstadisticasLogros(
         repositorioHistorial.obtenerPorUsuario(idUsuario),
-        resultadoProgreso.progreso
+        resultadoProgreso.progreso,
+        tematicasDisponibles
       );
 
       return {
@@ -247,6 +250,7 @@ function crearAplicacion({
     const fallos = detalle.length - aciertos;
     const nota = Number(((aciertos / detalle.length) * 10).toFixed(1));
     let resultadoProgreso;
+    const tematicasDisponibles = repositorioTematicas.obtenerTodas().map(({ id }) => id);
 
     try {
       resultadoProgreso = registrarPartida({
@@ -254,7 +258,8 @@ function crearAplicacion({
         tematica,
         aciertos,
         total: detalle.length,
-        nota
+        nota,
+        tematicasDisponibles
       });
     } catch (error) {
       console.error('Error al guardar la correccion:', error);
@@ -286,8 +291,12 @@ function crearAplicacion({
   aplicacion.get('/api/progreso', requerirSesion, requerirRol('alumno'), (peticion, respuesta) => {
     const progreso = repositorioProgreso.obtener(peticion.usuario.id);
     const entradasHistorial = repositorioHistorial.obtenerPorUsuario(peticion.usuario.id);
-    const estadisticas = calcularEstadisticasLogros(entradasHistorial, progreso);
-    const idsLogrosCumplidos = new Set(obtenerLogrosCumplidos(estadisticas).map(({ id }) => id));
+    const tematicasDisponibles = repositorioTematicas.obtenerTodas().map(({ id }) => id);
+    const estadisticas = calcularEstadisticasLogros(
+      entradasHistorial,
+      progreso,
+      tematicasDisponibles
+    );
 
     respuesta.json({
       puntosTotales: progreso?.puntosTotales ?? 0,
@@ -297,12 +306,7 @@ function crearAplicacion({
         obtenerAhora()
       ),
       mejorRacha: progreso?.mejorRacha ?? 0,
-      logros: CATALOGO_LOGROS.map(({ id, nombre, descripcion }) => ({
-        id,
-        nombre,
-        descripcion,
-        desbloqueado: idsLogrosCumplidos.has(id)
-      }))
+      logros: obtenerLogrosConEstado(estadisticas)
     });
   });
 

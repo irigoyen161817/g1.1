@@ -2,7 +2,6 @@ const RACHA_CONSTANCIA = 3;
 const RACHA_IMPARABLE = 7;
 const NOTA_PERFECTA = 10;
 const PUNTOS_COLECCIONISTA = 500;
-const TEMATICAS_EXPLORADOR = 4;
 
 const CATALOGO_LOGROS = Object.freeze([
   Object.freeze({
@@ -33,8 +32,10 @@ const CATALOGO_LOGROS = Object.freeze([
     id: 'todas-tematicas',
     nombre: 'Explorador',
     descripcion: 'Completa un cuestionario de cada temática',
-    // El umbral fijo mantiene la condición creciente aunque se añadan temáticas.
-    cumple: ({ tematicasJugadas }) => new Set(tematicasJugadas).size >= TEMATICAS_EXPLORADOR
+    cumple: ({ tematicasJugadas, tematicasDisponibles }) =>
+      // every() devuelve true con una lista vacía; sin temáticas no hay logro que conceder.
+      tematicasDisponibles.length > 0 &&
+      tematicasDisponibles.every((id) => tematicasJugadas.includes(id))
   }),
   Object.freeze({
     id: 'puntos-500',
@@ -45,9 +46,18 @@ const CATALOGO_LOGROS = Object.freeze([
 ]);
 
 function obtenerLogrosCumplidos(estadisticas) {
-  return CATALOGO_LOGROS.filter(({ cumple }) => cumple(estadisticas)).map(
-    ({ id, nombre, descripcion }) => ({ id, nombre, descripcion })
-  );
+  return obtenerLogrosConEstado(estadisticas)
+    .filter(({ desbloqueado }) => desbloqueado)
+    .map(({ id, nombre, descripcion }) => ({ id, nombre, descripcion }));
+}
+
+function obtenerLogrosConEstado(estadisticas) {
+  return CATALOGO_LOGROS.map(({ id, nombre, descripcion, cumple }) => ({
+    id,
+    nombre,
+    descripcion,
+    desbloqueado: cumple(estadisticas)
+  }));
 }
 
 function obtenerLogrosNuevos(estadisticasAnteriores, estadisticasActuales) {
@@ -61,7 +71,7 @@ function obtenerLogrosNuevos(estadisticasAnteriores, estadisticasActuales) {
 }
 
 module.exports = {
-  CATALOGO_LOGROS,
   obtenerLogrosCumplidos,
-  obtenerLogrosNuevos
+  obtenerLogrosNuevos,
+  obtenerLogrosConEstado
 };

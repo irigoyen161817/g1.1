@@ -3,9 +3,9 @@ const assert = require('node:assert/strict');
 const request = require('supertest');
 const { crearAplicacion } = require('../app');
 const {
-  CATALOGO_LOGROS,
   obtenerLogrosCumplidos,
-  obtenerLogrosNuevos
+  obtenerLogrosNuevos,
+  obtenerLogrosConEstado
 } = require('../logica/logros');
 const { respuestasDeTematica, enviarCorreccion, registrarYEntrar } = require('./utilidades');
 
@@ -14,6 +14,7 @@ const ESTADISTICAS_VACIAS = {
   notaMaxima: 0,
   mejorRacha: 0,
   tematicasJugadas: [],
+  tematicasDisponibles: ['cat-filosofia', 'cat-lengua', 'cat-biologia'],
   puntosTotales: 0
 };
 
@@ -29,7 +30,7 @@ function obtenerIdsLogros(estadisticas) {
 
 test('el catalogo contiene los seis logros definidos', () => {
   assert.deepEqual(
-    CATALOGO_LOGROS.map(({ id }) => id),
+    obtenerLogrosConEstado(ESTADISTICAS_VACIAS).map(({ id }) => id),
     ['primer-cuestionario', 'nota-perfecta', 'racha-3', 'racha-7', 'todas-tematicas', 'puntos-500']
   );
 });
@@ -49,9 +50,12 @@ test('el primer cuestionario desbloquea el logro una sola vez', () => {
     obtenerIdsLogros({ ...estadisticasTrasPrimeraPartida, cuestionariosCompletados: 2 }),
     ['primer-cuestionario']
   );
-  const primerosPasos = CATALOGO_LOGROS.find(({ id }) => id === 'primer-cuestionario');
   assert.deepEqual(obtenerLogrosNuevos(ESTADISTICAS_VACIAS, estadisticasTrasPrimeraPartida), [
-    { id: primerosPasos.id, nombre: primerosPasos.nombre, descripcion: primerosPasos.descripcion }
+    {
+      id: 'primer-cuestionario',
+      nombre: 'Primeros pasos',
+      descripcion: 'Completa tu primer cuestionario'
+    }
   ]);
   assert.deepEqual(
     obtenerLogrosNuevos(estadisticasTrasPrimeraPartida, estadisticasTrasPrimeraPartida),
@@ -68,6 +72,10 @@ test('respeta los umbrales de racha y puntos', () => {
   };
 
   assert.deepEqual(obtenerIdsLogros(estadisticas), ['primer-cuestionario', 'racha-3']);
+  assert.deepEqual(obtenerIdsLogros({ ...estadisticas, mejorRacha: 6 }), [
+    'primer-cuestionario',
+    'racha-3'
+  ]);
   assert.deepEqual(obtenerIdsLogros({ ...estadisticas, puntosTotales: 500 }), [
     'primer-cuestionario',
     'racha-3',
@@ -91,19 +99,27 @@ test('una nota perfecta y una racha de siete dias desbloquean sus logros', () =>
   ]);
 });
 
-test('el logro de tematicas requiere cuatro tematicas jugadas distintas', () => {
-  const estadisticas = {
-    ...ESTADISTICAS_VACIAS,
-    tematicasJugadas: ['cat-filosofia', 'cat-biologia', 'cat-historia', 'cat-filosofia']
-  };
-
-  assert.deepEqual(obtenerIdsLogros(estadisticas), []);
+test('Explorador requiere jugar todas las tematicas disponibles', () => {
   assert.deepEqual(
     obtenerIdsLogros({
-      ...estadisticas,
-      tematicasJugadas: [...estadisticas.tematicasJugadas, 'cat-lengua']
+      ...ESTADISTICAS_VACIAS,
+      tematicasJugadas: ['cat-filosofia', 'cat-lengua']
+    }),
+    []
+  );
+  assert.deepEqual(
+    obtenerIdsLogros({
+      ...ESTADISTICAS_VACIAS,
+      tematicasJugadas: ['cat-filosofia', 'cat-lengua', 'cat-biologia']
     }),
     ['todas-tematicas']
+  );
+  assert.deepEqual(
+    obtenerIdsLogros({
+      ...ESTADISTICAS_VACIAS,
+      tematicasDisponibles: []
+    }),
+    []
   );
 });
 
@@ -140,11 +156,11 @@ test('GET /api/progreso muestra los seis logros y su estado', async (t) => {
     .set('Authorization', `Bearer ${token}`);
 
   assert.equal(respuestaInicial.status, 200);
-  assert.equal(respuestaInicial.body.logros.length, 6);
   assert.deepEqual(
-    respuestaInicial.body.logros.map(({ id, desbloqueado }) => ({ id, desbloqueado })),
-    CATALOGO_LOGROS.map(({ id }) => ({ id, desbloqueado: false }))
+    respuestaInicial.body.logros.map(({ id }) => id),
+    ['primer-cuestionario', 'nota-perfecta', 'racha-3', 'racha-7', 'todas-tematicas', 'puntos-500']
   );
+  assert.ok(respuestaInicial.body.logros.every(({ desbloqueado }) => desbloqueado === false));
 
   await enviarCorreccion(
     aplicacion,
@@ -162,6 +178,22 @@ test('GET /api/progreso muestra los seis logros y su estado', async (t) => {
     respuestaTrasPartida.body.logros.filter(({ desbloqueado }) => desbloqueado).map(({ id }) => id),
     ['primer-cuestionario', 'nota-perfecta']
   );
+});
+
+test('GET /api/progreso responde 401 sin sesion iniciada', async (t) => {
+  const respuesta = await request(crearAplicacionDePrueba(t)).get('/api/progreso');
+
+  assert.equal(respuesta.status, 401);
+});
+
+test('GET /api/progreso responde 403 si el usuario es docente', async (t) => {
+  const aplicacion = crearAplicacionDePrueba(t);
+  const { token } = await registrarYEntrar(aplicacion, { rol: 'docente' });
+  const respuesta = await request(aplicacion)
+    .get('/api/progreso')
+    .set('Authorization', `Bearer ${token}`);
+
+  assert.equal(respuesta.status, 403);
 });
 
 test('GET /api/progreso devuelve racha actual 0 tras dos días sin jugar', async (t) => {
