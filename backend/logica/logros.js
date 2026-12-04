@@ -33,7 +33,7 @@ const CATALOGO_LOGROS = Object.freeze([
     nombre: 'Explorador',
     descripcion: 'Completa un cuestionario de cada temática',
     cumple: ({ tematicasJugadas, tematicasDisponibles }) =>
-      // every() devuelve true con una lista vacía; sin temáticas no hay logro que conceder.
+      // Evita que every() conceda Explorador cuando la lista de temáticas está vacía.
       tematicasDisponibles.length > 0 &&
       tematicasDisponibles.every((id) => tematicasJugadas.includes(id))
   }),
