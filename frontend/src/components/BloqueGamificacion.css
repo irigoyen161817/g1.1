@@ -18,14 +18,14 @@
   font-weight: 700;
 }
 
-.puntos-ganados {
+.bloque-gamificacion .puntos-ganados {
   margin: 10px 0 0;
   color: #2536a8;
   font-size: 28px;
   line-height: 1.2;
 }
 
-.bonificacion-racha {
+.bloque-gamificacion .bonificacion-racha {
   margin: 6px 0 0;
   color: var(--color-texto-medio);
   font-size: 15px;
