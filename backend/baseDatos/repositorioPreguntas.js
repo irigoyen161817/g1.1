@@ -31,23 +31,17 @@ function crearRepositorioPreguntas(baseDatos) {
     // Las preguntas de la carga inicial usan ids legibles (preg-fil-01); las nuevas usan un UUID
     // para no tener que calcular la siguiente secuencia de cada tematica
     crear({ tematicaId, enunciado, opciones, respuestaCorrecta }) {
-      const pregunta = {
-        id: `preg-${randomUUID()}`,
-        tematicaId,
-        enunciado,
-        opciones,
-        respuestaCorrecta
-      };
+      const id = `preg-${randomUUID()}`;
 
       insertar.run({
-        id: pregunta.id,
+        id,
         id_tematica: tematicaId,
         enunciado,
         opciones: JSON.stringify(opciones),
         respuesta_correcta: respuestaCorrecta
       });
 
-      return pregunta;
+      return { id, tematicaId, enunciado, opciones, respuestaCorrecta };
     }
   };
 }
