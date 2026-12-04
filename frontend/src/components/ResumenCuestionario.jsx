@@ -1,4 +1,5 @@
 import DetallePregunta from './DetallePregunta'
+import BloqueGamificacion from './BloqueGamificacion'
 import { formatearNota } from '../utils'
 import './ResumenCuestionario.css'
 
@@ -13,6 +14,8 @@ function ResumenCuestionario({ resultado, preguntas, alSalir }) {
       </span>
       <h1 id="titulo-resumen">Cuestionario completado</h1>
       <p>Has respondido las {totalPreguntas} preguntas de la temática seleccionada.</p>
+
+      {resultado.gamificacion && <BloqueGamificacion gamificacion={resultado.gamificacion} />}
 
       <div className="bloque-puntuacion" role="group" aria-label="Resultados del cuestionario">
         <div className="tarjeta-nota">
