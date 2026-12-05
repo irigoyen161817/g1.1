@@ -79,7 +79,7 @@ Cada fichero `*.test.js` de la API cubre un endpoint y prueba todos los códigos
 | `crearPregunta.test.js` | `POST /api/preguntas`               | `201`, `400`, `401`, `403` y `404`                                            |
 | `corregir.test.js`      | `POST /api/corregir`                | `200`, `400`, `401`, `403`, `404` y `500`                                     |
 | `historial.test.js`     | `GET /api/historial`                | `200`, `401` y `403`                                                          |
-| `logros.test.js`        | Logros y `GET /api/progreso`         | Condiciones y umbrales, logros nuevos, racha vigente y `GET /api/progreso` (`200`, `401`, `403`). |
+| `logros.test.js`        | Logros y `GET /api/progreso`         | Condiciones y umbrales, logros nuevos, racha vigente y `GET /api/progreso` (`200`, `401`, `403`, `500`). |
 | `persistencia.test.js`  | Persistencia y SQLite               | Migraciones (`user_version`), carga inicial sin duplicados y reinicio.        |
 | `autenticacion.test.js` | `POST /api/auth/registro`, `/login` | `201`, `200`, `400`, `401`, `403`, `409` y middleware de verificación de JWT. |
 

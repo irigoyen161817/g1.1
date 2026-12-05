@@ -269,9 +269,9 @@ function crearAplicacion({
     const fallos = detalle.length - aciertos;
     const nota = Number(((aciertos / detalle.length) * 10).toFixed(1));
     let resultadoProgreso;
-    const tematicasDisponibles = repositorioTematicas.obtenerTodas().map(({ id }) => id);
 
     try {
+      const tematicasDisponibles = repositorioTematicas.obtenerTodas().map(({ id }) => id);
       resultadoProgreso = registrarPartida({
         idUsuario: peticion.usuario.id,
         tematica,
