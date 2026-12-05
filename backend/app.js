@@ -289,25 +289,30 @@ function crearAplicacion({
   });
 
   aplicacion.get('/api/progreso', requerirSesion, requerirRol('alumno'), (peticion, respuesta) => {
-    const progreso = repositorioProgreso.obtener(peticion.usuario.id);
-    const entradasHistorial = repositorioHistorial.obtenerPorUsuario(peticion.usuario.id);
-    const tematicasDisponibles = repositorioTematicas.obtenerTodas().map(({ id }) => id);
-    const estadisticas = calcularEstadisticasLogros(
-      entradasHistorial,
-      progreso,
-      tematicasDisponibles
-    );
+    try {
+      const progreso = repositorioProgreso.obtener(peticion.usuario.id);
+      const entradasHistorial = repositorioHistorial.obtenerPorUsuario(peticion.usuario.id);
+      const tematicasDisponibles = repositorioTematicas.obtenerTodas().map(({ id }) => id);
+      const estadisticas = calcularEstadisticasLogros(
+        entradasHistorial,
+        progreso,
+        tematicasDisponibles
+      );
 
-    respuesta.json({
-      puntosTotales: progreso?.puntosTotales ?? 0,
-      rachaActual: obtenerRachaVigente(
-        progreso?.rachaActual ?? 0,
-        progreso?.fechaUltimaPartida ?? null,
-        obtenerAhora()
-      ),
-      mejorRacha: progreso?.mejorRacha ?? 0,
-      logros: obtenerLogrosConEstado(estadisticas)
-    });
+      respuesta.json({
+        puntosTotales: progreso?.puntosTotales ?? 0,
+        rachaActual: obtenerRachaVigente(
+          progreso?.rachaActual ?? 0,
+          progreso?.fechaUltimaPartida ?? null,
+          obtenerAhora()
+        ),
+        mejorRacha: progreso?.mejorRacha ?? 0,
+        logros: obtenerLogrosConEstado(estadisticas)
+      });
+    } catch (error) {
+      console.error('Error al obtener el progreso:', error);
+      respuesta.status(500).json({ error: 'No se pudo obtener el progreso' });
+    }
   });
 
   return aplicacion;
