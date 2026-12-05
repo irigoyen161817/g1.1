@@ -10,9 +10,11 @@ const { obtenerRachaVigente } = require('./logica/racha');
 const { obtenerLogrosConEstado, obtenerLogrosNuevos } = require('./logica/logros');
 const { crearRutasAutenticacion } = require('./autenticacion/autenticacionControlador');
 const { requerirSesion, requerirRol } = require('./autenticacion/autenticacionMiddleware');
+const { validarDatosPregunta, NUMERO_OPCIONES } = require('./logica/validarPregunta');
 
 const PREGUNTAS_POR_CUESTIONARIO = 5;
-const OPCIONES_POR_PREGUNTA = 4;
+const OPCIONES_POR_PREGUNTA = NUMERO_OPCIONES;
+const ERROR_TEMATICA_NO_EXISTE = { error: 'La tematica solicitada no existe' };
 
 // Agrupa las entradas del historial por tematica y calcula metricas acumuladas (totalTests y notaMedia)
 function calcularEstadisticasHistorial(entradasHistorial) {
@@ -148,9 +150,7 @@ function crearAplicacion({
     }
 
     if (!categoria) {
-      respuesta.status(404).json({
-        error: 'La tematica solicitada no existe'
-      });
+      respuesta.status(404).json(ERROR_TEMATICA_NO_EXISTE);
       return;
     }
 
@@ -166,6 +166,27 @@ function crearAplicacion({
 
     respuesta.json(preguntasPublicas);
   });
+
+  aplicacion.post(
+    '/api/preguntas',
+    requerirSesion,
+    requerirRol('docente'),
+    (peticion, respuesta) => {
+      const { error, datos } = validarDatosPregunta(peticion.body);
+
+      if (error) {
+        respuesta.status(400).json({ error });
+        return;
+      }
+
+      if (!repositorioTematicas.obtenerPorId(datos.tematicaId)) {
+        respuesta.status(404).json(ERROR_TEMATICA_NO_EXISTE);
+        return;
+      }
+
+      respuesta.status(201).json(repositorioPreguntas.crear(datos));
+    }
+  );
 
   aplicacion.post('/api/corregir', requerirSesion, requerirRol('alumno'), (peticion, respuesta) => {
     const { tematicaId, respuestas } = peticion.body ?? {};
@@ -184,9 +205,7 @@ function crearAplicacion({
     const tematica = repositorioTematicas.obtenerPorId(String(tematicaId));
 
     if (!tematica) {
-      respuesta.status(404).json({
-        error: 'La tematica solicitada no existe'
-      });
+      respuesta.status(404).json(ERROR_TEMATICA_NO_EXISTE);
       return;
     }
 
