@@ -13,9 +13,26 @@ function cargarDatosInicialesSiVacia(baseDatos) {
   `);
 
   const insertarPregunta = baseDatos.prepare(`
-    INSERT INTO preguntas (id, id_tematica, enunciado, opciones, respuesta_correcta)
-    VALUES (@id, @id_tematica, @enunciado, @opciones, @respuesta_correcta)
+    INSERT INTO preguntas (
+      id,
+      id_tematica,
+      enunciado,
+      opciones,
+      respuesta_correcta,
+      estado,
+      fecha_creacion
+    )
+    VALUES (
+      @id,
+      @id_tematica,
+      @enunciado,
+      @opciones,
+      @respuesta_correcta,
+      'aprobada',
+      @fecha_creacion
+    )
   `);
+  const fechaCreacion = new Date().toISOString();
 
   baseDatos.transaction(() => {
     for (const categoria of datosPreguntas.categorias) {
@@ -32,7 +49,8 @@ function cargarDatosInicialesSiVacia(baseDatos) {
           id_tematica: categoria.id,
           enunciado: pregunta.enunciado,
           opciones: JSON.stringify(pregunta.opciones),
-          respuesta_correcta: pregunta.respuestaCorrecta
+          respuesta_correcta: pregunta.respuestaCorrecta,
+          fecha_creacion: fechaCreacion
         });
       }
     }
