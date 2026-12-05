@@ -7,31 +7,34 @@ import PanelHistorial from './components/PanelHistorial'
 import RutaProtegida from './components/RutaProtegida'
 import RutaSinSesion from './components/RutaSinSesion'
 import SeleccionTematica from './components/SeleccionTematica'
+import ProveedorProgreso from './ProveedorProgreso'
 import ProveedorSesion from './ProveedorSesion'
 
 function App() {
   return (
     <ProveedorSesion>
-      <BrowserRouter>
-        <Routes>
-          <Route element={<RutaProtegida rol="alumno" />}>
-            <Route path="/" element={<SeleccionTematica />} />
-            <Route path="/cuestionario/:tematicaId" element={<PaginaCuestionario />} />
-            <Route path="/historial" element={<PanelHistorial />} />
-          </Route>
+      <ProveedorProgreso>
+        <BrowserRouter>
+          <Routes>
+            <Route element={<RutaProtegida rol="alumno" />}>
+              <Route path="/" element={<SeleccionTematica />} />
+              <Route path="/cuestionario/:tematicaId" element={<PaginaCuestionario />} />
+              <Route path="/historial" element={<PanelHistorial />} />
+            </Route>
 
-          <Route element={<RutaProtegida rol="docente" />}>
-            <Route path="/docente" element={<PanelDocente />} />
-          </Route>
+            <Route element={<RutaProtegida rol="docente" />}>
+              <Route path="/docente" element={<PanelDocente />} />
+            </Route>
 
-          <Route element={<RutaSinSesion />}>
-            <Route path="/login" element={<PaginaInicioSesion />} />
-            <Route path="/registro" element={<PaginaRegistro />} />
-          </Route>
+            <Route element={<RutaSinSesion />}>
+              <Route path="/login" element={<PaginaInicioSesion />} />
+              <Route path="/registro" element={<PaginaRegistro />} />
+            </Route>
 
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </BrowserRouter>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </ProveedorProgreso>
     </ProveedorSesion>
   )
 }
