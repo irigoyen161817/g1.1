@@ -153,6 +153,8 @@ g1.1/
 │       ├── api.js              peticionApi y hook useApi: peticiones JSON a la API con el token de la sesión
 │       ├── ProveedorSesion.jsx sesión del usuario guardada en localStorage
 │       ├── contextoSesion.js   contexto de la sesión y hook useSesion
+│       ├── ProveedorProgreso.jsx  racha, puntos y logros del alumno (GET /api/progreso)
+│       ├── contextoProgreso.js contexto del progreso y hook useProgreso
 │       ├── useEnvioAutenticacion.js  envío común de los formularios de login y registro
 │       ├── components/         un .jsx y un .css por componente
 │       ├── utils.js            funciones de formato compartidas y ruta de inicio de cada rol
@@ -362,6 +364,7 @@ flowchart LR
   C -->|responde la última pregunta| R["Resumen (en cuestionario)"]
   R -->|volver| T
   T <-->|ver historial / volver| H["/historial"]
+  T <-->|marcador de la cabecera / volver| L["/logros"]
   H -->|repetir suspendido| C
 ```
 
@@ -371,6 +374,7 @@ flowchart LR
 | `/cuestionario/:tematicaId` | `alumno`         | Cuestionario     | `PaginaCuestionario`  | Carga y muestra el cuestionario o 404                                                   | `Encabezado`, `PantallaPregunta` (con `ProgresoCuestionario`, `TarjetaPregunta`, `ControlesPregunta`, `ResumenCuestionario`) |
 | —                           | `alumno`         | Resumen          | `ResumenCuestionario` | La nota, los aciertos y fallos, las recompensas y el detalle de cada pregunta             | `BloqueGamificacion`, `DetallePregunta`                                                                                      |
 | `/historial`                | `alumno`         | Historial        | `PanelHistorial`      | Resumen de partidas, dos gráficos, las últimas partidas y opción de repetir suspendidos | `Encabezado`, `EvolucionHistorial` (líneas), `EstadisticasCategorias` (barras)                                               |
+| `/logros`                   | `alumno`         | Logros           | `PaginaLogros`        | Los 6 logros con su estado ("Conseguido" o "Bloqueado") y cuántos lleva conseguidos       | `Encabezado`, `TarjetaLogro`                                                                                                 |
 | `/docente`                  | `docente`        | Panel docente    | `PanelDocente`        | Accesos a añadir preguntas (`/docente/preguntas/nueva`) y revisar propuestas (`/docente/propuestas`) | `Encabezado`                                                                                                                 |
 | `/login`                    | Público          | Inicio de sesión | `PaginaInicioSesion`  | Formulario de correo y contraseña                                                       | `TarjetaAutenticacion` (con `Encabezado`)                                                                                    |
 | `/registro`                 | Público          | Registro         | `PaginaRegistro`      | Formulario de nombre, correo, contraseña y rol (Alumno/Profesor)                        | `TarjetaAutenticacion` (con `Encabezado`)                                                                                    |
@@ -385,9 +389,9 @@ La redirección `*` → `/` lleva cualquier otra ruta a `/` (y `RutaProtegida` r
 - **`peticionApi(ruta, { metodo, cuerpo, token, senal })` (`src/api.js`):** envía el cuerpo como JSON y, si hay token, la cabecera `Authorization: Bearer <token>`. Si la respuesta no es correcta lanza un `Error` con el mensaje del backend (`error`) y el código HTTP en `estado`; si no hay conexión, el mensaje es "No se pudo conectar con el servidor", y si el error llega sin JSON (fallo no controlado o backend caído tras el proxy), "El servidor no pudo completar la petición".
 - **`useApi()` (`src/api.js`):** devuelve `peticion(ruta, { metodo, cuerpo, senal })`, construida sobre `peticionApi`, que añade `Authorization: Bearer <token>` si hay sesión. Si recibe un error con estado 401 teniendo sesión, llama a `cerrarSesion()` y relanza el error. `senal` es la `signal` de un `AbortController`, para cancelar la petición al desmontar el componente. Todas las llamadas al backend de los componentes usan `useApi`; no queda ningún `fetch` directo fuera de `api.js`. La función devuelta no cambia al iniciar o cerrar sesión (el token se lee de una ref), así los efectos que piden datos no se relanzan por un cambio de sesión.
 - **`useSesion()`:** devuelve `{ token, usuario, estaAutenticado, iniciarSesion, cerrarSesion }`. `ProveedorSesion` envuelve la aplicación en `App.jsx` y guarda la sesión en `localStorage` con la clave `eduquest-sesion`, así se conserva al recargar. Si `localStorage` falla o tiene datos corruptos, con un rol desconocido o con el token caducado, la aplicación arranca sin sesión y la sesión inválida se borra de `localStorage`. `esSesionValida(sesion)` (en `src/contextoSesion.js`) hace esa comprobación tanto para la sesión guardada como para la respuesta del backend; para la caducidad lee el campo `exp` del JWT sin verificar la firma, que la comprueba el backend.
-- **Cabecera (`Encabezado`):** con sesión iniciada muestra el nombre del usuario y el botón "Cerrar sesión", que cierra la sesión y lleva a `/login`.
+- **Cabecera (`Encabezado`):** con sesión iniciada muestra el nombre del usuario y el botón "Cerrar sesión", que cierra la sesión y lleva a `/login`. Si el usuario es alumno, muestra también `MarcadorProgreso` (ver [Marcador de progreso y logros](#marcador-de-progreso-y-logros)); en móvil, para que quepa, se ocultan el texto de la marca y el nombre del usuario.
 - **Pantallas `/login` y `/registro`:** llaman a `POST /api/auth/login` y `POST /api/auth/registro`; si van bien (y la respuesta trae `token` y un `usuario.rol` válido, `alumno` o `docente`) inician la sesión y navegan a la ruta de inicio del rol, y si fallan muestran el mensaje del backend (por ejemplo, "Ya existe una cuenta con ese correo"). Las dos comparten ese envío mediante el hook `useEnvioAutenticacion(ruta)` (`src/useEnvioAutenticacion.js`), que devuelve `{ enviar, estaEnviando, mensajeError }`. Cada pantalla enlaza con la otra. Con sesión iniciada, `/login` y `/registro` redirigen a la ruta de inicio del rol (componente `RutaSinSesion` en `src/components/RutaSinSesion.jsx`).
-- **Protección de rutas (`RutaProtegida` en `src/components/RutaProtegida.jsx`):** actúa como ruta de layout en `App.jsx` para restringir el acceso según la sesión y el rol. Si no hay sesión iniciada, redirige a `/login`; si el rol del usuario no coincide con el requerido (`alumno` para `/`, `/cuestionario/:tematicaId` y `/historial`, o `docente` para `/docente`), redirige a `rutaInicioDeRol(usuario.rol)`.
+- **Protección de rutas (`RutaProtegida` en `src/components/RutaProtegida.jsx`):** actúa como ruta de layout en `App.jsx` para restringir el acceso según la sesión y el rol. Si no hay sesión iniciada, redirige a `/login`; si el rol del usuario no coincide con el requerido (`alumno` para `/`, `/cuestionario/:tematicaId`, `/historial` y `/logros`, o `docente` para `/docente`), redirige a `rutaInicioDeRol(usuario.rol)`.
 
 #### Racha y puntos
 
@@ -407,6 +411,13 @@ El progreso se persiste por usuario en `progreso_usuarios`; su esquema y claves 
 `POST /api/corregir` incluye el objeto `gamificacion` en sus respuestas exitosas (véase el [ejemplo de respuesta](#post-apicorregir)). La racha corresponde a la partida recién registrada; el multiplicador se calcula con esa racha y los puntos totales acumulan las partidas anteriores.
 
 `BloqueGamificacion` (`frontend/src/components/BloqueGamificacion.jsx`) muestra en el resumen los puntos ganados en la partida, el multiplicador solo cuando supera ×1 y cada logro nuevo recibido en `gamificacion.logrosNuevos`. El bloque solo aparece cuando la respuesta de corrección incluye `gamificacion`; si `logrosNuevos` aún no está disponible, los puntos y la racha se muestran igualmente sin logros.
+
+#### Marcador de progreso y logros
+
+- **`useProgreso()` (`src/contextoProgreso.js`):** devuelve `{ progreso, estaCargando, mensajeError, recargarProgreso }`, donde `progreso` es la respuesta de `GET /api/progreso`. `ProveedorProgreso` envuelve la aplicación dentro de `ProveedorSesion` y solo pide el progreso si la sesión es de un alumno; con un docente o sin sesión `progreso` es `null` y no se hace ninguna petición. Al cambiar de sesión se descartan los datos del usuario anterior.
+- **Actualización al terminar un cuestionario:** `PantallaPregunta` llama a `recargarProgreso()` cuando `POST /api/corregir` responde bien, así la cabecera muestra la nueva racha y los nuevos puntos sin recargar la página.
+- **`MarcadorProgreso`:** enlace a `/logros` en la cabecera con la racha vigente (`aria-label="Racha de N días"`) y los puntos totales.
+- **`PaginaLogros` y `TarjetaLogro`:** una tarjeta por logro con su nombre, su descripción y el texto "Conseguido" o "Bloqueado", para que el estado no dependa solo del color. Las bloqueadas se atenúan con colores más apagados en lugar de `opacity`, para mantener el contraste del texto. Una columna en móvil, dos desde 640 px y tres desde 900 px.
 
 ### Dependencias
 
@@ -448,6 +459,7 @@ El progreso se persiste por usuario en `progreso_usuarios`; su esquema y claves 
 - **Repetición de exámenes suspendidos desde el historial:** la función utilitaria `esNotaAprobada` de `src/utils.js` delimita las notas aprobadas. En la lista de partidas recientes de `PanelHistorial`, cada partida suspendida muestra un botón "Repetir" con `<Link>` accesible mediante `aria-label` que navega directamente a la ruta generada por `obtenerRutaCuestionario`, facilitando al estudiante volver a realizar el cuestionario de esa temática sin pasar por el selector inicial.
 - **Migración de GitLab a GitHub:** el repositorio, las issues, las etiquetas y los milestones se trasladaron a GitHub conservando la numeración de las issues, para que las referencias `#N` de los commits sigan siendo válidas. El pipeline de GitLab CI se sustituyó por un workflow de GitHub Actions con los mismos pasos, y la rama `main` está protegida: exige pull request con una aprobación y el CI en verde.
 - **Autenticación stateless con JWT (7 días) y limitación conocida de roles:** los tokens se firman con `HS256` mediante `CLAVE_JWT` y caducan a los 7 días, evitando almacenar sesiones en el servidor; las contraseñas se cifran con `bcryptjs`. Como limitación conocida de esta primera iteración, el endpoint de registro permite elegir libremente el rol `docente` sin código de invitación ni aprobación previa.
+- **Progreso en un contexto compartido:** la cabecera se monta en cada pantalla, pero el resumen del cuestionario no cambia de ruta. Guardar el progreso en `ProveedorProgreso` permite que el marcador se actualice al terminar la partida y que `/logros` muestre los datos ya cargados sin otra petición.
 - **Todas las peticiones pasan por `useApi`:** centraliza el envío del token y el cierre de la sesión ante un 401, para que proteger rutas en el backend no obligue a tocar cada componente. El frontend descarta al arrancar los tokens caducados leyendo su `exp`, sin verificar la firma: así no se muestra como iniciada una sesión que el backend va a rechazar.
 
 ## Flujo de contribución
