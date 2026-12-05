@@ -363,6 +363,7 @@ flowchart LR
   R -->|volver| T
   T <-->|ver historial / volver| H["/historial"]
   D["/docente (Panel docente)"] -->|añadir pregunta| N["/docente/preguntas/nueva"]
+  N -->|volver al panel| D
   H -->|repetir suspendido| C
 ```
 
