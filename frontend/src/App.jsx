@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import PaginaCuestionario from './components/PaginaCuestionario'
 import PaginaInicioSesion from './components/PaginaInicioSesion'
+import PaginaLogros from './components/PaginaLogros'
 import PaginaRegistro from './components/PaginaRegistro'
 import PanelDocente from './components/PanelDocente'
 import PanelHistorial from './components/PanelHistorial'
@@ -20,6 +21,7 @@ function App() {
               <Route path="/" element={<SeleccionTematica />} />
               <Route path="/cuestionario/:tematicaId" element={<PaginaCuestionario />} />
               <Route path="/historial" element={<PanelHistorial />} />
+              <Route path="/logros" element={<PaginaLogros />} />
             </Route>
 
             <Route element={<RutaProtegida rol="docente" />}>

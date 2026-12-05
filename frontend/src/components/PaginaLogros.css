@@ -1,0 +1,89 @@
+.pagina-logros {
+  padding: 16px 16px 48px;
+}
+
+.pagina-logros-contenido {
+  max-width: 1216px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.cabecera-logros {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.cabecera-logros h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.contador-logros {
+  padding: 4px 10px;
+  border-radius: 9999px;
+  color: var(--color-acento);
+  background: var(--color-acento-suave);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.estado-logros,
+.alerta-logros {
+  margin: 0;
+  padding: 24px;
+  border: 1px solid var(--color-borde);
+  border-radius: 16px;
+  background: #ffffff;
+  color: var(--color-texto-secundario);
+}
+
+.alerta-logros {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  color: var(--color-error);
+}
+
+.alerta-logros p {
+  margin: 0;
+}
+
+.alerta-logros .boton-principal {
+  width: auto;
+}
+
+.lista-logros {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 640px) {
+  .pagina-logros {
+    padding: 24px 32px 64px;
+  }
+
+  .lista-logros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .lista-logros {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
