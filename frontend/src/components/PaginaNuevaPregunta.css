@@ -1,0 +1,69 @@
+.pagina-nueva-pregunta {
+  padding: 24px 16px 48px;
+}
+
+.tarjeta-nueva-pregunta {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px 20px;
+  border: 1px solid var(--color-borde);
+  border-radius: 16px;
+  background: var(--color-superficie);
+}
+
+.enlace-panel-docente {
+  display: inline-block;
+  margin-bottom: 20px;
+  color: var(--color-acento);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.enlace-panel-docente:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 3px;
+}
+
+.tarjeta-nueva-pregunta h1 {
+  margin: 0;
+  font-size: 26px;
+  line-height: 34px;
+}
+
+.descripcion-nueva-pregunta {
+  margin: 8px 0 24px;
+  color: var(--color-texto-secundario);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.estado-nueva-pregunta,
+.error-nueva-pregunta,
+.exito-nueva-pregunta {
+  margin: 0;
+  padding: 12px 14px;
+  border-left: 4px solid;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.error-nueva-pregunta {
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+.exito-nueva-pregunta {
+  border-color: var(--color-exito);
+  color: var(--color-exito);
+}
+
+@media (min-width: 640px) {
+  .pagina-nueva-pregunta {
+    padding-top: 56px;
+  }
+
+  .tarjeta-nueva-pregunta {
+    padding: 32px;
+  }
+}

@@ -1,0 +1,120 @@
+import { useState } from 'react'
+import './FormularioPregunta.css'
+
+const NUMERO_OPCIONES = 4
+// Mismos límites que backend/logica/validarPregunta.js; la validación real la hace el backend
+const LONGITUD_MAXIMA_ENUNCIADO = 300
+const LONGITUD_MAXIMA_OPCION = 150
+const crearOpcionesVacias = () => Array(NUMERO_OPCIONES).fill('')
+
+function FormularioPregunta({ tematicas, textoBoton, alEnviar }) {
+  const [tematicaId, setTematicaId] = useState('')
+  const [enunciado, setEnunciado] = useState('')
+  const [opciones, setOpciones] = useState(crearOpcionesVacias)
+  const [respuestaCorrecta, setRespuestaCorrecta] = useState(null)
+  const [mensajeError, setMensajeError] = useState('')
+  const [estaEnviando, setEstaEnviando] = useState(false)
+
+  const enviarFormulario = async (evento) => {
+    evento.preventDefault()
+    setMensajeError('')
+    setEstaEnviando(true)
+
+    try {
+      await alEnviar({ tematicaId, enunciado, opciones, respuestaCorrecta })
+      setTematicaId('')
+      setEnunciado('')
+      setOpciones(crearOpcionesVacias())
+      setRespuestaCorrecta(null)
+    } catch (error) {
+      setMensajeError(error.message)
+    } finally {
+      setEstaEnviando(false)
+    }
+  }
+
+  return (
+    <form className="formulario-pregunta" onSubmit={enviarFormulario}>
+      <div className="campo-formulario-pregunta">
+        <label htmlFor="tematica-pregunta">Temática</label>
+        <select
+          id="tematica-pregunta"
+          value={tematicaId}
+          onChange={(evento) => setTematicaId(evento.target.value)}
+          required
+        >
+          <option value="" disabled>
+            Selecciona una temática
+          </option>
+          {tematicas.map((tematica) => (
+            <option key={tematica.id} value={tematica.id}>
+              {tematica.nombre}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="campo-formulario-pregunta">
+        <label htmlFor="enunciado-pregunta">Enunciado</label>
+        <textarea
+          id="enunciado-pregunta"
+          value={enunciado}
+          onChange={(evento) => setEnunciado(evento.target.value)}
+          maxLength={LONGITUD_MAXIMA_ENUNCIADO}
+          required
+          rows={4}
+        />
+      </div>
+
+      <fieldset className="opciones-formulario-pregunta">
+        <legend>Opciones de respuesta</legend>
+        <p className="ayuda-opciones-pregunta">Marca el botón de la respuesta correcta.</p>
+        {opciones.map((opcion, indice) => (
+          <div className="fila-opcion-pregunta" key={indice}>
+            <div className="campo-formulario-pregunta">
+              <label htmlFor={`opcion-pregunta-${indice}`}>Opción {indice + 1}</label>
+              <input
+                id={`opcion-pregunta-${indice}`}
+                type="text"
+                value={opcion}
+                onChange={(evento) =>
+                  setOpciones((opcionesActuales) =>
+                    opcionesActuales.map((opcionActual, indiceActual) =>
+                      indiceActual === indice ? evento.target.value : opcionActual,
+                    ),
+                  )
+                }
+                maxLength={LONGITUD_MAXIMA_OPCION}
+                required
+              />
+            </div>
+            <label className="selector-correcta-pregunta">
+              <input
+                type="radio"
+                name="respuestaCorrecta"
+                value={indice}
+                aria-label={`Marcar la opción ${indice + 1} como correcta`}
+                checked={respuestaCorrecta === indice}
+                onChange={() => setRespuestaCorrecta(indice)}
+                required
+              />
+              Correcta
+            </label>
+          </div>
+        ))}
+      </fieldset>
+
+      {mensajeError && (
+        <p className="error-formulario-pregunta" role="alert">
+          {mensajeError}
+        </p>
+      )}
+
+      <button className="boton-principal" type="submit" disabled={estaEnviando}>
+        {estaEnviando ? 'Guardando pregunta...' : textoBoton}
+      </button>
+    </form>
+  )
+}
+
+export default FormularioPregunta

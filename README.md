@@ -362,6 +362,8 @@ flowchart LR
   C -->|responde la última pregunta| R["Resumen (en cuestionario)"]
   R -->|volver| T
   T <-->|ver historial / volver| H["/historial"]
+  D["/docente (Panel docente)"] -->|añadir pregunta| N["/docente/preguntas/nueva"]
+  N -->|volver al panel| D
   H -->|repetir suspendido| C
 ```
 
@@ -372,12 +374,14 @@ flowchart LR
 | —                           | `alumno`         | Resumen          | `ResumenCuestionario` | La nota, los aciertos y fallos, las recompensas y el detalle de cada pregunta             | `BloqueGamificacion`, `DetallePregunta`                                                                                      |
 | `/historial`                | `alumno`         | Historial        | `PanelHistorial`      | Resumen de partidas, dos gráficos, las últimas partidas y opción de repetir suspendidos | `Encabezado`, `EvolucionHistorial` (líneas), `EstadisticasCategorias` (barras)                                               |
 | `/docente`                  | `docente`        | Panel docente    | `PanelDocente`        | Accesos a añadir preguntas (`/docente/preguntas/nueva`) y revisar propuestas (`/docente/propuestas`) | `Encabezado`                                                                                                                 |
+| `/docente/preguntas/nueva`  | `docente`        | Añadir pregunta  | `PaginaNuevaPregunta` | Selección de temática, enunciado, cuatro opciones y respuesta correcta                                 | `Encabezado`, `FormularioPregunta`                                                                                            |
 | `/login`                    | Público          | Inicio de sesión | `PaginaInicioSesion`  | Formulario de correo y contraseña                                                       | `TarjetaAutenticacion` (con `Encabezado`)                                                                                    |
 | `/registro`                 | Público          | Registro         | `PaginaRegistro`      | Formulario de nombre, correo, contraseña y rol (Alumno/Profesor)                        | `TarjetaAutenticacion` (con `Encabezado`)                                                                                    |
 
 La redirección `*` → `/` lleva cualquier otra ruta a `/` (y `RutaProtegida` redirige desde ahí a `/login` si no hay sesión o a `/docente` si el rol es `docente`).
 
 - **Navegación:** gestionada mediante `react-router-dom` v7 con `BrowserRouter`, `Routes` y `Route` en `App.jsx`, permitiendo recargar o compartir la URL y usar el botón "atrás" del navegador. `SeleccionTematica` navega mediante `useNavigate`, mientras que `PanelHistorial` combina `useNavigate` (botón de volver a las temáticas) con `<Link>` (botón para repetir exámenes suspendidos). El resumen sigue siendo un estado dentro del cuestionario.
+- **Alta de preguntas (`/docente/preguntas/nueva`):** la pantalla `PaginaNuevaPregunta`, protegida para el rol `docente`, obtiene las temáticas y envía la nueva pregunta a `POST /api/preguntas` mediante `useApi`. El componente reutilizable `FormularioPregunta` recibe las temáticas, el texto del botón y la función `alEnviar`; permite elegir una temática, redactar el enunciado, completar cuatro opciones y marcar la respuesta correcta. Usa `required` y `maxLength` en los campos, y muestra los errores del backend sin perder lo escrito para poder reutilizarse en el formulario de propuestas del alumnado.
 - **Utilidades compartidas (`src/utils.js`):** `formatearNota`, `formatearFecha`, `obtenerClaseNota` (color de la nota con umbrales en `NOTA_MINIMA_APROBADO = 5` y `NOTA_MINIMA_ALTA = 8`), `esNotaAprobada` y `obtenerRutaCuestionario` (construcción centralizada de la ruta del cuestionario para una temática) y `rutaInicioDeRol(rol)` (`/` para el alumno y `/docente` para el docente), para que los criterios de aprobado, formato y navegación sean consistentes en toda la aplicación.
 
 #### Sesión e inicio de sesión
