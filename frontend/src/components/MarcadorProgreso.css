@@ -1,0 +1,36 @@
+.marcador-progreso {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-linea);
+  border-radius: 999px;
+  color: var(--color-texto-base);
+  background: var(--color-superficie);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s ease;
+}
+
+.marcador-progreso:hover {
+  background: var(--color-fondo);
+}
+
+.marcador-progreso:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-foco);
+}
+
+.marcador-racha {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #b45309;
+}
+
+.marcador-puntos {
+  color: var(--color-primario);
+}
