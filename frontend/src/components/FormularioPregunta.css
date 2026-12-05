@@ -89,8 +89,7 @@
   accent-color: var(--color-acento);
 }
 
-.error-formulario-pregunta,
-.exito-pregunta-nueva {
+.error-formulario-pregunta {
   margin: 0;
   padding: 12px 14px;
   border-left: 4px solid;
@@ -101,11 +100,6 @@
 .error-formulario-pregunta {
   border-color: var(--color-error);
   color: var(--color-error);
-}
-
-.exito-pregunta-nueva {
-  border-color: var(--color-exito);
-  color: var(--color-exito);
 }
 
 .formulario-pregunta .boton-principal {

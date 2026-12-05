@@ -1,10 +1,16 @@
 import { useState } from 'react'
 import './FormularioPregunta.css'
 
+const NUMERO_OPCIONES = 4
+// Mismos límites que backend/logica/validarPregunta.js; la validación real la hace el backend
+const LONGITUD_MAXIMA_ENUNCIADO = 300
+const LONGITUD_MAXIMA_OPCION = 150
+const crearOpcionesVacias = () => Array(NUMERO_OPCIONES).fill('')
+
 function FormularioPregunta({ tematicas, textoBoton, alEnviar }) {
   const [tematicaId, setTematicaId] = useState('')
   const [enunciado, setEnunciado] = useState('')
-  const [opciones, setOpciones] = useState(['', '', '', ''])
+  const [opciones, setOpciones] = useState(crearOpcionesVacias)
   const [respuestaCorrecta, setRespuestaCorrecta] = useState(null)
   const [mensajeError, setMensajeError] = useState('')
   const [estaEnviando, setEstaEnviando] = useState(false)
@@ -18,7 +24,7 @@ function FormularioPregunta({ tematicas, textoBoton, alEnviar }) {
       await alEnviar({ tematicaId, enunciado, opciones, respuestaCorrecta })
       setTematicaId('')
       setEnunciado('')
-      setOpciones(['', '', '', ''])
+      setOpciones(crearOpcionesVacias())
       setRespuestaCorrecta(null)
     } catch (error) {
       setMensajeError(error.message)
@@ -54,7 +60,7 @@ function FormularioPregunta({ tematicas, textoBoton, alEnviar }) {
           id="enunciado-pregunta"
           value={enunciado}
           onChange={(evento) => setEnunciado(evento.target.value)}
-          maxLength={300}
+          maxLength={LONGITUD_MAXIMA_ENUNCIADO}
           required
           rows={4}
         />
@@ -78,7 +84,7 @@ function FormularioPregunta({ tematicas, textoBoton, alEnviar }) {
                     ),
                   )
                 }
-                maxLength={150}
+                maxLength={LONGITUD_MAXIMA_OPCION}
                 required
               />
             </div>

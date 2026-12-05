@@ -1,45 +1,19 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useApi } from '../api'
 import Encabezado from './Encabezado'
 import FormularioPregunta from './FormularioPregunta'
+import useTematicas from '../hooks/useTematicas'
 import './PaginaNuevaPregunta.css'
 
 function PaginaNuevaPregunta() {
   const peticion = useApi()
-  const [tematicas, setTematicas] = useState([])
-  const [estaCargando, setEstaCargando] = useState(true)
-  const [mensajeError, setMensajeError] = useState('')
+  const { tematicas, estaCargando, mensajeError } = useTematicas()
   const [mensajeExito, setMensajeExito] = useState('')
-
-  useEffect(() => {
-    const controlador = new AbortController()
-
-    const cargarTematicas = async () => {
-      try {
-        const datos = await peticion('/api/tematicas', { senal: controlador.signal })
-        setTematicas(datos)
-      } catch (error) {
-        if (controlador.signal.aborted) {
-          return
-        }
-
-        console.error('Error al obtener las temáticas:', error)
-        setMensajeError('No se pudieron cargar las temáticas. Inténtalo de nuevo.')
-      } finally {
-        if (!controlador.signal.aborted) {
-          setEstaCargando(false)
-        }
-      }
-    }
-
-    cargarTematicas()
-
-    return () => controlador.abort()
-  }, [peticion])
 
   const agregarPregunta = async (datos) => {
     setMensajeExito('')
+    // El error se propaga a propósito: FormularioPregunta lo muestra y conserva lo escrito
     await peticion('/api/preguntas', { metodo: 'POST', cuerpo: datos })
     const tematica = tematicas.find(({ id }) => id === datos.tematicaId)
     setMensajeExito(`Pregunta añadida a ${tematica.nombre}`)
@@ -59,24 +33,24 @@ function PaginaNuevaPregunta() {
           </p>
 
           {estaCargando && (
-            <p className="estado-pregunta-nueva" role="status">
+            <p className="estado-nueva-pregunta" role="status">
               Cargando temáticas...
             </p>
           )}
           {mensajeError && (
-            <p className="error-pagina-pregunta" role="alert">
+            <p className="error-nueva-pregunta" role="alert">
               {mensajeError}
             </p>
           )}
           {!estaCargando && !mensajeError && tematicas.length === 0 && (
-            <p className="estado-pregunta-nueva" role="status">
+            <p className="estado-nueva-pregunta" role="status">
               No hay temáticas disponibles para añadir preguntas.
             </p>
           )}
           {!estaCargando && !mensajeError && tematicas.length > 0 && (
             <>
               {mensajeExito && (
-                <p className="exito-pregunta-nueva" role="status">
+                <p className="exito-nueva-pregunta" role="status">
                   {mensajeExito}
                 </p>
               )}
