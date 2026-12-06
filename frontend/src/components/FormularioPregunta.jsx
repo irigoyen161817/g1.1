@@ -16,7 +16,7 @@ function FormularioPregunta({
   alCambiar,
   alEnviar,
 }) {
-  // Ids únicos por formulario: si se pinta más de uno en la misma página, los htmlFor no apuntan al primero
+  // Ids y name únicos por formulario: si se pinta más de uno en la misma página, ni los htmlFor apuntan al primero ni sus radios se mezclan
   const idBase = useId()
   const [tematicaId, setTematicaId] = useState('')
   const [enunciado, setEnunciado] = useState('')
@@ -113,7 +113,7 @@ function FormularioPregunta({
             <label className="selector-correcta-pregunta">
               <input
                 type="radio"
-                name="respuestaCorrecta"
+                name={`${idBase}-respuesta-correcta`}
                 value={indice}
                 aria-label={`Marcar la opción ${indice + 1} como correcta`}
                 checked={respuestaCorrecta === indice}
