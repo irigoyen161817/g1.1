@@ -1,9 +1,3 @@
-const { ESTADOS_PREGUNTA } = require('./repositorioPreguntas');
-
-const LISTA_ESTADOS_PREGUNTA = Object.values(ESTADOS_PREGUNTA)
-  .map((estado) => `'${estado}'`)
-  .join(', ');
-
 // Lista ordenada de migraciones versionadas del esquema de SQLite
 // Cada migracion debe tener un numero de version incremental unico y no modificarse una vez añadida
 const migraciones = [
@@ -93,8 +87,8 @@ const migraciones = [
       // si se borra al autor, la pregunta se conserva sin autor (SET NULL) en lugar de eliminarse
       baseDatos.exec(`
         ALTER TABLE preguntas
-          ADD COLUMN estado TEXT NOT NULL DEFAULT '${ESTADOS_PREGUNTA.aprobada}'
-          CHECK (estado IN (${LISTA_ESTADOS_PREGUNTA}));
+          ADD COLUMN estado TEXT NOT NULL DEFAULT 'aprobada'
+          CHECK (estado IN ('aprobada', 'pendiente', 'rechazada'));
 
         ALTER TABLE preguntas
           ADD COLUMN id_usuario INTEGER
