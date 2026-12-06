@@ -135,19 +135,32 @@ test('la migracion de propuestas mantiene las preguntas antiguas aprobadas', () 
   const pregunta = obtenerMetadatosPregunta(baseDatos, 'preg-antigua');
   const columnas = baseDatos.pragma('table_info(preguntas)').map(({ name }) => name);
   const clavesForaneas = baseDatos.pragma('foreign_key_list(preguntas)');
+  const definicionPreguntas = baseDatos
+    .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'preguntas'")
+    .get().sql;
 
-  assert.deepEqual(pregunta, {
-    estado: 'aprobada',
-    idUsuarioAutor: null,
-    fechaCreacion: null
-  });
+  assert.equal(pregunta.estado, 'aprobada');
+  assert.equal(pregunta.idUsuarioAutor, null);
+  assert.match(pregunta.fechaCreacion, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+  assert.match(definicionPreguntas, /CONSTRAINT fk_preguntas_autor/);
   assert.ok(columnas.includes('estado'));
   assert.ok(columnas.includes('id_usuario'));
   assert.ok(columnas.includes('fecha_creacion'));
   assert.ok(
     clavesForaneas.some(
-      ({ table, from, to }) => table === 'usuarios' && from === 'id_usuario' && to === 'id'
+      ({ table, from, to, on_delete: onDelete }) =>
+        table === 'usuarios' && from === 'id_usuario' && to === 'id' && onDelete === 'SET NULL'
     )
+  );
+  assert.ok(
+    baseDatos
+      .pragma('index_list(preguntas)')
+      .some(({ name }) => name === 'idx_preguntas_tematica_estado')
+  );
+  assert.ok(
+    baseDatos
+      .pragma('index_list(preguntas)')
+      .some(({ name }) => name === 'idx_preguntas_estado_fecha_creacion')
   );
   assert.throws(() =>
     baseDatos
@@ -160,6 +173,53 @@ test('la migracion de propuestas mantiene las preguntas antiguas aprobadas', () 
       )
       .run()
   );
+
+  baseDatos.close();
+});
+
+test('la migracion 6 rellena fechas faltantes en bases que ya aplicaron la version 5', () => {
+  const baseDatos = new Database(RUTA_BASE_DATOS_MEMORIA);
+  baseDatos.pragma('foreign_keys = ON');
+  const migracionesHastaVersion4 = migraciones.filter(({ version }) => version < 5);
+
+  for (const migracion of migracionesHastaVersion4) {
+    migracion.ejecutar(baseDatos);
+  }
+  baseDatos.exec(`
+    INSERT INTO tematicas (id, nombre, descripcion, logo)
+    VALUES ('cat-filosofia', 'Filosofia', '', '');
+
+    ALTER TABLE preguntas
+      ADD COLUMN estado TEXT NOT NULL DEFAULT 'aprobada'
+      CHECK (estado IN ('aprobada', 'pendiente', 'rechazada'));
+    ALTER TABLE preguntas
+      ADD COLUMN id_usuario INTEGER
+      CONSTRAINT fk_preguntas_usuario REFERENCES usuarios(id)
+      ON DELETE SET NULL;
+    ALTER TABLE preguntas ADD COLUMN fecha_creacion TEXT;
+    CREATE INDEX idx_preguntas_tematica_estado
+      ON preguntas(id_tematica, estado);
+
+    INSERT INTO preguntas (
+      id, id_tematica, enunciado, opciones, respuesta_correcta, fecha_creacion
+    ) VALUES ('preg-sin-fecha', 'cat-filosofia', 'Pregunta anterior', '[]', 0, NULL);
+  `);
+  baseDatos.pragma('user_version = 5');
+
+  ejecutarMigraciones(baseDatos);
+
+  const pregunta = baseDatos
+    .prepare('SELECT fecha_creacion FROM preguntas WHERE id = ?')
+    .get('preg-sin-fecha');
+  const columnas = baseDatos.pragma('table_info(preguntas)').map(({ name }) => name);
+  const indices = baseDatos.pragma('index_list(preguntas)').map(({ name }) => name);
+
+  assert.match(pregunta.fecha_creacion, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+  assert.equal(columnas.filter((columna) => columna === 'estado').length, 1);
+  assert.equal(columnas.filter((columna) => columna === 'id_usuario').length, 1);
+  assert.equal(columnas.filter((columna) => columna === 'fecha_creacion').length, 1);
+  assert.ok(indices.includes('idx_preguntas_tematica_estado'));
+  assert.ok(indices.includes('idx_preguntas_estado_fecha_creacion'));
 
   baseDatos.close();
 });
