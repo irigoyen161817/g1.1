@@ -1,6 +1,14 @@
+const assert = require('node:assert/strict');
 const request = require('supertest');
 const { crearAplicacion, PREGUNTAS_POR_CUESTIONARIO, OPCIONES_POR_PREGUNTA } = require('../app');
 const datosPreguntas = require('../datos/preguntas.json');
+
+const PREGUNTA_VALIDA = {
+  tematicaId: 'cat-filosofia',
+  enunciado: '¿Quién escribió la Crítica de la razón pura?',
+  opciones: ['Kant', 'Hegel', 'Descartes', 'Hume'],
+  respuestaCorrecta: 0
+};
 
 // Construye un cuerpo valido para POST /api/corregir: las primeras `correctas` respuestas aciertan
 // y el resto elige la opcion siguiente a la correcta (modulo OPCIONES_POR_PREGUNTA), que siempre es un fallo
@@ -79,6 +87,19 @@ async function capturarErroresConsola(accion) {
   }
 }
 
+// Provoca el fallo al guardar, envia la pregunta con `enviar` y comprueba que la API responde 500
+// y registra el error, sin ensuciar la salida de los tests
+async function comprobarFalloAlGuardarPregunta(aplicacion, estado, enviar) {
+  provocarFalloAlGuardarPregunta(aplicacion, estado);
+
+  const { resultado: respuesta, errores } = await capturarErroresConsola(enviar);
+
+  assert.equal(respuesta.status, 500);
+  assert.deepEqual(respuesta.body, { error: 'No se pudo crear la pregunta' });
+  assert.equal(errores[0][0], 'Error al crear la pregunta:');
+  assert.ok(errores[0][1] instanceof Error);
+}
+
 function obtenerHistorial(aplicacion, token) {
   return conToken(request(aplicacion).get('/api/historial'), token);
 }
@@ -116,6 +137,7 @@ async function registrarYEntrar(aplicacion, { rol = 'alumno', correo } = {}) {
 }
 
 module.exports = {
+  PREGUNTA_VALIDA,
   crearAplicacionDePrueba,
   respuestasDeTematica,
   enviarCorreccion,
@@ -123,7 +145,6 @@ module.exports = {
   enviarPropuesta,
   obtenerMetadatosPregunta,
   obtenerHistorial,
-  provocarFalloAlGuardarPregunta,
-  capturarErroresConsola,
+  comprobarFalloAlGuardarPregunta,
   registrarYEntrar
 };

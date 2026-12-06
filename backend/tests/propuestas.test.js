@@ -4,22 +4,15 @@ const request = require('supertest');
 const { PREGUNTAS_POR_CUESTIONARIO } = require('../app');
 const { crearRepositorioPreguntas } = require('../baseDatos/repositorioPreguntas');
 const {
+  PREGUNTA_VALIDA,
   crearAplicacionDePrueba,
   respuestasDeTematica,
   enviarCorreccion,
   enviarPropuesta,
   obtenerMetadatosPregunta,
-  provocarFalloAlGuardarPregunta,
-  capturarErroresConsola,
+  comprobarFalloAlGuardarPregunta,
   registrarYEntrar
 } = require('./utilidades');
-
-const PREGUNTA_VALIDA = {
-  tematicaId: 'cat-filosofia',
-  enunciado: '¿Quién escribió la Crítica de la razón pura?',
-  opciones: ['Kant', 'Hegel', 'Descartes', 'Hume'],
-  respuestaCorrecta: 0
-};
 
 test('POST /api/propuestas guarda una pregunta pendiente y la atribuye al alumno', async (t) => {
   const ahora = new Date('2026-12-05T10:00:00.000Z');
@@ -115,14 +108,7 @@ test('POST /api/propuestas responde 404 si la tematica no existe', async (t) => 
 test('POST /api/propuestas responde 500 si falla al guardar', async (t) => {
   const aplicacion = crearAplicacionDePrueba(t);
   const { token } = await registrarYEntrar(aplicacion);
-  provocarFalloAlGuardarPregunta(aplicacion, 'pendiente');
-
-  const { resultado: respuesta, errores } = await capturarErroresConsola(() =>
+  await comprobarFalloAlGuardarPregunta(aplicacion, 'pendiente', () =>
     enviarPropuesta(aplicacion, PREGUNTA_VALIDA, token)
   );
-
-  assert.equal(respuesta.status, 500);
-  assert.deepEqual(respuesta.body, { error: 'No se pudo crear la pregunta' });
-  assert.equal(errores[0][0], 'Error al crear la pregunta:');
-  assert.ok(errores[0][1] instanceof Error);
 });
