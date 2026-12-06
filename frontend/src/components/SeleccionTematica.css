@@ -59,6 +59,21 @@
   text-transform: uppercase;
 }
 
+.enlace-proponer-pregunta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: auto;
+  color: var(--color-acento);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.enlace-proponer-pregunta:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 3px;
+}
+
 .rejilla-tematicas {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
