@@ -16,28 +16,6 @@
   gap: 24px;
 }
 
-.boton-volver-tematicas {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  margin-left: -12px;
-  padding: 8px 12px;
-  border: 0;
-  border-radius: 8px;
-  color: var(--color-acento);
-  background: transparent;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.boton-volver-tematicas:hover {
-  background: var(--color-acento-suave);
-}
-
 .cabecera-historial {
   display: flex;
   align-items: center;
@@ -131,7 +109,6 @@
 }
 
 .boton-historial-principal:focus-visible,
-.boton-volver-tematicas:focus-visible,
 .boton-repetir-examen:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px rgba(41, 82, 227, 0.25);
