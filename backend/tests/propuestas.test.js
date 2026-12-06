@@ -10,6 +10,7 @@ const {
   enviarCorreccion,
   enviarPropuesta,
   obtenerMetadatosPregunta,
+  capturarErroresConsola,
   comprobarFalloAlGuardarPregunta,
   registrarYEntrar
 } = require('./utilidades');
@@ -270,4 +271,40 @@ test('PATCH /api/propuestas/:id responde 401 sin sesion y 403 al alumno', async 
     (await revisarPropuesta(aplicacion, 'prop-cualquiera', cuerpo, alumno.token)).status,
     403
   );
+});
+
+test('GET /api/propuestas responde 500 si falla al leer las propuestas', async (t) => {
+  const { aplicacion, alumno, docente } = await prepararRevision(t);
+  const propuesta = await enviarPropuesta(aplicacion, PREGUNTA_VALIDA, alumno.token);
+  aplicacion.baseDatos
+    .prepare("UPDATE preguntas SET opciones = 'no-es-json' WHERE id = ?")
+    .run(propuesta.body.id);
+
+  const { resultado: respuesta, errores } = await capturarErroresConsola(() =>
+    listarPropuestas(aplicacion, docente.token)
+  );
+
+  assert.equal(respuesta.status, 500);
+  assert.deepEqual(respuesta.body, { error: 'No se pudieron obtener las propuestas' });
+  assert.equal(errores[0][0], 'Error al obtener las propuestas:');
+});
+
+test('PATCH /api/propuestas/:id responde 500 si falla al guardar la revision', async (t) => {
+  const { aplicacion, alumno, docente } = await prepararRevision(t);
+  const propuesta = await enviarPropuesta(aplicacion, PREGUNTA_VALIDA, alumno.token);
+  aplicacion.baseDatos.exec(`
+    CREATE TRIGGER provocar_fallo_revision
+    BEFORE UPDATE ON preguntas
+    BEGIN
+      SELECT RAISE(ABORT, 'fallo provocado');
+    END;
+  `);
+
+  const { resultado: respuesta, errores } = await capturarErroresConsola(() =>
+    revisarPropuesta(aplicacion, propuesta.body.id, { estado: 'aprobada' }, docente.token)
+  );
+
+  assert.equal(respuesta.status, 500);
+  assert.deepEqual(respuesta.body, { error: 'No se pudo revisar la propuesta' });
+  assert.equal(errores[0][0], 'Error al revisar la propuesta:');
 });
