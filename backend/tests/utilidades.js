@@ -145,6 +145,7 @@ module.exports = {
   enviarPropuesta,
   obtenerMetadatosPregunta,
   obtenerHistorial,
+  capturarErroresConsola,
   comprobarFalloAlGuardarPregunta,
   registrarYEntrar
 };

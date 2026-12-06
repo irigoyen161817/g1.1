@@ -78,7 +78,7 @@ Cada fichero `*.test.js` de la API cubre un endpoint y prueba todos los códigos
 | `preguntas.test.js`     | `GET /api/preguntas`                | `200` y `404`                                                                 |
 | `crearPregunta.test.js` | `POST /api/preguntas`               | `201`, `400`, `401`, `403`, `404` y `500`                                     |
 | `corregir.test.js`      | `POST /api/corregir`                | `200`, `400`, `401`, `403`, `404` y `500`                                     |
-| `propuestas.test.js`    | `POST /api/propuestas`              | `201`, `400`, `401`, `403`, `404` y `500`; pendientes no se sirven ni corrigen. |
+| `propuestas.test.js`    | `POST`, `GET` y `PATCH /api/propuestas` | Envío (`201`, `400`, `401`, `403`, `404` y `500`; las pendientes no se sirven ni corrigen), listado de pendientes y aprobación o rechazo (`200`, `400`, `401`, `403`, `404` y `500`). |
 | `historial.test.js`     | `GET /api/historial`                | `200`, `401` y `403`                                                          |
 | `logros.test.js`        | Logros y `GET /api/progreso`         | Condiciones y umbrales, logros nuevos, racha vigente y `GET /api/progreso` (`200`, `401`, `403`, `500`). |
 | `persistencia.test.js`  | Persistencia y SQLite               | Migraciones (`user_version`), carga inicial sin duplicados y reinicio.        |
@@ -184,7 +184,7 @@ Los datos se gestionan a través de repositorios desacoplados (`repositorioTemat
 
 - `tematicas`: almacena el identificador (`id`), `nombre`, `descripcion` y la ruta del `logo`.
 - `preguntas`: almacena cada pregunta con su clave primaria (`id`), clave foránea `id_tematica` referenciando a `tematicas(id)`, el `enunciado`, las `opciones` (array serializado en JSON) y el índice de `respuesta_correcta`.
-- Cada pregunta incluye además `estado` (`aprobada`, `pendiente` o `rechazada`; por defecto `aprobada`), `id_usuario` (autor; clave foránea nullable a `usuarios(id)`, `fk_preguntas_usuario`, que pasa a `NULL` si se borra el usuario) y `fecha_creacion`. Las filas anteriores a la migración conservan `NULL` en autor y fecha; los datos iniciales y las preguntas nuevas registran la fecha de creación. Solo las aprobadas se sirven en cuestionarios y se aceptan al corregir; el índice `idx_preguntas_tematica_estado` acelera esa consulta.
+- Cada pregunta incluye además `estado` (`aprobada`, `pendiente` o `rechazada`; por defecto `aprobada`), `id_usuario` (autor; clave foránea nullable a `usuarios(id)`, `fk_preguntas_autor`, que pasa a `NULL` si se borra el usuario) y `fecha_creacion` en formato ISO 8601. Los datos iniciales y las preguntas nuevas registran la fecha de creación; las filas antiguas reciben una fecha ISO mediante la migración. Solo las aprobadas se sirven en cuestionarios y se aceptan al corregir; los índices `idx_preguntas_tematica_estado` y `idx_preguntas_estado_fecha_creacion` optimizan las consultas.
 - `historial`: almacena cada partida completada con su clave primaria (`id`), `fecha`, claves foráneas `id_tematica` e `id_usuario`, `nombre_tematica`, `aciertos`, `total` y la `nota` obtenida. Las partidas anteriores a la migración quedan sin usuario (`NULL`) y no se muestran a ningún alumno.
 - `progreso_usuarios`: almacena el progreso por alumno, con `id_usuario` como clave primaria y clave foránea a `usuarios(id)` (`fk_progreso_usuarios_usuario`), además de `puntos_totales`, `racha_actual`, `mejor_racha` y `fecha_ultima_partida`.
 - `usuarios`: almacena cada cuenta registrada con su clave primaria autoincremental (`id`), `nombre`, `correo` (único y normalizado en minúsculas), `hash_contrasena` (cifrada con `bcryptjs`), `rol` (`alumno` o `docente`) y `fecha_creacion`.
@@ -199,6 +199,8 @@ Los datos se gestionan a través de repositorios desacoplados (`repositorioTemat
 | GET    | `/api/preguntas`     | Público          | Query `id` o `tematica` (nombre, sin distinguir mayúsculas)          |
 | POST   | `/api/preguntas`     | Sesión `docente` | Body `{ tematicaId, enunciado, opciones, respuestaCorrecta }`        |
 | POST   | `/api/propuestas`    | Sesión `alumno`  | Body `{ tematicaId, enunciado, opciones, respuestaCorrecta }`        |
+| GET    | `/api/propuestas`    | Sesión `docente` | Lista las propuestas pendientes, de la más antigua a la más reciente |
+| PATCH  | `/api/propuestas/:id`| Sesión `docente` | Body con `estado: aprobada` o `estado: rechazada`                    |
 | POST   | `/api/corregir`      | Sesión `alumno`  | Body `{ tematicaId, respuestas: [{ idPregunta, indiceRespuesta }] }` |
 | GET    | `/api/historial`     | Sesión `alumno`  | —                                                                    |
 | GET    | `/api/progreso`      | Sesión `alumno`  | —                                                                    |
@@ -279,6 +281,12 @@ Si la temática no existe responde `404` `{ "error": "La tematica solicitada no 
 #### `POST /api/propuestas`
 
 Solo para alumnos: con sesión de alumno (cabecera `Authorization: Bearer <token>`) envía una pregunta para revisión docente. Usa las mismas reglas de validación que `POST /api/preguntas`; sin sesión responde `401` y un docente recibe `403`. Al crearla responde `201` con los datos de la pregunta, su identificador y `estado: "pendiente"`; si la temática no existe responde `404` y si falla al guardarla, `500` `{ "error": "No se pudo crear la pregunta" }`. Las propuestas no aparecen en `GET /api/preguntas` ni se pueden usar en `POST /api/corregir` hasta que un docente las apruebe.
+
+#### `GET /api/propuestas` y `PATCH /api/propuestas/:id`
+
+Ambos endpoints requieren sesión de `docente` (`401` sin sesión, `403` si el usuario es alumno). `GET /api/propuestas` devuelve solo las propuestas pendientes, ordenadas por fecha de creación ascendente. Cada elemento contiene `id`, `tematicaId`, `tematicaNombre`, `enunciado`, `opciones`, `respuestaCorrecta`, `autorNombre` y `fechaCreacion`; `autorNombre` es `null` si la cuenta del autor se ha borrado.
+
+`PATCH /api/propuestas/:id` acepta `{ "estado": "aprobada" }` o `{ "estado": "rechazada" }` y devuelve `200` con `{ "id", "estado" }`. Responde `400` si el estado no es válido y `404` con `{ "error": "La propuesta no existe o ya fue revisada" }` si no existe o ya se había revisado. Al aprobarla, la pregunta pasa a formar parte de las preguntas disponibles de su temática; las propuestas pendientes o rechazadas no se sirven ni se corrigen como parte de un cuestionario.
 
 #### `POST /api/corregir`
 
