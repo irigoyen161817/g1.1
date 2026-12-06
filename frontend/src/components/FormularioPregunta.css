@@ -112,17 +112,12 @@
   margin: 0;
 }
 
-.formulario-pregunta .boton-principal {
-  width: 100%;
-}
-
 @media (min-width: 640px) {
   .fila-opcion-pregunta {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
   .formulario-pregunta .boton-principal {
-    width: auto;
     align-self: flex-start;
   }
 }
