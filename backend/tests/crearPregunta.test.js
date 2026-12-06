@@ -43,7 +43,8 @@ test('POST /api/preguntas crea la pregunta del docente en su tematica', async (t
 
   assert.equal(metadatos.estado, 'aprobada');
   assert.equal(metadatos.idUsuarioAutor, usuario.id);
-  assert.ok(Number.isFinite(Date.parse(metadatos.fechaCreacion)));
+  assert.match(metadatos.fechaCreacion, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+  assert.equal(new Date(metadatos.fechaCreacion).toISOString(), metadatos.fechaCreacion);
 });
 
 test('POST /api/preguntas recorta los espacios del enunciado y las opciones', async (t) => {

@@ -94,13 +94,36 @@ const migraciones = [
 
         ALTER TABLE preguntas
           ADD COLUMN id_usuario INTEGER
-          CONSTRAINT fk_preguntas_usuario REFERENCES usuarios(id)
+          CONSTRAINT fk_preguntas_autor REFERENCES usuarios(id)
           ON DELETE SET NULL;
 
         ALTER TABLE preguntas ADD COLUMN fecha_creacion TEXT;
 
-        CREATE INDEX idx_preguntas_tematica_estado
+        UPDATE preguntas
+        SET fecha_creacion = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+        WHERE fecha_creacion IS NULL;
+
+        CREATE INDEX IF NOT EXISTS idx_preguntas_tematica_estado
           ON preguntas(id_tematica, estado);
+        CREATE INDEX IF NOT EXISTS idx_preguntas_estado_fecha_creacion
+          ON preguntas(estado, fecha_creacion);
+      `);
+    }
+  },
+  {
+    version: 6,
+    nombre: 'completar_fecha_e_indices_de_preguntas',
+    ejecutar(baseDatos) {
+      // Las bases que ya aplicaron la version 5 no vuelven a crear columnas y reciben el backfill pendiente.
+      baseDatos.exec(`
+        UPDATE preguntas
+        SET fecha_creacion = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+        WHERE fecha_creacion IS NULL;
+
+        CREATE INDEX IF NOT EXISTS idx_preguntas_tematica_estado
+          ON preguntas(id_tematica, estado);
+        CREATE INDEX IF NOT EXISTS idx_preguntas_estado_fecha_creacion
+          ON preguntas(estado, fecha_creacion);
       `);
     }
   }

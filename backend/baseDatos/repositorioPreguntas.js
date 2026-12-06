@@ -50,7 +50,7 @@ function prepararInsercionPregunta(baseDatos) {
       respuesta_correcta: respuestaCorrecta,
       estado,
       id_usuario: idUsuarioAutor,
-      fecha_creacion: fechaCreacion.toISOString()
+      fecha_creacion: fechaCreacion
     });
 }
 
@@ -111,7 +111,7 @@ function crearRepositorioPreguntas(baseDatos) {
       respuestaCorrecta,
       estado,
       idUsuarioAutor,
-      fechaCreacion
+      fechaCreacion = new Date().toISOString()
     }) {
       const id = `preg-${randomUUID()}`;
 

@@ -108,7 +108,7 @@ function crearAplicacion({
         ...datos,
         estado,
         idUsuarioAutor: peticion.usuario.id,
-        fechaCreacion: obtenerAhora()
+        fechaCreacion: obtenerAhora().toISOString()
       });
 
       respuesta.status(201).json(pregunta);
