@@ -1,0 +1,76 @@
+.tarjeta-logro {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--color-borde);
+  border-radius: 16px;
+  background: var(--color-superficie);
+}
+
+.icono-logro {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--color-superficie);
+  background: var(--color-exito);
+}
+
+.texto-logro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nombre-logro {
+  margin: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 700;
+}
+
+.descripcion-logro {
+  margin: 0;
+  color: var(--color-texto-secundario);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.estado-logro {
+  margin-top: 6px;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  color: var(--color-exito);
+  background: var(--color-exito-suave);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 700;
+}
+
+/* Atenuada con colores en lugar de opacity: así el texto mantiene el contraste mínimo de lectura */
+.tarjeta-logro-bloqueada {
+  border-style: dashed;
+  background: var(--color-contenedor);
+}
+
+.tarjeta-logro-bloqueada .icono-logro {
+  color: var(--color-texto-suave);
+  background: var(--color-borde);
+}
+
+.tarjeta-logro-bloqueada .nombre-logro,
+.tarjeta-logro-bloqueada .descripcion-logro {
+  color: var(--color-texto-secundario);
+}
+
+.tarjeta-logro-bloqueada .estado-logro {
+  color: var(--color-texto-secundario);
+  background: var(--color-borde);
+}
