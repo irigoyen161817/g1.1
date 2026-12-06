@@ -1,0 +1,117 @@
+.formulario-pregunta {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.campo-formulario-pregunta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.campo-formulario-pregunta > label,
+.opciones-formulario-pregunta > legend {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.campo-formulario-pregunta > input,
+.campo-formulario-pregunta > select,
+.campo-formulario-pregunta > textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: 8px;
+  color: var(--color-texto);
+  background: var(--color-superficie);
+  font: inherit;
+  font-size: 16px;
+}
+
+.campo-formulario-pregunta > textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+/* Atenuados durante el envío, como .boton-principal:disabled de index.css, para que no parezcan editables */
+.campo-formulario-pregunta > :disabled,
+.selector-correcta-pregunta input:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.selector-correcta-pregunta:has(input:disabled) {
+  cursor: not-allowed;
+}
+
+.campo-formulario-pregunta > input:focus-visible,
+.campo-formulario-pregunta > select:focus-visible,
+.campo-formulario-pregunta > textarea:focus-visible,
+.selector-correcta-pregunta input:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+.opciones-formulario-pregunta {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.opciones-formulario-pregunta > legend {
+  padding: 0;
+}
+
+.ayuda-opciones-pregunta {
+  margin: -10px 0 0;
+  color: var(--color-texto-secundario);
+  font-size: 14px;
+}
+
+.fila-opcion-pregunta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-items: end;
+}
+
+.selector-correcta-pregunta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--color-texto-secundario);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.selector-correcta-pregunta input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-acento);
+}
+
+/* Vacío queda fuera del flujo para no sumar otro hueco del gap del formulario */
+.exito-vacio-formulario-pregunta {
+  position: absolute;
+  margin: 0;
+}
+
+@media (min-width: 640px) {
+  .fila-opcion-pregunta {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .formulario-pregunta .boton-principal {
+    align-self: flex-start;
+  }
+}
