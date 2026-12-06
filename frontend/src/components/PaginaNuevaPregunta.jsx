@@ -69,7 +69,7 @@ function PaginaNuevaPregunta() {
             {textoEstado}
           </p>
           {mensajeError && (
-            <p className="aviso error-nueva-pregunta" role="alert">
+            <p className="aviso aviso-error" role="alert">
               {mensajeError}
             </p>
           )}

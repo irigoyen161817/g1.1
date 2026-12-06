@@ -74,9 +74,7 @@ function FormularioPregunta({
   }
 
   // El aviso de éxito está siempre montado: un lector de pantalla solo anuncia los cambios dentro de una región que ya existía
-  const claseExito = mensajeExito
-    ? 'aviso exito-formulario-pregunta'
-    : 'exito-vacio-formulario-pregunta'
+  const claseExito = mensajeExito ? 'aviso aviso-exito' : 'exito-vacio-formulario-pregunta'
 
   return (
     <form className="formulario-pregunta" onSubmit={enviarFormulario}>
@@ -156,7 +154,7 @@ function FormularioPregunta({
       </fieldset>
 
       {mensajeError && (
-        <p className="aviso error-formulario-pregunta" role="alert">
+        <p className="aviso aviso-error" role="alert">
           {mensajeError}
         </p>
       )}
