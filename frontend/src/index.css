@@ -76,6 +76,15 @@ button {
   outline-offset: 3px;
 }
 
+/* Base de los avisos de estado, error y éxito: cada componente solo añade el color de su variante */
+.aviso {
+  margin: 0;
+  padding: 12px 14px;
+  border-left: 4px solid;
+  font-size: 14px;
+  line-height: 20px;
+}
+
 @media (min-width: 640px) {
   .boton-secundario,
   .boton-principal {

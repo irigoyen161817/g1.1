@@ -38,15 +38,6 @@
   line-height: 22px;
 }
 
-.estado-nueva-pregunta,
-.error-nueva-pregunta {
-  margin: 0;
-  padding: 12px 14px;
-  border-left: 4px solid;
-  font-size: 14px;
-  line-height: 20px;
-}
-
 .error-nueva-pregunta {
   border-color: var(--color-error);
   color: var(--color-error);
