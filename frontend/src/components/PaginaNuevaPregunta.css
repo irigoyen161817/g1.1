@@ -25,6 +25,11 @@
   outline-offset: 3px;
 }
 
+.enlace-panel-docente[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 .tarjeta-nueva-pregunta h1 {
   margin: 0;
   font-size: 26px;
