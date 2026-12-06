@@ -36,6 +36,14 @@ function PaginaNuevaPregunta() {
     }
   }
 
+  // Un único aviso de estado siempre montado: un lector de pantalla solo anuncia los cambios dentro de una región que ya existía
+  let textoEstado = ''
+  if (estaCargando) {
+    textoEstado = 'Cargando temáticas...'
+  } else if (!mensajeError && tematicas.length === 0) {
+    textoEstado = 'No hay temáticas disponibles para añadir preguntas.'
+  }
+
   return (
     <div className="aplicacion">
       <Encabezado />
@@ -54,19 +62,15 @@ function PaginaNuevaPregunta() {
             Completa el enunciado y sus cuatro opciones de respuesta.
           </p>
 
-          {estaCargando && (
-            <p className="aviso estado-nueva-pregunta" role="status">
-              Cargando temáticas...
-            </p>
-          )}
+          <p
+            className={textoEstado ? 'aviso estado-nueva-pregunta' : 'estado-vacio-nueva-pregunta'}
+            role="status"
+          >
+            {textoEstado}
+          </p>
           {mensajeError && (
             <p className="aviso error-nueva-pregunta" role="alert">
               {mensajeError}
-            </p>
-          )}
-          {!estaCargando && !mensajeError && tematicas.length === 0 && (
-            <p className="aviso estado-nueva-pregunta" role="status">
-              No hay temáticas disponibles para añadir preguntas.
             </p>
           )}
           {!estaCargando && !mensajeError && tematicas.length > 0 && (
