@@ -161,6 +161,7 @@ g1.1/
 │       ├── ProveedorSesion.jsx sesión del usuario guardada en localStorage
 │       ├── contextoSesion.js   contexto de la sesión y hook useSesion
 │       ├── useEnvioAutenticacion.js  envío común de los formularios de login y registro
+│       ├── useTematicas.js     carga y estado compartido de las temáticas
 │       ├── components/         un .jsx y un .css por componente
 │       ├── utils.js            funciones de formato compartidas y ruta de inicio de cada rol
 │       ├── index.css           reset, variables globales y botones compartidos
@@ -427,6 +428,8 @@ flowchart LR
   C -->|responde la última pregunta| R["Resumen (en cuestionario)"]
   R -->|volver| T
   T <-->|ver historial / volver| H["/historial"]
+  D["/docente (Panel docente)"] -->|añadir pregunta| N["/docente/preguntas/nueva"]
+  N -->|volver al panel| D
   H -->|repetir suspendido| C
 ```
 
@@ -437,12 +440,14 @@ flowchart LR
 | —                           | `alumno`         | Resumen          | `ResumenCuestionario` | La nota, los aciertos y fallos, las recompensas y el detalle de cada pregunta             | `BloqueGamificacion`, `DetallePregunta`                                                                                      |
 | `/historial`                | `alumno`         | Historial        | `PanelHistorial`      | Resumen de partidas, dos gráficos, las últimas partidas y opción de repetir suspendidos | `Encabezado`, `EvolucionHistorial` (líneas), `EstadisticasCategorias` (barras)                                               |
 | `/docente`                  | `docente`        | Panel docente    | `PanelDocente`        | Accesos a añadir preguntas (`/docente/preguntas/nueva`) y revisar propuestas (`/docente/propuestas`) | `Encabezado`                                                                                                                 |
+| `/docente/preguntas/nueva`  | `docente`        | Añadir pregunta  | `PaginaNuevaPregunta` | Selección de temática, enunciado, cuatro opciones y respuesta correcta                                 | `Encabezado`, `FormularioPregunta`                                                                                            |
 | `/login`                    | Público          | Inicio de sesión | `PaginaInicioSesion`  | Formulario de correo y contraseña                                                       | `TarjetaAutenticacion` (con `Encabezado`)                                                                                    |
 | `/registro`                 | Público          | Registro         | `PaginaRegistro`      | Formulario de nombre, correo, contraseña y rol (Alumno/Profesor)                        | `TarjetaAutenticacion` (con `Encabezado`)                                                                                    |
 
 La redirección `*` → `/` lleva cualquier otra ruta a `/` (y `RutaProtegida` redirige desde ahí a `/login` si no hay sesión o a `/docente` si el rol es `docente`).
 
 - **Navegación:** gestionada mediante `react-router-dom` v7 con `BrowserRouter`, `Routes` y `Route` en `App.jsx`, permitiendo recargar o compartir la URL y usar el botón "atrás" del navegador. `SeleccionTematica` navega mediante `useNavigate`, mientras que `PanelHistorial` combina `useNavigate` (botón de volver a las temáticas) con `<Link>` (botón para repetir exámenes suspendidos). El resumen sigue siendo un estado dentro del cuestionario.
+- **Alta de preguntas (`/docente/preguntas/nueva`):** la pantalla `PaginaNuevaPregunta`, protegida para el rol `docente`, obtiene las temáticas con `useTematicas` y envía la nueva pregunta a `POST /api/preguntas` mediante `useApi`. El componente reutilizable `FormularioPregunta` recibe seis props: `tematicas`, `textoBoton`, `textoEnviando` (texto del botón durante el envío, por defecto `Guardando pregunta...`), `mensajeExito` (confirmación que se muestra junto al botón), `alCambiar` (se llama al editar cualquier campo, por ejemplo para ocultar esa confirmación) y `alEnviar` (recibe `{ tematicaId, enunciado, opciones, respuestaCorrecta }` y lanza un error si el envío falla). Permite elegir una temática, redactar el enunciado, completar cuatro opciones y marcar la respuesta correcta; los campos se bloquean durante el envío y, tras guardar, se vacían todos salvo la temática. Usa `required` en los campos, `minLength` en el enunciado y `maxLength` con los mismos límites que `validarPregunta.js`, aunque estos atributos no recortan espacios: un enunciado o una opción formados solo por espacios pasan la validación del navegador y es el backend quien los rechaza. Muestra los errores del backend sin perder lo escrito para poder reutilizarse en el formulario de propuestas del alumnado. Como limitación conocida, si el token ha caducado el backend responde `401`, `useApi` cierra la sesión y `RutaProtegida` redirige a `/login`, de modo que lo escrito se pierde; es poco probable porque el token dura 7 días.
 - **Utilidades compartidas (`src/utils.js`):** `formatearNota`, `formatearFecha`, `obtenerClaseNota` (color de la nota con umbrales en `NOTA_MINIMA_APROBADO = 5` y `NOTA_MINIMA_ALTA = 8`), `esNotaAprobada` y `obtenerRutaCuestionario` (construcción centralizada de la ruta del cuestionario para una temática) y `rutaInicioDeRol(rol)` (`/` para el alumno y `/docente` para el docente), para que los criterios de aprobado, formato y navegación sean consistentes en toda la aplicación.
 
 #### Sesión e inicio de sesión

@@ -1,0 +1,147 @@
+import { useId, useState } from 'react'
+import './FormularioPregunta.css'
+
+const NUMERO_OPCIONES = 4
+// Mismos límites que backend/logica/validarPregunta.js; la validación real la hace el backend
+const LONGITUD_MINIMA_ENUNCIADO = 10
+const LONGITUD_MAXIMA_ENUNCIADO = 300
+const LONGITUD_MAXIMA_OPCION = 150
+const crearOpcionesVacias = () => Array(NUMERO_OPCIONES).fill('')
+
+function FormularioPregunta({
+  tematicas,
+  textoBoton,
+  textoEnviando = 'Guardando pregunta...',
+  mensajeExito,
+  alCambiar,
+  alEnviar,
+}) {
+  // Ids únicos por formulario: si se pinta más de uno en la misma página, los htmlFor no apuntan al primero
+  const idBase = useId()
+  const [tematicaId, setTematicaId] = useState('')
+  const [enunciado, setEnunciado] = useState('')
+  const [opciones, setOpciones] = useState(crearOpcionesVacias)
+  const [respuestaCorrecta, setRespuestaCorrecta] = useState(null)
+  const [mensajeError, setMensajeError] = useState('')
+  const [estaEnviando, setEstaEnviando] = useState(false)
+
+  const actualizarCampo = (actualizar) => {
+    setMensajeError('')
+    alCambiar?.()
+    actualizar()
+  }
+
+  const enviarFormulario = async (evento) => {
+    evento.preventDefault()
+    setMensajeError('')
+    setEstaEnviando(true)
+
+    try {
+      await alEnviar({ tematicaId, enunciado, opciones, respuestaCorrecta })
+      // Los campos se desactivan durante el envío (también el fieldset de las opciones):
+      // si se pudiera escribir mientras tanto, estas líneas borrarían lo escrito al terminar
+      setEnunciado('')
+      setOpciones(crearOpcionesVacias())
+      setRespuestaCorrecta(null)
+    } catch (error) {
+      setMensajeError(error.message)
+    } finally {
+      setEstaEnviando(false)
+    }
+  }
+
+  return (
+    <form className="formulario-pregunta" onSubmit={enviarFormulario}>
+      <div className="campo-formulario-pregunta">
+        <label htmlFor={`${idBase}-tematica`}>Temática</label>
+        <select
+          id={`${idBase}-tematica`}
+          value={tematicaId}
+          onChange={(evento) => actualizarCampo(() => setTematicaId(evento.target.value))}
+          disabled={estaEnviando}
+          required
+        >
+          <option value="" disabled>
+            Selecciona una temática
+          </option>
+          {tematicas.map((tematica) => (
+            <option key={tematica.id} value={tematica.id}>
+              {tematica.nombre}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="campo-formulario-pregunta">
+        <label htmlFor={`${idBase}-enunciado`}>Enunciado</label>
+        <textarea
+          id={`${idBase}-enunciado`}
+          value={enunciado}
+          onChange={(evento) => actualizarCampo(() => setEnunciado(evento.target.value))}
+          minLength={LONGITUD_MINIMA_ENUNCIADO}
+          maxLength={LONGITUD_MAXIMA_ENUNCIADO}
+          disabled={estaEnviando}
+          required
+          rows={4}
+        />
+      </div>
+
+      <fieldset className="opciones-formulario-pregunta" disabled={estaEnviando}>
+        <legend>Opciones de respuesta</legend>
+        <p className="ayuda-opciones-pregunta">Marca el botón de la respuesta correcta.</p>
+        {opciones.map((opcion, indice) => (
+          <div className="fila-opcion-pregunta" key={indice}>
+            <div className="campo-formulario-pregunta">
+              <label htmlFor={`${idBase}-opcion-${indice}`}>Opción {indice + 1}</label>
+              <input
+                id={`${idBase}-opcion-${indice}`}
+                type="text"
+                value={opcion}
+                onChange={(evento) =>
+                  actualizarCampo(() =>
+                    setOpciones((opcionesActuales) =>
+                      opcionesActuales.map((opcionActual, indiceActual) =>
+                        indiceActual === indice ? evento.target.value : opcionActual,
+                      ),
+                    ),
+                  )
+                }
+                maxLength={LONGITUD_MAXIMA_OPCION}
+                required
+              />
+            </div>
+            <label className="selector-correcta-pregunta">
+              <input
+                type="radio"
+                name="respuestaCorrecta"
+                value={indice}
+                aria-label={`Marcar la opción ${indice + 1} como correcta`}
+                checked={respuestaCorrecta === indice}
+                onChange={() => actualizarCampo(() => setRespuestaCorrecta(indice))}
+                required
+              />
+              Correcta
+            </label>
+          </div>
+        ))}
+      </fieldset>
+
+      {mensajeError && (
+        <p className="error-formulario-pregunta" role="alert">
+          {mensajeError}
+        </p>
+      )}
+      {mensajeExito && (
+        <p className="exito-formulario-pregunta" role="status">
+          {mensajeExito}
+        </p>
+      )}
+
+      <button className="boton-principal" type="submit" disabled={estaEnviando}>
+        {estaEnviando ? textoEnviando : textoBoton}
+      </button>
+    </form>
+  )
+}
+
+export default FormularioPregunta
