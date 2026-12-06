@@ -1,4 +1,5 @@
 const datosPreguntas = require('../datos/preguntas.json');
+const { ESTADOS_PREGUNTA } = require('./repositorioPreguntas');
 
 function cargarDatosInicialesSiVacia(baseDatos) {
   const totalTematicas = baseDatos.prepare('SELECT COUNT(*) AS total FROM tematicas').get().total;
@@ -13,9 +14,26 @@ function cargarDatosInicialesSiVacia(baseDatos) {
   `);
 
   const insertarPregunta = baseDatos.prepare(`
-    INSERT INTO preguntas (id, id_tematica, enunciado, opciones, respuesta_correcta)
-    VALUES (@id, @id_tematica, @enunciado, @opciones, @respuesta_correcta)
+    INSERT INTO preguntas (
+      id,
+      id_tematica,
+      enunciado,
+      opciones,
+      respuesta_correcta,
+      estado,
+      fecha_creacion
+    )
+    VALUES (
+      @id,
+      @id_tematica,
+      @enunciado,
+      @opciones,
+      @respuesta_correcta,
+      @estado,
+      @fecha_creacion
+    )
   `);
+  const fechaCreacion = new Date().toISOString();
 
   baseDatos.transaction(() => {
     for (const categoria of datosPreguntas.categorias) {
@@ -32,7 +50,9 @@ function cargarDatosInicialesSiVacia(baseDatos) {
           id_tematica: categoria.id,
           enunciado: pregunta.enunciado,
           opciones: JSON.stringify(pregunta.opciones),
-          respuesta_correcta: pregunta.respuestaCorrecta
+          respuesta_correcta: pregunta.respuestaCorrecta,
+          estado: ESTADOS_PREGUNTA.aprobada,
+          fecha_creacion: fechaCreacion
         });
       }
     }
