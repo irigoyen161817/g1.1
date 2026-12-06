@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useApi } from '../api'
+import { useProgreso } from '../contextoProgreso'
 import ControlesPregunta from './ControlesPregunta'
 import ResumenCuestionario from './ResumenCuestionario'
 import ProgresoCuestionario from './ProgresoCuestionario'
@@ -22,6 +23,7 @@ function construirCuerpoCorreccion(tematicaId, preguntas, respuestas) {
 
 function PantallaPregunta({ tematicaId, preguntas, alSalir }) {
   const peticion = useApi()
+  const { recargarProgreso } = useProgreso()
   const [indicePregunta, setIndicePregunta] = useState(0)
   const [respuestas, setRespuestas] = useState(() => crearRespuestasIniciales(preguntas.length))
   const [cuestionarioFinalizado, setCuestionarioFinalizado] = useState(false)
@@ -71,6 +73,7 @@ function PantallaPregunta({ tematicaId, preguntas, alSalir }) {
 
       setResultadoCuestionario(datosResultado)
       setCuestionarioFinalizado(true)
+      recargarProgreso()
     } catch (error) {
       console.error('Error al corregir el cuestionario:', error)
       setMensajeErrorCorreccion(

@@ -8,6 +8,7 @@
   --color-borde: #e2e6ec;
   --color-contenedor: #f1f4f9;
   --color-exito: #00805c;
+  --color-exito-suave: rgba(0, 128, 92, 0.1);
   --color-error: #c62828;
   --fuente-titulos: 'Space Grotesk', sans-serif;
   --fuente-cuerpo: 'Hanken Grotesk', system-ui, sans-serif;
