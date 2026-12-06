@@ -90,7 +90,7 @@ function crearAplicacion({
   aplicacion.post('/api/auth/registro', registrarUsuario);
   aplicacion.post('/api/auth/login', iniciarSesion);
 
-  function crearPregunta(peticion, respuesta, estado) {
+  function responderCreacionPregunta(peticion, respuesta, estado) {
     const { error, datos } = validarDatosPregunta(peticion.body);
 
     if (error) {
@@ -200,7 +200,7 @@ function crearAplicacion({
     requerirSesion,
     requerirRol('docente'),
     (peticion, respuesta) => {
-      crearPregunta(peticion, respuesta, ESTADOS_PREGUNTA.aprobada);
+      responderCreacionPregunta(peticion, respuesta, ESTADOS_PREGUNTA.aprobada);
     }
   );
 
@@ -209,7 +209,7 @@ function crearAplicacion({
     requerirSesion,
     requerirRol('alumno'),
     (peticion, respuesta) => {
-      crearPregunta(peticion, respuesta, ESTADOS_PREGUNTA.pendiente);
+      responderCreacionPregunta(peticion, respuesta, ESTADOS_PREGUNTA.pendiente);
     }
   );
 
