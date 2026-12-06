@@ -107,6 +107,36 @@ test('la migracion de progreso conserva usuarios y crea progreso_usuarios', () =
   baseDatos.close();
 });
 
+test('la migracion de preguntas conserva el banco existente como aprobado', () => {
+  const baseDatos = new Database(RUTA_BASE_DATOS_MEMORIA);
+  const migracionProgreso = migraciones.find(({ nombre }) => nombre === 'crear_progreso_usuarios');
+  const migracionesPrevias = migraciones.filter(
+    ({ version }) => version <= migracionProgreso.version
+  );
+
+  for (const migracion of migracionesPrevias) {
+    migracion.ejecutar(baseDatos);
+  }
+  baseDatos.pragma(`user_version = ${migracionesPrevias.at(-1).version}`);
+  baseDatos.exec(`
+    INSERT INTO tematicas (id, nombre, descripcion, logo)
+    VALUES ('cat-test', 'Test', '', '');
+    INSERT INTO preguntas (id, id_tematica, enunciado, opciones, respuesta_correcta)
+    VALUES ('preg-test', 'cat-test', 'Pregunta anterior', '[]', 0);
+  `);
+
+  ejecutarMigraciones(baseDatos);
+
+  const pregunta = baseDatos
+    .prepare('SELECT estado, id_usuario_autor, fecha_creacion FROM preguntas WHERE id = ?')
+    .get('preg-test');
+  assert.equal(pregunta.estado, 'aprobada');
+  assert.equal(pregunta.id_usuario_autor, null);
+  assert.ok(pregunta.fecha_creacion);
+
+  baseDatos.close();
+});
+
 test('la carga inicial no duplica datos al reinicializar la base de datos', () => {
   const baseDatos = inicializarBaseDatos(RUTA_BASE_DATOS_MEMORIA);
 
