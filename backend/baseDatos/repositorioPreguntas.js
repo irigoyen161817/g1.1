@@ -1,9 +1,64 @@
 const { randomUUID } = require('node:crypto');
 
+const ESTADOS_PREGUNTA = Object.freeze({
+  aprobada: 'aprobada',
+  pendiente: 'pendiente',
+  rechazada: 'rechazada'
+});
+
+// La carga inicial y el repositorio comparten la misma insercion para que una columna nueva
+// de preguntas solo haya que anadirla aqui
+function prepararInsercionPregunta(baseDatos) {
+  const sentencia = baseDatos.prepare(`
+    INSERT INTO preguntas (
+      id,
+      id_tematica,
+      enunciado,
+      opciones,
+      respuesta_correcta,
+      estado,
+      id_usuario,
+      fecha_creacion
+    )
+    VALUES (
+      @id,
+      @id_tematica,
+      @enunciado,
+      @opciones,
+      @respuesta_correcta,
+      @estado,
+      @id_usuario,
+      @fecha_creacion
+    )
+  `);
+
+  return ({
+    id,
+    tematicaId,
+    enunciado,
+    opciones,
+    respuestaCorrecta,
+    estado,
+    idUsuarioAutor = null,
+    fechaCreacion
+  }) =>
+    sentencia.run({
+      id,
+      id_tematica: tematicaId,
+      enunciado,
+      opciones: JSON.stringify(opciones),
+      respuesta_correcta: respuestaCorrecta,
+      estado,
+      id_usuario: idUsuarioAutor,
+      fecha_creacion: fechaCreacion.toISOString()
+    });
+}
+
 function crearRepositorioPreguntas(baseDatos) {
   const consultaPorTematica = baseDatos.prepare(
     `SELECT id, enunciado, opciones, respuesta_correcta AS respuestaCorrecta
-    FROM preguntas WHERE id_tematica = ? AND estado = 'aprobada'`
+     FROM preguntas
+     WHERE id_tematica = ? AND estado = ?`
   );
   const consultaPropuestasPendientes = baseDatos.prepare(`
     SELECT
@@ -17,7 +72,7 @@ function crearRepositorioPreguntas(baseDatos) {
       preguntas.fecha_creacion AS fechaCreacion
     FROM preguntas
     JOIN tematicas ON tematicas.id = preguntas.id_tematica
-    LEFT JOIN usuarios ON usuarios.id = preguntas.id_usuario_autor
+    LEFT JOIN usuarios ON usuarios.id = preguntas.id_usuario
     WHERE preguntas.estado = 'pendiente'
     ORDER BY preguntas.fecha_creacion ASC, preguntas.id ASC
   `);
@@ -26,10 +81,7 @@ function crearRepositorioPreguntas(baseDatos) {
     WHERE id = ? AND estado = 'pendiente'
   `);
 
-  const insertar = baseDatos.prepare(`
-    INSERT INTO preguntas (id, id_tematica, enunciado, opciones, respuesta_correcta)
-    VALUES (@id, @id_tematica, @enunciado, @opciones, @respuesta_correcta)
-  `);
+  const insertar = prepararInsercionPregunta(baseDatos);
 
   function formatearPregunta(fila) {
     if (!fila) {
@@ -46,7 +98,7 @@ function crearRepositorioPreguntas(baseDatos) {
 
   return {
     obtenerPorTematica(idTematica) {
-      const filas = consultaPorTematica.all(idTematica);
+      const filas = consultaPorTematica.all(idTematica, ESTADOS_PREGUNTA.aprobada);
       return filas.map(formatearPregunta);
     },
     obtenerPropuestasPendientes() {
@@ -61,22 +113,35 @@ function crearRepositorioPreguntas(baseDatos) {
     },
     // Las preguntas de la carga inicial usan ids legibles (preg-fil-01); las nuevas usan un UUID
     // para no tener que calcular la siguiente secuencia de cada tematica
-    crear({ tematicaId, enunciado, opciones, respuestaCorrecta }) {
+    crear({
+      tematicaId,
+      enunciado,
+      opciones,
+      respuestaCorrecta,
+      estado,
+      idUsuarioAutor,
+      fechaCreacion
+    }) {
       const id = `preg-${randomUUID()}`;
 
-      insertar.run({
+      insertar({
         id,
-        id_tematica: tematicaId,
+        tematicaId,
         enunciado,
-        opciones: JSON.stringify(opciones),
-        respuesta_correcta: respuestaCorrecta
+        opciones,
+        respuestaCorrecta,
+        estado,
+        idUsuarioAutor,
+        fechaCreacion
       });
 
-      return { id, tematicaId, enunciado, opciones, respuestaCorrecta };
+      return { id, tematicaId, enunciado, opciones, respuestaCorrecta, estado };
     }
   };
 }
 
 module.exports = {
-  crearRepositorioPreguntas
+  crearRepositorioPreguntas,
+  prepararInsercionPregunta,
+  ESTADOS_PREGUNTA
 };

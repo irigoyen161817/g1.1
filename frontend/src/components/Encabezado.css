@@ -3,8 +3,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 0 20px;
+  gap: 8px;
+  padding: 0 16px;
   background: var(--color-superficie);
   border-bottom: 1px solid var(--color-linea-suave);
 }
@@ -56,7 +56,7 @@
 .sesion-encabezado {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -74,8 +74,23 @@
   padding: 8px 14px;
 }
 
+/* En móvil el marcador del alumno no cabe junto a la marca, el nombre y el botón: se ocultan los dos textos */
+.encabezado-alumno .marca-nombre,
+.encabezado-alumno .nombre-usuario {
+  display: none;
+}
+
 @media (min-width: 640px) {
   .encabezado {
+    gap: 12px;
     padding: 0 48px;
+  }
+
+  .encabezado-alumno .marca-nombre {
+    display: inline;
+  }
+
+  .encabezado-alumno .nombre-usuario {
+    display: block;
   }
 }
