@@ -1,13 +1,17 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
-const { crearAplicacion } = require('../app');
 const {
   obtenerLogrosCumplidos,
   obtenerLogrosNuevos,
   obtenerLogrosConEstado
 } = require('../logica/logros');
-const { respuestasDeTematica, enviarCorreccion, registrarYEntrar } = require('./utilidades');
+const {
+  crearAplicacionDePrueba,
+  respuestasDeTematica,
+  enviarCorreccion,
+  registrarYEntrar
+} = require('./utilidades');
 
 const ESTADISTICAS_VACIAS = {
   cuestionariosCompletados: 0,
@@ -17,12 +21,6 @@ const ESTADISTICAS_VACIAS = {
   tematicasDisponibles: ['cat-filosofia', 'cat-lengua', 'cat-biologia'],
   puntosTotales: 0
 };
-
-function crearAplicacionDePrueba(t, opciones) {
-  const aplicacion = crearAplicacion(opciones);
-  t.after(() => aplicacion.cerrar());
-  return aplicacion;
-}
 
 function obtenerIdsLogros(estadisticas) {
   return obtenerLogrosCumplidos(estadisticas).map(({ id }) => id);

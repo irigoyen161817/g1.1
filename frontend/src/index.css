@@ -8,6 +8,7 @@
   --color-texto-tenue: #6b7280;
   --color-linea: #e5e7eb;
   --color-linea-suave: #eef0f2;
+  --color-racha: #b45309;
 
   font-family:
     Inter,
@@ -74,6 +75,52 @@ button {
 .boton-principal:focus-visible {
   outline: 3px solid var(--color-foco);
   outline-offset: 3px;
+}
+
+.boton-volver-tematicas {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-left: -12px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--color-acento);
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.boton-volver-tematicas:hover {
+  background: var(--color-acento-suave);
+}
+
+.boton-volver-tematicas:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(41, 82, 227, 0.25);
+}
+
+/* Base de los avisos de estado, error y éxito: .aviso-error y .aviso-exito añaden el color de cada variante */
+.aviso {
+  margin: 0;
+  padding: 12px 14px;
+  border-left: 4px solid;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.aviso-error {
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+.aviso-exito {
+  border-color: var(--color-exito);
+  color: var(--color-exito);
 }
 
 @media (min-width: 640px) {
