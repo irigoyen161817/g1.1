@@ -47,6 +47,11 @@
   border-color: var(--color-texto-medio);
 }
 
+/* Vacío no tiene borde ni margen, así no deja hueco encima del formulario */
+.estado-vacio-nueva-pregunta {
+  margin: 0;
+}
+
 .error-nueva-pregunta {
   border-color: var(--color-error);
   color: var(--color-error);
