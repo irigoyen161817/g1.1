@@ -12,6 +12,7 @@ function FormularioPregunta({
   tematicas,
   textoBoton,
   textoEnviando = 'Guardando pregunta...',
+  mensajeExito,
   alCambiar,
   alEnviar,
 }) {
@@ -128,6 +129,11 @@ function FormularioPregunta({
       {mensajeError && (
         <p className="error-formulario-pregunta" role="alert">
           {mensajeError}
+        </p>
+      )}
+      {mensajeExito && (
+        <p className="exito-formulario-pregunta" role="status">
+          {mensajeExito}
         </p>
       )}
 

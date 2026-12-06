@@ -89,14 +89,23 @@
   accent-color: var(--color-acento);
 }
 
-.error-formulario-pregunta {
+.error-formulario-pregunta,
+.exito-formulario-pregunta {
   margin: 0;
   padding: 12px 14px;
   border-left: 4px solid;
   font-size: 14px;
   line-height: 20px;
+}
+
+.error-formulario-pregunta {
   border-color: var(--color-error);
   color: var(--color-error);
+}
+
+.exito-formulario-pregunta {
+  border-color: var(--color-exito);
+  color: var(--color-exito);
 }
 
 .formulario-pregunta .boton-principal {
