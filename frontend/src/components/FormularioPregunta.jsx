@@ -26,15 +26,23 @@ function FormularioPregunta({
   const [estaEnviando, setEstaEnviando] = useState(false)
   const referenciaEnunciado = useRef(null)
   const referenciaBoton = useRef(null)
+  const referenciaAvisoExito = useRef(null)
   const elementoAEnfocar = useRef(null)
 
   // Al desactivarse el botón durante el envío el navegador pierde el foco. Se devuelve al terminar,
   // cuando los campos ya no están desactivados: al enunciado si se guardó y al botón si falló
   useEffect(() => {
-    if (!estaEnviando && elementoAEnfocar.current) {
-      elementoAEnfocar.current.focus()
-      elementoAEnfocar.current = null
+    if (estaEnviando || !elementoAEnfocar.current) {
+      return
     }
+
+    // Sin desplazar la vista: en móvil, bajar hasta el enunciado dejaba fuera de la pantalla la confirmación,
+    // que está junto al botón
+    elementoAEnfocar.current.focus({ preventScroll: true })
+    if (elementoAEnfocar.current === referenciaEnunciado.current) {
+      referenciaAvisoExito.current.scrollIntoView({ block: 'nearest' })
+    }
+    elementoAEnfocar.current = null
   }, [estaEnviando])
 
   const actualizarCampo = (actualizar) => {
@@ -152,7 +160,7 @@ function FormularioPregunta({
           {mensajeError}
         </p>
       )}
-      <p className={claseExito} role="status">
+      <p ref={referenciaAvisoExito} className={claseExito} role="status">
         {mensajeExito}
       </p>
 
