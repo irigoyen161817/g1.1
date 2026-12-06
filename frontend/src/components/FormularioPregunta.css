@@ -100,16 +100,6 @@
   accent-color: var(--color-acento);
 }
 
-.error-formulario-pregunta {
-  border-color: var(--color-error);
-  color: var(--color-error);
-}
-
-.exito-formulario-pregunta {
-  border-color: var(--color-exito);
-  color: var(--color-exito);
-}
-
 /* Vacío queda fuera del flujo para no sumar otro hueco del gap del formulario */
 .exito-vacio-formulario-pregunta {
   position: absolute;

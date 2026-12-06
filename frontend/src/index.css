@@ -104,13 +104,23 @@ button {
   box-shadow: 0 0 0 3px rgba(41, 82, 227, 0.25);
 }
 
-/* Base de los avisos de estado, error y éxito: cada componente solo añade el color de su variante */
+/* Base de los avisos de estado, error y éxito: .aviso-error y .aviso-exito añaden el color de cada variante */
 .aviso {
   margin: 0;
   padding: 12px 14px;
   border-left: 4px solid;
   font-size: 14px;
   line-height: 20px;
+}
+
+.aviso-error {
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+.aviso-exito {
+  border-color: var(--color-exito);
+  color: var(--color-exito);
 }
 
 @media (min-width: 640px) {
