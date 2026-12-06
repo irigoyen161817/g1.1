@@ -38,6 +38,10 @@
   line-height: 22px;
 }
 
+.estado-nueva-pregunta {
+  border-color: var(--color-texto-medio);
+}
+
 .error-nueva-pregunta {
   border-color: var(--color-error);
   color: var(--color-error);
