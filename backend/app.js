@@ -2,7 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const { inicializarBaseDatos, RUTA_BASE_DATOS_MEMORIA } = require('./baseDatos/conexion');
 const { crearRepositorioTematicas } = require('./baseDatos/repositorioTematicas');
-const { crearRepositorioPreguntas } = require('./baseDatos/repositorioPreguntas');
+const { crearRepositorioPreguntas, ESTADOS_PREGUNTA } = require('./baseDatos/repositorioPreguntas');
 const { crearRepositorioHistorial } = require('./baseDatos/repositorioHistorial');
 const { crearRepositorioProgreso } = require('./baseDatos/repositorioProgreso');
 const { actualizarProgreso } = require('./logica/progreso');
@@ -184,7 +184,14 @@ function crearAplicacion({
         return;
       }
 
-      respuesta.status(201).json(repositorioPreguntas.crear(datos));
+      respuesta.status(201).json(
+        repositorioPreguntas.crear({
+          ...datos,
+          estado: ESTADOS_PREGUNTA.aprobada,
+          idUsuarioAutor: peticion.usuario.id,
+          fechaCreacion: obtenerAhora()
+        })
+      );
     }
   );
 

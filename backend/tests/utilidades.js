@@ -32,6 +32,14 @@ function enviarPregunta(aplicacion, cuerpo, token) {
   return conToken(request(aplicacion).post('/api/preguntas'), token).send(cuerpo);
 }
 
+function obtenerMetadatosPregunta(aplicacion, idPregunta) {
+  return aplicacion.baseDatos
+    .prepare(
+      'SELECT estado, id_usuario AS idUsuarioAutor, fecha_creacion AS fechaCreacion FROM preguntas WHERE id = ?'
+    )
+    .get(idPregunta);
+}
+
 function obtenerHistorial(aplicacion, token) {
   return conToken(request(aplicacion).get('/api/historial'), token);
 }
@@ -72,6 +80,7 @@ module.exports = {
   respuestasDeTematica,
   enviarCorreccion,
   enviarPregunta,
+  obtenerMetadatosPregunta,
   obtenerHistorial,
   registrarYEntrar
 };

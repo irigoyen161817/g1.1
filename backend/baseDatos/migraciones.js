@@ -1,3 +1,9 @@
+const { ESTADOS_PREGUNTA } = require('./repositorioPreguntas');
+
+const LISTA_ESTADOS_PREGUNTA = Object.values(ESTADOS_PREGUNTA)
+  .map((estado) => `'${estado}'`)
+  .join(', ');
+
 // Lista ordenada de migraciones versionadas del esquema de SQLite
 // Cada migracion debe tener un numero de version incremental unico y no modificarse una vez añadida
 const migraciones = [
@@ -76,6 +82,29 @@ const migraciones = [
           fecha_ultima_partida TEXT,
           CONSTRAINT fk_progreso_usuarios_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id)
         );
+      `);
+    }
+  },
+  {
+    version: 5,
+    nombre: 'anadir_estado_y_autor_a_preguntas',
+    ejecutar(baseDatos) {
+      // Las preguntas existentes quedan aprobadas por defecto para que sigan saliendo en los cuestionarios;
+      // si se borra al autor, la pregunta se conserva sin autor (SET NULL) en lugar de eliminarse
+      baseDatos.exec(`
+        ALTER TABLE preguntas
+          ADD COLUMN estado TEXT NOT NULL DEFAULT '${ESTADOS_PREGUNTA.aprobada}'
+          CHECK (estado IN (${LISTA_ESTADOS_PREGUNTA}));
+
+        ALTER TABLE preguntas
+          ADD COLUMN id_usuario INTEGER
+          CONSTRAINT fk_preguntas_usuario REFERENCES usuarios(id)
+          ON DELETE SET NULL;
+
+        ALTER TABLE preguntas ADD COLUMN fecha_creacion TEXT;
+
+        CREATE INDEX idx_preguntas_tematica_estado
+          ON preguntas(id_tematica, estado);
       `);
     }
   }

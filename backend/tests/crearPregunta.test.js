@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { crearAplicacion } = require('../app');
 const { crearRepositorioPreguntas } = require('../baseDatos/repositorioPreguntas');
-const { enviarPregunta, registrarYEntrar } = require('./utilidades');
+const { enviarPregunta, obtenerMetadatosPregunta, registrarYEntrar } = require('./utilidades');
 
 const PREGUNTA_VALIDA = {
   tematicaId: 'cat-filosofia',
@@ -13,17 +13,21 @@ const PREGUNTA_VALIDA = {
 
 async function crearComoDocente(cuerpo) {
   const aplicacion = crearAplicacion();
-  const { token } = await registrarYEntrar(aplicacion, { rol: 'docente' });
+  const { token, usuario } = await registrarYEntrar(aplicacion, { rol: 'docente' });
   const respuesta = await enviarPregunta(aplicacion, cuerpo, token);
-  return { aplicacion, respuesta };
+  return { aplicacion, respuesta, usuario };
 }
 
 test('POST /api/preguntas crea la pregunta del docente en su tematica', async () => {
-  const { aplicacion, respuesta } = await crearComoDocente(PREGUNTA_VALIDA);
+  const { aplicacion, respuesta, usuario } = await crearComoDocente(PREGUNTA_VALIDA);
 
   assert.equal(respuesta.status, 201);
   assert.ok(respuesta.body.id.startsWith('preg-'));
-  assert.deepEqual(respuesta.body, { ...PREGUNTA_VALIDA, id: respuesta.body.id });
+  assert.deepEqual(respuesta.body, {
+    ...PREGUNTA_VALIDA,
+    id: respuesta.body.id,
+    estado: 'aprobada'
+  });
 
   const preguntasTematica = crearRepositorioPreguntas(aplicacion.baseDatos).obtenerPorTematica(
     'cat-filosofia'
@@ -36,6 +40,11 @@ test('POST /api/preguntas crea la pregunta del docente en su tematica', async ()
     opciones: PREGUNTA_VALIDA.opciones,
     respuestaCorrecta: PREGUNTA_VALIDA.respuestaCorrecta
   });
+  const preguntaSql = obtenerMetadatosPregunta(aplicacion, respuesta.body.id);
+
+  assert.equal(preguntaSql.estado, 'aprobada');
+  assert.equal(preguntaSql.idUsuarioAutor, usuario.id);
+  assert.ok(Number.isFinite(Date.parse(preguntaSql.fechaCreacion)));
 });
 
 test('POST /api/preguntas recorta los espacios del enunciado y las opciones', async () => {

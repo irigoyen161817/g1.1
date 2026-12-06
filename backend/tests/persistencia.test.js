@@ -107,6 +107,66 @@ test('la migracion de progreso conserva usuarios y crea progreso_usuarios', () =
   baseDatos.close();
 });
 
+test('la migracion de propuestas mantiene las preguntas antiguas aprobadas', () => {
+  const baseDatos = new Database(RUTA_BASE_DATOS_MEMORIA);
+  baseDatos.pragma('foreign_keys = ON');
+  const migracionPropuestas = migraciones.find(
+    ({ nombre }) => nombre === 'anadir_estado_y_autor_a_preguntas'
+  );
+  assert.ok(migracionPropuestas);
+
+  const migracionesPrevias = migraciones.filter(
+    ({ version }) => version < migracionPropuestas.version
+  );
+  for (const migracion of migracionesPrevias) {
+    migracion.ejecutar(baseDatos);
+  }
+  baseDatos.pragma(`user_version = ${migracionesPrevias.at(-1).version}`);
+  baseDatos.exec(`
+    INSERT INTO tematicas (id, nombre, descripcion, logo)
+    VALUES ('cat-filosofia', 'Filosofia', '', '');
+    INSERT INTO preguntas (id, id_tematica, enunciado, opciones, respuesta_correcta)
+    VALUES ('preg-antigua', 'cat-filosofia', 'Pregunta anterior', '[]', 0);
+  `);
+
+  ejecutarMigraciones(baseDatos);
+
+  const pregunta = baseDatos
+    .prepare(
+      'SELECT estado, id_usuario AS idUsuarioAutor, fecha_creacion AS fechaCreacion FROM preguntas WHERE id = ?'
+    )
+    .get('preg-antigua');
+  const columnas = baseDatos.pragma('table_info(preguntas)').map(({ name }) => name);
+  const clavesForaneas = baseDatos.pragma('foreign_key_list(preguntas)');
+
+  assert.deepEqual(pregunta, {
+    estado: 'aprobada',
+    idUsuarioAutor: null,
+    fechaCreacion: null
+  });
+  assert.ok(columnas.includes('estado'));
+  assert.ok(columnas.includes('id_usuario'));
+  assert.ok(columnas.includes('fecha_creacion'));
+  assert.ok(
+    clavesForaneas.some(
+      ({ table, from, to }) => table === 'usuarios' && from === 'id_usuario' && to === 'id'
+    )
+  );
+  assert.throws(() =>
+    baseDatos
+      .prepare(
+        `
+        INSERT INTO preguntas (
+          id, id_tematica, enunciado, opciones, respuesta_correcta, estado
+        ) VALUES ('preg-invalida', 'cat-filosofia', 'Pregunta', '[]', 0, 'desconocida')
+      `
+      )
+      .run()
+  );
+
+  baseDatos.close();
+});
+
 test('la carga inicial no duplica datos al reinicializar la base de datos', () => {
   const baseDatos = inicializarBaseDatos(RUTA_BASE_DATOS_MEMORIA);
 
@@ -128,9 +188,16 @@ test('la carga inicial no duplica datos al reinicializar la base de datos', () =
   const totalPreguntasDespues = baseDatos
     .prepare('SELECT COUNT(*) AS total FROM preguntas')
     .get().total;
+  const preguntasIniciales = baseDatos
+    .prepare('SELECT estado, fecha_creacion AS fechaCreacion FROM preguntas')
+    .all();
 
   assert.equal(totalTematicasDespues, totalTematicasAntes);
   assert.equal(totalPreguntasDespues, totalPreguntasAntes);
+  assert.ok(preguntasIniciales.every(({ estado }) => estado === 'aprobada'));
+  assert.ok(
+    preguntasIniciales.every(({ fechaCreacion }) => Number.isFinite(Date.parse(fechaCreacion)))
+  );
 
   baseDatos.close();
 });
