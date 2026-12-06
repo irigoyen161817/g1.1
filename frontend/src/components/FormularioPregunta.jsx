@@ -57,7 +57,8 @@ function FormularioPregunta({
       setRespuestaCorrecta(null)
       elementoAEnfocar.current = referenciaEnunciado.current
     } catch (error) {
-      setMensajeError(error.message)
+      // Componente reutilizable: no se da por hecho que alEnviar rechace siempre con un Error con mensaje
+      setMensajeError(error?.message || 'No se pudo guardar la pregunta. Inténtalo de nuevo.')
       elementoAEnfocar.current = referenciaBoton.current
     } finally {
       setEstaEnviando(false)
