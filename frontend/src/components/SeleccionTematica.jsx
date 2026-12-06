@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import AccesoHistorial from './AccesoHistorial'
 import Encabezado from './Encabezado'
 import TarjetaTematica from './TarjetaTematica'
@@ -28,6 +28,9 @@ function SeleccionTematica() {
             {!estaCargando && !mensajeError && (
               <span className="contador-tematicas">{tematicas.length} asignaturas</span>
             )}
+            <Link className="enlace-proponer-pregunta" to="/proponer">
+              Proponer una pregunta
+            </Link>
           </div>
           {estaCargando && (
             <p className="estado-tematicas" role="status">
