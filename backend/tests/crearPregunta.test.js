@@ -1,31 +1,24 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { crearAplicacion } = require('../app');
 const { crearRepositorioPreguntas } = require('../baseDatos/repositorioPreguntas');
 const {
+  PREGUNTA_VALIDA,
+  crearAplicacionDePrueba,
   enviarPregunta,
   obtenerMetadatosPregunta,
-  provocarFalloAlGuardarPregunta,
-  capturarErroresConsola,
+  comprobarFalloAlGuardarPregunta,
   registrarYEntrar
 } = require('./utilidades');
 
-const PREGUNTA_VALIDA = {
-  tematicaId: 'cat-filosofia',
-  enunciado: '¿Quién escribió la Crítica de la razón pura?',
-  opciones: ['Kant', 'Hegel', 'Descartes', 'Hume'],
-  respuestaCorrecta: 0
-};
-
-async function crearComoDocente(cuerpo) {
-  const aplicacion = crearAplicacion();
+async function crearComoDocente(t, cuerpo) {
+  const aplicacion = crearAplicacionDePrueba(t);
   const { token, usuario } = await registrarYEntrar(aplicacion, { rol: 'docente' });
   const respuesta = await enviarPregunta(aplicacion, cuerpo, token);
   return { aplicacion, respuesta, usuario };
 }
 
-test('POST /api/preguntas crea la pregunta del docente en su tematica', async () => {
-  const { aplicacion, respuesta, usuario } = await crearComoDocente(PREGUNTA_VALIDA);
+test('POST /api/preguntas crea la pregunta del docente en su tematica', async (t) => {
+  const { aplicacion, respuesta, usuario } = await crearComoDocente(t, PREGUNTA_VALIDA);
 
   assert.equal(respuesta.status, 201);
   assert.ok(respuesta.body.id.startsWith('preg-'));
@@ -53,8 +46,8 @@ test('POST /api/preguntas crea la pregunta del docente en su tematica', async ()
   assert.ok(Number.isFinite(Date.parse(metadatos.fechaCreacion)));
 });
 
-test('POST /api/preguntas recorta los espacios del enunciado y las opciones', async () => {
-  const { respuesta } = await crearComoDocente({
+test('POST /api/preguntas recorta los espacios del enunciado y las opciones', async (t) => {
+  const { respuesta } = await crearComoDocente(t, {
     ...PREGUNTA_VALIDA,
     enunciado: `   ${PREGUNTA_VALIDA.enunciado}  `,
     opciones: [' Kant ', 'Hegel  ', '  Descartes', 'Hume']
@@ -65,22 +58,22 @@ test('POST /api/preguntas recorta los espacios del enunciado y las opciones', as
   assert.deepEqual(respuesta.body.opciones, PREGUNTA_VALIDA.opciones);
 });
 
-test('POST /api/preguntas responde 401 sin sesion', async () => {
-  const respuesta = await enviarPregunta(crearAplicacion(), PREGUNTA_VALIDA);
+test('POST /api/preguntas responde 401 sin sesion', async (t) => {
+  const respuesta = await enviarPregunta(crearAplicacionDePrueba(t), PREGUNTA_VALIDA);
 
   assert.equal(respuesta.status, 401);
 });
 
-test('POST /api/preguntas responde 403 a un alumno', async () => {
-  const aplicacion = crearAplicacion();
+test('POST /api/preguntas responde 403 a un alumno', async (t) => {
+  const aplicacion = crearAplicacionDePrueba(t);
   const { token } = await registrarYEntrar(aplicacion, { rol: 'alumno' });
   const respuesta = await enviarPregunta(aplicacion, PREGUNTA_VALIDA, token);
 
   assert.equal(respuesta.status, 403);
 });
 
-test('POST /api/preguntas responde 404 si la tematica no existe', async () => {
-  const { respuesta } = await crearComoDocente({
+test('POST /api/preguntas responde 404 si la tematica no existe', async (t) => {
+  const { respuesta } = await crearComoDocente(t, {
     ...PREGUNTA_VALIDA,
     tematicaId: 'cat-inexistente'
   });
@@ -89,19 +82,12 @@ test('POST /api/preguntas responde 404 si la tematica no existe', async () => {
   assert.equal(respuesta.body.error, 'La tematica solicitada no existe');
 });
 
-test('POST /api/preguntas responde 500 si falla al guardar', async () => {
-  const aplicacion = crearAplicacion();
+test('POST /api/preguntas responde 500 si falla al guardar', async (t) => {
+  const aplicacion = crearAplicacionDePrueba(t);
   const { token } = await registrarYEntrar(aplicacion, { rol: 'docente' });
-  provocarFalloAlGuardarPregunta(aplicacion, 'aprobada');
-
-  const { resultado: respuesta, errores } = await capturarErroresConsola(() =>
+  await comprobarFalloAlGuardarPregunta(aplicacion, 'aprobada', () =>
     enviarPregunta(aplicacion, PREGUNTA_VALIDA, token)
   );
-
-  assert.equal(respuesta.status, 500);
-  assert.deepEqual(respuesta.body, { error: 'No se pudo crear la pregunta' });
-  assert.equal(errores[0][0], 'Error al crear la pregunta:');
-  assert.ok(errores[0][1] instanceof Error);
 });
 
 const CASOS_INVALIDOS = [
@@ -127,8 +113,8 @@ const CASOS_INVALIDOS = [
 ];
 
 for (const { descripcion, cambios } of CASOS_INVALIDOS) {
-  test(`POST /api/preguntas responde 400 con ${descripcion}`, async () => {
-    const { respuesta } = await crearComoDocente({ ...PREGUNTA_VALIDA, ...cambios });
+  test(`POST /api/preguntas responde 400 con ${descripcion}`, async (t) => {
+    const { respuesta } = await crearComoDocente(t, { ...PREGUNTA_VALIDA, ...cambios });
 
     assert.equal(respuesta.status, 400);
     assert.equal(typeof respuesta.body.error, 'string');
