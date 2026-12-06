@@ -188,6 +188,52 @@ function crearAplicacion({
     }
   );
 
+  aplicacion.get(
+    '/api/propuestas',
+    requerirSesion,
+    requerirRol('docente'),
+    (peticion, respuesta) => {
+      try {
+        respuesta.json(repositorioPreguntas.obtenerPropuestasPendientes());
+      } catch (error) {
+        console.error('Error al obtener las propuestas:', error);
+        respuesta.status(500).json({ error: 'No se pudieron obtener las propuestas' });
+      }
+    }
+  );
+
+  aplicacion.patch(
+    '/api/propuestas/:id',
+    requerirSesion,
+    requerirRol('docente'),
+    (peticion, respuesta) => {
+      const { estado } = peticion.body ?? {};
+
+      if (!['aprobada', 'rechazada'].includes(estado)) {
+        respuesta.status(400).json({
+          error: "El estado debe ser 'aprobada' o 'rechazada'"
+        });
+        return;
+      }
+
+      try {
+        const propuesta = repositorioPreguntas.revisarPropuesta(peticion.params.id, estado);
+
+        if (!propuesta) {
+          respuesta.status(404).json({
+            error: 'La propuesta no existe o ya fue revisada'
+          });
+          return;
+        }
+
+        respuesta.json(propuesta);
+      } catch (error) {
+        console.error('Error al revisar la propuesta:', error);
+        respuesta.status(500).json({ error: 'No se pudo revisar la propuesta' });
+      }
+    }
+  );
+
   aplicacion.post('/api/corregir', requerirSesion, requerirRol('alumno'), (peticion, respuesta) => {
     const { tematicaId, respuestas } = peticion.body ?? {};
 
