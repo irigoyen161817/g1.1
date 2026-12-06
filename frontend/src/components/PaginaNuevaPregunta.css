@@ -39,8 +39,7 @@
 }
 
 .estado-nueva-pregunta,
-.error-nueva-pregunta,
-.exito-nueva-pregunta {
+.error-nueva-pregunta {
   margin: 0;
   padding: 12px 14px;
   border-left: 4px solid;
@@ -51,11 +50,6 @@
 .error-nueva-pregunta {
   border-color: var(--color-error);
   color: var(--color-error);
-}
-
-.exito-nueva-pregunta {
-  border-color: var(--color-exito);
-  color: var(--color-exito);
 }
 
 @media (min-width: 640px) {

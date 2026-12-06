@@ -49,19 +49,13 @@ function PaginaNuevaPregunta() {
             </p>
           )}
           {!estaCargando && !mensajeError && tematicas.length > 0 && (
-            <>
-              {mensajeExito && (
-                <p className="exito-nueva-pregunta" role="status">
-                  {mensajeExito}
-                </p>
-              )}
-              <FormularioPregunta
-                tematicas={tematicas}
-                textoBoton="Añadir pregunta"
-                alCambiar={() => setMensajeExito('')}
-                alEnviar={agregarPregunta}
-              />
-            </>
+            <FormularioPregunta
+              tematicas={tematicas}
+              textoBoton="Añadir pregunta"
+              mensajeExito={mensajeExito}
+              alCambiar={() => setMensajeExito('')}
+              alEnviar={agregarPregunta}
+            />
           )}
         </section>
       </main>
