@@ -11,7 +11,8 @@ function MarcadorProgreso() {
 
   const { rachaActual, puntosTotales } = progreso
   const textoRacha = `Racha de ${rachaActual} ${rachaActual === 1 ? 'día' : 'días'}`
-  const textoPuntos = `${puntosTotales.toLocaleString('es-ES')} puntos`
+  const puntosFormateados = puntosTotales.toLocaleString('es-ES')
+  const textoPuntos = `${puntosFormateados} puntos`
 
   return (
     <Link
@@ -26,7 +27,8 @@ function MarcadorProgreso() {
         {rachaActual}
       </span>
       <span className="marcador-puntos" role="img" aria-label={textoPuntos}>
-        {puntosTotales.toLocaleString('es-ES')} pts
+        {puntosFormateados}
+        <span className="marcador-unidad"> pts</span>
       </span>
     </Link>
   )

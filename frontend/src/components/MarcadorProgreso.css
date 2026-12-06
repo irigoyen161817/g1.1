@@ -34,3 +34,14 @@
 .marcador-puntos {
   color: var(--color-primario);
 }
+
+/* A 320 px la cabecera desborda con puntos de 4 o más cifras: la unidad se oculta y el aria-label ya dice "puntos" */
+.marcador-unidad {
+  display: none;
+}
+
+@media (min-width: 360px) {
+  .marcador-unidad {
+    display: inline;
+  }
+}
