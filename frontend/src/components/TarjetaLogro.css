@@ -6,7 +6,7 @@
   padding: 20px;
   border: 1px solid var(--color-borde);
   border-radius: 16px;
-  background: #ffffff;
+  background: var(--color-superficie);
 }
 
 .icono-logro {
@@ -16,7 +16,7 @@
   flex: none;
   place-items: center;
   border-radius: 12px;
-  color: #ffffff;
+  color: var(--color-superficie);
   background: var(--color-exito);
 }
 
@@ -48,7 +48,7 @@
   padding: 2px 10px;
   border-radius: 9999px;
   color: var(--color-exito);
-  background: rgba(0, 128, 92, 0.1);
+  background: var(--color-exito-suave);
   font-size: 13px;
   line-height: 20px;
   font-weight: 700;

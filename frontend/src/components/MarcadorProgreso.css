@@ -28,7 +28,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: #b45309;
+  color: var(--color-racha);
 }
 
 .marcador-puntos {
