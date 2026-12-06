@@ -10,15 +10,30 @@ function PaginaNuevaPregunta() {
   const peticion = useApi()
   const { tematicas, estaCargando, mensajeError } = useTematicas()
   const [mensajeExito, setMensajeExito] = useState('')
+  const [estaGuardando, setEstaGuardando] = useState(false)
 
   const agregarPregunta = async (datos) => {
     setMensajeExito('')
+    setEstaGuardando(true)
     const nombreTematica =
       tematicas.find(({ id }) => id === datos.tematicaId)?.nombre ?? 'la temática'
-    // El error se propaga a propósito: FormularioPregunta lo muestra y conserva lo escrito.
-    // Con la sesión caducada (401), useApi la cierra y RutaProtegida lleva a /login, así que lo escrito se pierde
-    await peticion('/api/preguntas', { metodo: 'POST', cuerpo: datos })
-    setMensajeExito(`Pregunta añadida a ${nombreTematica}`)
+
+    try {
+      // El error se propaga a propósito: FormularioPregunta lo muestra y conserva lo escrito.
+      // Con la sesión caducada (401), useApi la cierra y RutaProtegida lleva a /login, así que lo escrito se pierde
+      await peticion('/api/preguntas', { metodo: 'POST', cuerpo: datos })
+      setMensajeExito(`Pregunta añadida a ${nombreTematica}`)
+    } finally {
+      setEstaGuardando(false)
+    }
+  }
+
+  // Mientras se guarda no se puede volver al panel: la pregunta se crearía igualmente, pero el docente
+  // no vería la confirmación y podría repetirla
+  const evitarSalidaDuranteGuardado = (evento) => {
+    if (estaGuardando) {
+      evento.preventDefault()
+    }
   }
 
   return (
@@ -26,7 +41,12 @@ function PaginaNuevaPregunta() {
       <Encabezado />
       <main className="vista-diseno pagina-nueva-pregunta">
         <section className="tarjeta-nueva-pregunta" aria-labelledby="titulo-nueva-pregunta">
-          <Link className="enlace-panel-docente" to="/docente">
+          <Link
+            className="enlace-panel-docente"
+            to="/docente"
+            aria-disabled={estaGuardando}
+            onClick={evitarSalidaDuranteGuardado}
+          >
             Volver al panel docente
           </Link>
           <h1 id="titulo-nueva-pregunta">Añadir pregunta</h1>
