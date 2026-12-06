@@ -234,7 +234,7 @@ function crearAplicacion({
     (peticion, respuesta) => {
       const { estado } = peticion.body ?? {};
 
-      if (!['aprobada', 'rechazada'].includes(estado)) {
+      if (![ESTADOS_PREGUNTA.aprobada, ESTADOS_PREGUNTA.rechazada].includes(estado)) {
         respuesta.status(400).json({
           error: "El estado debe ser 'aprobada' o 'rechazada'"
         });
