@@ -53,13 +53,7 @@ test('una propuesta pendiente no se sirve ni se puede corregir', async (t) => {
     false
   );
 
-  const respuestas = respuestasDeTematica('cat-filosofia', { correctas: 5 });
-  respuestas[0].idPregunta = propuesta.body.id;
-  const correccion = await enviarCorreccion(
-    aplicacion,
-    { tematicaId: 'cat-filosofia', respuestas },
-    token
-  );
+  const correccion = await corregirConPregunta(aplicacion, propuesta.body.id, token);
 
   assert.equal(correccion.status, 404);
   assert.equal(correccion.body.error, 'La pregunta solicitada no existe');
