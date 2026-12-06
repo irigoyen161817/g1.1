@@ -6,14 +6,10 @@ const ESTADOS_PREGUNTA = Object.freeze({
   rechazada: 'rechazada'
 });
 
-function crearRepositorioPreguntas(baseDatos) {
-  const consultaPorTematica = baseDatos.prepare(
-    `SELECT id, enunciado, opciones, respuesta_correcta AS respuestaCorrecta
-     FROM preguntas
-     WHERE id_tematica = ? AND estado = ?`
-  );
-
-  const insertar = baseDatos.prepare(`
+// La carga inicial y el repositorio comparten la misma insercion para que una columna nueva
+// de preguntas solo haya que anadirla aqui
+function prepararInsercionPregunta(baseDatos) {
+  const sentencia = baseDatos.prepare(`
     INSERT INTO preguntas (
       id,
       id_tematica,
@@ -35,6 +31,37 @@ function crearRepositorioPreguntas(baseDatos) {
       @fecha_creacion
     )
   `);
+
+  return ({
+    id,
+    tematicaId,
+    enunciado,
+    opciones,
+    respuestaCorrecta,
+    estado,
+    idUsuarioAutor = null,
+    fechaCreacion
+  }) =>
+    sentencia.run({
+      id,
+      id_tematica: tematicaId,
+      enunciado,
+      opciones: JSON.stringify(opciones),
+      respuesta_correcta: respuestaCorrecta,
+      estado,
+      id_usuario: idUsuarioAutor,
+      fecha_creacion: fechaCreacion.toISOString()
+    });
+}
+
+function crearRepositorioPreguntas(baseDatos) {
+  const consultaPorTematica = baseDatos.prepare(
+    `SELECT id, enunciado, opciones, respuesta_correcta AS respuestaCorrecta
+     FROM preguntas
+     WHERE id_tematica = ? AND estado = ?`
+  );
+
+  const insertar = prepararInsercionPregunta(baseDatos);
 
   function formatearPregunta(fila) {
     if (!fila) {
@@ -67,15 +94,15 @@ function crearRepositorioPreguntas(baseDatos) {
     }) {
       const id = `preg-${randomUUID()}`;
 
-      insertar.run({
+      insertar({
         id,
-        id_tematica: tematicaId,
+        tematicaId,
         enunciado,
-        opciones: JSON.stringify(opciones),
-        respuesta_correcta: respuestaCorrecta,
+        opciones,
+        respuestaCorrecta,
         estado,
-        id_usuario: idUsuarioAutor,
-        fecha_creacion: fechaCreacion.toISOString()
+        idUsuarioAutor,
+        fechaCreacion
       });
 
       return { id, tematicaId, enunciado, opciones, respuestaCorrecta, estado };
@@ -85,5 +112,6 @@ function crearRepositorioPreguntas(baseDatos) {
 
 module.exports = {
   crearRepositorioPreguntas,
+  prepararInsercionPregunta,
   ESTADOS_PREGUNTA
 };
