@@ -113,155 +113,154 @@ test('POST /api/propuestas responde 500 si falla al guardar', async (t) => {
   );
 });
 
-function insertarPropuesta(
-  aplicacion,
-  {
-    id,
-    tematicaId = 'cat-filosofia',
-    autorId,
-    enunciado = `Propuesta de prueba ${id}`,
-    fechaCreacion = '2026-12-01T10:00:00.000Z',
-    estado = 'pendiente'
-  }
-) {
-  aplicacion.baseDatos
-    .prepare(
-      `
-    INSERT INTO preguntas (
-      id, id_tematica, enunciado, opciones, respuesta_correcta, estado, id_usuario, fecha_creacion
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  `
-    )
-    .run(
-      id,
-      tematicaId,
-      enunciado,
-      JSON.stringify(['A', 'B', 'C', 'D']),
-      0,
-      estado,
-      autorId,
-      fechaCreacion
-    );
+function revisarPropuesta(aplicacion, idPropuesta, cuerpo, token) {
+  const peticion = request(aplicacion).patch(`/api/propuestas/${idPropuesta}`);
+  return (token ? peticion.set('Authorization', `Bearer ${token}`) : peticion).send(cuerpo);
+}
+
+function listarPropuestas(aplicacion, token) {
+  const peticion = request(aplicacion).get('/api/propuestas');
+  return token ? peticion.set('Authorization', `Bearer ${token}`) : peticion;
+}
+
+async function corregirConPregunta(aplicacion, idPregunta, token) {
+  const respuestas = respuestasDeTematica('cat-filosofia', { correctas: 5 });
+  respuestas[0].idPregunta = idPregunta;
+  return enviarCorreccion(aplicacion, { tematicaId: 'cat-filosofia', respuestas }, token);
+}
+
+async function prepararRevision(t, opciones) {
+  const aplicacion = crearAplicacionDePrueba(t, opciones);
+  const alumno = await registrarYEntrar(aplicacion);
+  const docente = await registrarYEntrar(aplicacion, { rol: 'docente' });
+  return { aplicacion, alumno, docente };
 }
 
 test('GET /api/propuestas lista solo las pendientes de la mas antigua a la mas reciente', async (t) => {
-  const aplicacion = crearAplicacionDePrueba(t);
-  const { token, usuario } = await registrarYEntrar(aplicacion, { rol: 'docente' });
-  insertarPropuesta(aplicacion, {
-    id: 'prop-reciente',
-    autorId: usuario.id,
-    fechaCreacion: '2026-12-03T10:00:00.000Z'
+  let ahora;
+  const { aplicacion, alumno, docente } = await prepararRevision(t, {
+    obtenerAhora: () => ahora
   });
-  insertarPropuesta(aplicacion, {
-    id: 'prop-antigua',
-    autorId: usuario.id,
-    fechaCreacion: '2026-12-01T10:00:00.000Z'
-  });
-  insertarPropuesta(aplicacion, { id: 'prop-aprobada', autorId: usuario.id, estado: 'aprobada' });
+  const proponerEn = async (fecha, enunciado) => {
+    ahora = new Date(fecha);
+    const respuesta = await enviarPropuesta(
+      aplicacion,
+      { ...PREGUNTA_VALIDA, enunciado },
+      alumno.token
+    );
+    return respuesta.body.id;
+  };
 
-  const respuesta = await request(aplicacion)
-    .get('/api/propuestas')
-    .set('Authorization', `Bearer ${token}`);
+  const idReciente = await proponerEn('2026-12-03T10:00:00.000Z', '¿Propuesta reciente?');
+  const idAntigua = await proponerEn('2026-12-01T10:00:00.000Z', '¿Propuesta antigua?');
+  const idAprobada = await proponerEn('2026-12-02T10:00:00.000Z', '¿Propuesta aprobada?');
+  const idRechazada = await proponerEn('2026-12-02T11:00:00.000Z', '¿Propuesta rechazada?');
+  await revisarPropuesta(aplicacion, idAprobada, { estado: 'aprobada' }, docente.token);
+  await revisarPropuesta(aplicacion, idRechazada, { estado: 'rechazada' }, docente.token);
+
+  const respuesta = await listarPropuestas(aplicacion, docente.token);
 
   assert.equal(respuesta.status, 200);
   assert.deepEqual(
     respuesta.body.map(({ id }) => id),
-    ['prop-antigua', 'prop-reciente']
+    [idAntigua, idReciente]
   );
   assert.deepEqual(respuesta.body[0], {
-    id: 'prop-antigua',
+    id: idAntigua,
     tematicaId: 'cat-filosofia',
     tematicaNombre: 'Filosofía',
-    enunciado: 'Propuesta de prueba prop-antigua',
-    opciones: ['A', 'B', 'C', 'D'],
-    respuestaCorrecta: 0,
-    autorNombre: 'Usuario Test',
+    enunciado: '¿Propuesta antigua?',
+    opciones: PREGUNTA_VALIDA.opciones,
+    respuestaCorrecta: PREGUNTA_VALIDA.respuestaCorrecta,
+    autorNombre: alumno.usuario.nombre,
     fechaCreacion: '2026-12-01T10:00:00.000Z'
   });
 });
 
 test('GET /api/propuestas responde 401 sin sesion y 403 al alumno', async (t) => {
-  const aplicacion = crearAplicacionDePrueba(t);
-  const respuestaSinSesion = await request(aplicacion).get('/api/propuestas');
-  const { token } = await registrarYEntrar(aplicacion, { rol: 'alumno' });
-  const respuestaAlumno = await request(aplicacion)
-    .get('/api/propuestas')
-    .set('Authorization', `Bearer ${token}`);
+  const { aplicacion, alumno } = await prepararRevision(t);
 
-  assert.equal(respuestaSinSesion.status, 401);
-  assert.equal(respuestaAlumno.status, 403);
+  assert.equal((await listarPropuestas(aplicacion)).status, 401);
+  assert.equal((await listarPropuestas(aplicacion, alumno.token)).status, 403);
 });
 
-test('PATCH /api/propuestas/:id aprueba la propuesta y la incluye en el cuestionario', async (t) => {
-  const aplicacion = crearAplicacionDePrueba(t);
-  const { token, usuario } = await registrarYEntrar(aplicacion, { rol: 'docente' });
-  insertarPropuesta(aplicacion, { id: 'prop-aprobada', autorId: usuario.id });
-  const repositorioPreguntas = crearRepositorioPreguntas(aplicacion.baseDatos);
+test('PATCH /api/propuestas/:id aprueba la propuesta y se puede corregir en su tematica', async (t) => {
+  const { aplicacion, alumno, docente } = await prepararRevision(t);
+  const propuesta = await enviarPropuesta(aplicacion, PREGUNTA_VALIDA, alumno.token);
 
-  assert.ok(
-    repositorioPreguntas
-      .obtenerPorTematica('cat-filosofia')
-      .every(({ id }) => id !== 'prop-aprobada')
+  const respuesta = await revisarPropuesta(
+    aplicacion,
+    propuesta.body.id,
+    { estado: 'aprobada' },
+    docente.token
   );
 
-  const respuesta = await request(aplicacion)
-    .patch('/api/propuestas/prop-aprobada')
-    .set('Authorization', `Bearer ${token}`)
-    .send({ estado: 'aprobada' });
-
   assert.equal(respuesta.status, 200);
-  assert.deepEqual(respuesta.body, { id: 'prop-aprobada', estado: 'aprobada' });
+  assert.deepEqual(respuesta.body, { id: propuesta.body.id, estado: 'aprobada' });
   assert.ok(
-    repositorioPreguntas
+    crearRepositorioPreguntas(aplicacion.baseDatos)
       .obtenerPorTematica('cat-filosofia')
-      .some(({ id }) => id === 'prop-aprobada')
+      .some(({ id }) => id === propuesta.body.id)
+  );
+  assert.equal(
+    (await corregirConPregunta(aplicacion, propuesta.body.id, alumno.token)).status,
+    200
   );
 });
 
-test('PATCH /api/propuestas/:id rechaza la propuesta y no la incluye en el cuestionario', async (t) => {
-  const aplicacion = crearAplicacionDePrueba(t);
-  const { token, usuario } = await registrarYEntrar(aplicacion, { rol: 'docente' });
-  insertarPropuesta(aplicacion, { id: 'prop-rechazada', autorId: usuario.id });
-  const repositorioPreguntas = crearRepositorioPreguntas(aplicacion.baseDatos);
+test('PATCH /api/propuestas/:id rechaza la propuesta y no se puede corregir', async (t) => {
+  const { aplicacion, alumno, docente } = await prepararRevision(t);
+  const propuesta = await enviarPropuesta(aplicacion, PREGUNTA_VALIDA, alumno.token);
 
-  const respuesta = await request(aplicacion)
-    .patch('/api/propuestas/prop-rechazada')
-    .set('Authorization', `Bearer ${token}`)
-    .send({ estado: 'rechazada' });
+  const respuesta = await revisarPropuesta(
+    aplicacion,
+    propuesta.body.id,
+    { estado: 'rechazada' },
+    docente.token
+  );
 
   assert.equal(respuesta.status, 200);
-  assert.deepEqual(respuesta.body, { id: 'prop-rechazada', estado: 'rechazada' });
+  assert.deepEqual(respuesta.body, { id: propuesta.body.id, estado: 'rechazada' });
   assert.ok(
-    repositorioPreguntas
+    crearRepositorioPreguntas(aplicacion.baseDatos)
       .obtenerPorTematica('cat-filosofia')
-      .every(({ id }) => id !== 'prop-rechazada')
+      .every(({ id }) => id !== propuesta.body.id)
+  );
+  assert.equal(
+    (await corregirConPregunta(aplicacion, propuesta.body.id, alumno.token)).status,
+    404
   );
 });
 
 test('PATCH /api/propuestas/:id responde 400 si el estado no es valido', async (t) => {
-  const aplicacion = crearAplicacionDePrueba(t);
-  const { token } = await registrarYEntrar(aplicacion, { rol: 'docente' });
-  const respuesta = await request(aplicacion)
-    .patch('/api/propuestas/prop-cualquiera')
-    .set('Authorization', `Bearer ${token}`)
-    .send({ estado: 'pendiente' });
+  const { aplicacion, docente } = await prepararRevision(t);
+  const respuesta = await revisarPropuesta(
+    aplicacion,
+    'prop-cualquiera',
+    { estado: 'pendiente' },
+    docente.token
+  );
 
   assert.equal(respuesta.status, 400);
 });
 
 test('PATCH /api/propuestas/:id responde 404 si no existe o ya fue revisada', async (t) => {
-  const aplicacion = crearAplicacionDePrueba(t);
-  const { token, usuario } = await registrarYEntrar(aplicacion, { rol: 'docente' });
-  insertarPropuesta(aplicacion, { id: 'prop-revisada', autorId: usuario.id, estado: 'rechazada' });
+  const { aplicacion, alumno, docente } = await prepararRevision(t);
+  const propuesta = await enviarPropuesta(aplicacion, PREGUNTA_VALIDA, alumno.token);
+  await revisarPropuesta(aplicacion, propuesta.body.id, { estado: 'rechazada' }, docente.token);
 
-  const inexistente = await request(aplicacion)
-    .patch('/api/propuestas/no-existe')
-    .set('Authorization', `Bearer ${token}`)
-    .send({ estado: 'aprobada' });
-  const yaRevisada = await request(aplicacion)
-    .patch('/api/propuestas/prop-revisada')
-    .set('Authorization', `Bearer ${token}`)
-    .send({ estado: 'aprobada' });
+  const inexistente = await revisarPropuesta(
+    aplicacion,
+    'no-existe',
+    { estado: 'aprobada' },
+    docente.token
+  );
+  const yaRevisada = await revisarPropuesta(
+    aplicacion,
+    propuesta.body.id,
+    { estado: 'aprobada' },
+    docente.token
+  );
 
   assert.equal(inexistente.status, 404);
   assert.deepEqual(inexistente.body, { error: 'La propuesta no existe o ya fue revisada' });
@@ -269,16 +268,12 @@ test('PATCH /api/propuestas/:id responde 404 si no existe o ya fue revisada', as
 });
 
 test('PATCH /api/propuestas/:id responde 401 sin sesion y 403 al alumno', async (t) => {
-  const aplicacion = crearAplicacionDePrueba(t);
-  const respuestaSinSesion = await request(aplicacion)
-    .patch('/api/propuestas/prop-cualquiera')
-    .send({ estado: 'aprobada' });
-  const { token } = await registrarYEntrar(aplicacion, { rol: 'alumno' });
-  const respuestaAlumno = await request(aplicacion)
-    .patch('/api/propuestas/prop-cualquiera')
-    .set('Authorization', `Bearer ${token}`)
-    .send({ estado: 'aprobada' });
+  const { aplicacion, alumno } = await prepararRevision(t);
+  const cuerpo = { estado: 'aprobada' };
 
-  assert.equal(respuestaSinSesion.status, 401);
-  assert.equal(respuestaAlumno.status, 403);
+  assert.equal((await revisarPropuesta(aplicacion, 'prop-cualquiera', cuerpo)).status, 401);
+  assert.equal(
+    (await revisarPropuesta(aplicacion, 'prop-cualquiera', cuerpo, alumno.token)).status,
+    403
+  );
 });
