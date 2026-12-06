@@ -43,6 +43,10 @@
   opacity: 0.6;
 }
 
+.selector-correcta-pregunta:has(input:disabled) {
+  cursor: not-allowed;
+}
+
 .campo-formulario-pregunta > input:focus-visible,
 .campo-formulario-pregunta > select:focus-visible,
 .campo-formulario-pregunta > textarea:focus-visible,
