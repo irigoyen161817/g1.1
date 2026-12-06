@@ -1,5 +1,5 @@
 const request = require('supertest');
-const { PREGUNTAS_POR_CUESTIONARIO, OPCIONES_POR_PREGUNTA } = require('../app');
+const { crearAplicacion, PREGUNTAS_POR_CUESTIONARIO, OPCIONES_POR_PREGUNTA } = require('../app');
 const datosPreguntas = require('../datos/preguntas.json');
 
 // Construye un cuerpo valido para POST /api/corregir: las primeras `correctas` respuestas aciertan
@@ -36,8 +36,15 @@ function enviarPropuesta(aplicacion, cuerpo, token) {
   return conToken(request(aplicacion).post('/api/propuestas'), token).send(cuerpo);
 }
 
-function obtenerMetadatosPregunta(aplicacion, idPregunta) {
-  return aplicacion.baseDatos
+// Cierra la base de datos al terminar el test para no dejar conexiones abiertas
+function crearAplicacionDePrueba(t, opciones) {
+  const aplicacion = crearAplicacion(opciones);
+  t.after(() => aplicacion.cerrar());
+  return aplicacion;
+}
+
+function obtenerMetadatosPregunta(baseDatos, idPregunta) {
+  return baseDatos
     .prepare(
       'SELECT estado, id_usuario AS idUsuarioAutor, fecha_creacion AS fechaCreacion FROM preguntas WHERE id = ?'
     )
@@ -109,6 +116,7 @@ async function registrarYEntrar(aplicacion, { rol = 'alumno', correo } = {}) {
 }
 
 module.exports = {
+  crearAplicacionDePrueba,
   respuestasDeTematica,
   enviarCorreccion,
   enviarPregunta,
