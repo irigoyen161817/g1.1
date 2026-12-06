@@ -23,6 +23,23 @@ function App() {
               <Route path="/cuestionario/:tematicaId" element={<PaginaCuestionario />} />
               <Route path="/historial" element={<PanelHistorial />} />
               <Route path="/logros" element={<PaginaLogros />} />
+              <Route
+                path="/proponer"
+                element={
+                  <PaginaNuevaPregunta
+                    rutaEnvio="/api/propuestas"
+                    rutaVolver="/"
+                    textoVolver="Volver a las temáticas"
+                    titulo="Proponer una pregunta"
+                    descripcion="Un profesor la revisará antes de que aparezca en los cuestionarios."
+                    textoBoton="Enviar propuesta"
+                    textoEnviando="Enviando propuesta..."
+                    obtenerMensajeExito={() =>
+                      'Gracias. Tu pregunta queda pendiente de revisión por un profesor.'
+                    }
+                  />
+                }
+              />
             </Route>
 
             <Route element={<RutaProtegida rol="docente" />}>
