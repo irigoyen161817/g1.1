@@ -14,7 +14,7 @@ function cargarDatosInicialesSiVacia(baseDatos) {
   `);
 
   const insertarPregunta = prepararInsercionPregunta(baseDatos);
-  const fechaCreacion = new Date();
+  const fechaCreacion = new Date().toISOString();
 
   baseDatos.transaction(() => {
     for (const categoria of datosPreguntas.categorias) {
