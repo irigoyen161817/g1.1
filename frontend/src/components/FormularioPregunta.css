@@ -99,6 +99,12 @@
   color: var(--color-exito);
 }
 
+/* Vacío queda fuera del flujo para no sumar otro hueco del gap del formulario */
+.exito-vacio-formulario-pregunta {
+  position: absolute;
+  margin: 0;
+}
+
 .formulario-pregunta .boton-principal {
   width: 100%;
 }
