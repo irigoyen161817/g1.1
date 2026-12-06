@@ -32,6 +32,10 @@ function enviarPregunta(aplicacion, cuerpo, token) {
   return conToken(request(aplicacion).post('/api/preguntas'), token).send(cuerpo);
 }
 
+function enviarPropuesta(aplicacion, cuerpo, token) {
+  return conToken(request(aplicacion).post('/api/propuestas'), token).send(cuerpo);
+}
+
 function obtenerMetadatosPregunta(aplicacion, idPregunta) {
   return aplicacion.baseDatos
     .prepare(
@@ -80,6 +84,7 @@ module.exports = {
   respuestasDeTematica,
   enviarCorreccion,
   enviarPregunta,
+  enviarPropuesta,
   obtenerMetadatosPregunta,
   obtenerHistorial,
   registrarYEntrar
