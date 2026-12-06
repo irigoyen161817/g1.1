@@ -14,6 +14,7 @@ const {
   respuestasDeTematica,
   enviarCorreccion,
   obtenerHistorial,
+  obtenerMetadatosPregunta,
   registrarYEntrar
 } = require('./utilidades');
 const datosPreguntas = require('../datos/preguntas.json');
@@ -131,11 +132,7 @@ test('la migracion de propuestas mantiene las preguntas antiguas aprobadas', () 
 
   ejecutarMigraciones(baseDatos);
 
-  const pregunta = baseDatos
-    .prepare(
-      'SELECT estado, id_usuario AS idUsuarioAutor, fecha_creacion AS fechaCreacion FROM preguntas WHERE id = ?'
-    )
-    .get('preg-antigua');
+  const pregunta = obtenerMetadatosPregunta(baseDatos, 'preg-antigua');
   const columnas = baseDatos.pragma('table_info(preguntas)').map(({ name }) => name);
   const clavesForaneas = baseDatos.pragma('foreign_key_list(preguntas)');
 

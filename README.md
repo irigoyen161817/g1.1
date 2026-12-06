@@ -277,8 +277,6 @@ Si la temática no existe responde `404` `{ "error": "La tematica solicitada no 
 
 Solo para alumnos: con sesión de alumno (cabecera `Authorization: Bearer <token>`) envía una pregunta para revisión docente. Usa las mismas reglas de validación que `POST /api/preguntas`; sin sesión responde `401` y un docente recibe `403`. Al crearla responde `201` con los datos de la pregunta, su identificador y `estado: "pendiente"`; si la temática no existe responde `404` y si falla al guardarla, `500` `{ "error": "No se pudo crear la pregunta" }`. Las propuestas no aparecen en `GET /api/preguntas` ni se pueden usar en `POST /api/corregir` hasta que un docente las apruebe.
 
-La migración añade a `preguntas` las columnas `estado`, `id_usuario` y `fecha_creacion`. Las preguntas creadas por docentes quedan aprobadas y atribuidas al docente; las propuestas quedan pendientes y atribuidas al alumno.
-
 #### `POST /api/corregir`
 
 Requiere sesión de `alumno` (`Authorization: Bearer <token>`; `401` sin sesión, `403` si el rol es `docente`). Corrige las respuestas, registra la partida en el historial y actualiza la racha y los puntos del alumno autenticado (`id_usuario`). La respuesta incluye `gamificacion` con la racha, los puntos ganados, el multiplicador, el total acumulado y `logrosNuevos`, con los logros desbloqueados por primera vez en esa partida. Cada respuesta indica la pregunta y el índice de la opción elegida (de 0 a 3). Ejemplo de cuerpo:

@@ -1,8 +1,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { crearAplicacion } = require('../app');
 const { crearRepositorioProgreso } = require('../baseDatos/repositorioProgreso');
 const {
+  crearAplicacionDePrueba,
   respuestasDeTematica,
   enviarCorreccion,
   obtenerHistorial,
@@ -10,12 +10,6 @@ const {
 } = require('./utilidades');
 
 const TEMATICA_ID = 'cat-filosofia';
-
-function crearAplicacionDePrueba(t, opciones) {
-  const aplicacion = crearAplicacion(opciones);
-  t.after(() => aplicacion.cerrar());
-  return aplicacion;
-}
 
 function enviarCorreccionDeTematica(
   aplicacion,

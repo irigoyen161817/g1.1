@@ -1,9 +1,10 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
-const { crearAplicacion, PREGUNTAS_POR_CUESTIONARIO } = require('../app');
+const { PREGUNTAS_POR_CUESTIONARIO } = require('../app');
 const { crearRepositorioPreguntas } = require('../baseDatos/repositorioPreguntas');
 const {
+  crearAplicacionDePrueba,
   respuestasDeTematica,
   enviarCorreccion,
   enviarPropuesta,
@@ -20,12 +21,6 @@ const PREGUNTA_VALIDA = {
   respuestaCorrecta: 0
 };
 
-function crearAplicacionDePrueba(t, opciones) {
-  const aplicacion = crearAplicacion(opciones);
-  t.after(() => aplicacion.cerrar());
-  return aplicacion;
-}
-
 test('POST /api/propuestas guarda una pregunta pendiente y la atribuye al alumno', async (t) => {
   const ahora = new Date('2026-12-05T10:00:00.000Z');
   const aplicacion = crearAplicacionDePrueba(t, { obtenerAhora: () => ahora });
@@ -39,7 +34,7 @@ test('POST /api/propuestas guarda una pregunta pendiente y la atribuye al alumno
     estado: 'pendiente'
   });
 
-  const fila = obtenerMetadatosPregunta(aplicacion, respuesta.body.id);
+  const fila = obtenerMetadatosPregunta(aplicacion.baseDatos, respuesta.body.id);
 
   assert.deepEqual(fila, {
     estado: 'pendiente',

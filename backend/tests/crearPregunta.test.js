@@ -46,11 +46,11 @@ test('POST /api/preguntas crea la pregunta del docente en su tematica', async ()
     opciones: PREGUNTA_VALIDA.opciones,
     respuestaCorrecta: PREGUNTA_VALIDA.respuestaCorrecta
   });
-  const preguntaSql = obtenerMetadatosPregunta(aplicacion, respuesta.body.id);
+  const metadatos = obtenerMetadatosPregunta(aplicacion.baseDatos, respuesta.body.id);
 
-  assert.equal(preguntaSql.estado, 'aprobada');
-  assert.equal(preguntaSql.idUsuarioAutor, usuario.id);
-  assert.ok(Number.isFinite(Date.parse(preguntaSql.fechaCreacion)));
+  assert.equal(metadatos.estado, 'aprobada');
+  assert.equal(metadatos.idUsuarioAutor, usuario.id);
+  assert.ok(Number.isFinite(Date.parse(metadatos.fechaCreacion)));
 });
 
 test('POST /api/preguntas recorta los espacios del enunciado y las opciones', async () => {
