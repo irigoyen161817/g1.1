@@ -35,6 +35,8 @@ function FormularioPregunta({
 
     try {
       await alEnviar({ tematicaId, enunciado, opciones, respuestaCorrecta })
+      // Los campos se desactivan durante el envío (también el fieldset de las opciones):
+      // si se pudiera escribir mientras tanto, estas líneas borrarían lo escrito al terminar
       setEnunciado('')
       setOpciones(crearOpcionesVacias())
       setRespuestaCorrecta(null)
@@ -53,6 +55,7 @@ function FormularioPregunta({
           id="tematica-pregunta"
           value={tematicaId}
           onChange={(evento) => actualizarCampo(() => setTematicaId(evento.target.value))}
+          disabled={estaEnviando}
           required
         >
           <option value="" disabled>
@@ -74,12 +77,13 @@ function FormularioPregunta({
           onChange={(evento) => actualizarCampo(() => setEnunciado(evento.target.value))}
           minLength={LONGITUD_MINIMA_ENUNCIADO}
           maxLength={LONGITUD_MAXIMA_ENUNCIADO}
+          disabled={estaEnviando}
           required
           rows={4}
         />
       </div>
 
-      <fieldset className="opciones-formulario-pregunta">
+      <fieldset className="opciones-formulario-pregunta" disabled={estaEnviando}>
         <legend>Opciones de respuesta</legend>
         <p className="ayuda-opciones-pregunta">Marca el botón de la respuesta correcta.</p>
         {opciones.map((opcion, indice) => (
