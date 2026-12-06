@@ -35,12 +35,18 @@ function ProveedorProgreso({ children }) {
 
         setCarga({ token, progreso: datos, mensajeError: '' })
       } catch (error) {
+        // Una petición cancelada (cambio de sesión o desmontaje) no es un fallo: sus datos ya no se van a usar
         if (controlador.signal.aborted) {
           return
         }
 
         console.error('Error al obtener el progreso:', error)
-        setCarga({ token, progreso: null, mensajeError: 'No se pudo cargar tu progreso.' })
+        // Si falla una recarga del mismo usuario se conserva el progreso anterior para no vaciar el marcador
+        setCarga((cargaActual) => ({
+          token,
+          progreso: cargaActual.token === token ? cargaActual.progreso : null,
+          mensajeError: 'No se pudo cargar tu progreso.',
+        }))
       }
     }
 
