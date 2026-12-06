@@ -4,6 +4,7 @@ import PaginaInicioSesion from './components/PaginaInicioSesion'
 import PaginaLogros from './components/PaginaLogros'
 import PaginaNuevaPregunta from './components/PaginaNuevaPregunta'
 import PaginaRegistro from './components/PaginaRegistro'
+import PaginaRevisarPropuestas from './components/PaginaRevisarPropuestas'
 import PanelDocente from './components/PanelDocente'
 import PanelHistorial from './components/PanelHistorial'
 import RutaProtegida from './components/RutaProtegida'
@@ -46,6 +47,7 @@ function App() {
             <Route element={<RutaProtegida rol="docente" />}>
               <Route path="/docente" element={<PanelDocente />} />
               <Route path="/docente/preguntas/nueva" element={<PaginaNuevaPregunta />} />
+              <Route path="/docente/propuestas" element={<PaginaRevisarPropuestas />} />
             </Route>
 
             <Route element={<RutaSinSesion />}>
