@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import './FormularioPregunta.css'
 
 const NUMERO_OPCIONES = 4
@@ -24,6 +24,18 @@ function FormularioPregunta({
   const [respuestaCorrecta, setRespuestaCorrecta] = useState(null)
   const [mensajeError, setMensajeError] = useState('')
   const [estaEnviando, setEstaEnviando] = useState(false)
+  const referenciaEnunciado = useRef(null)
+  const referenciaBoton = useRef(null)
+  const elementoAEnfocar = useRef(null)
+
+  // Al desactivarse el botón durante el envío el navegador pierde el foco. Se devuelve al terminar,
+  // cuando los campos ya no están desactivados: al enunciado si se guardó y al botón si falló
+  useEffect(() => {
+    if (!estaEnviando && elementoAEnfocar.current) {
+      elementoAEnfocar.current.focus()
+      elementoAEnfocar.current = null
+    }
+  }, [estaEnviando])
 
   const actualizarCampo = (actualizar) => {
     setMensajeError('')
@@ -43,8 +55,10 @@ function FormularioPregunta({
       setEnunciado('')
       setOpciones(crearOpcionesVacias())
       setRespuestaCorrecta(null)
+      elementoAEnfocar.current = referenciaEnunciado.current
     } catch (error) {
       setMensajeError(error.message)
+      elementoAEnfocar.current = referenciaBoton.current
     } finally {
       setEstaEnviando(false)
     }
@@ -75,6 +89,7 @@ function FormularioPregunta({
       <div className="campo-formulario-pregunta">
         <label htmlFor={`${idBase}-enunciado`}>Enunciado</label>
         <textarea
+          ref={referenciaEnunciado}
           id={`${idBase}-enunciado`}
           value={enunciado}
           onChange={(evento) => actualizarCampo(() => setEnunciado(evento.target.value))}
@@ -137,7 +152,12 @@ function FormularioPregunta({
         </p>
       )}
 
-      <button className="boton-principal" type="submit" disabled={estaEnviando}>
+      <button
+        ref={referenciaBoton}
+        className="boton-principal"
+        type="submit"
+        disabled={estaEnviando}
+      >
         {estaEnviando ? textoEnviando : textoBoton}
       </button>
     </form>
