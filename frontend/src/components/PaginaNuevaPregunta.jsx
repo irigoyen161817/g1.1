@@ -35,17 +35,17 @@ function PaginaNuevaPregunta() {
           </p>
 
           {estaCargando && (
-            <p className="estado-nueva-pregunta" role="status">
+            <p className="aviso estado-nueva-pregunta" role="status">
               Cargando temáticas...
             </p>
           )}
           {mensajeError && (
-            <p className="error-nueva-pregunta" role="alert">
+            <p className="aviso error-nueva-pregunta" role="alert">
               {mensajeError}
             </p>
           )}
           {!estaCargando && !mensajeError && tematicas.length === 0 && (
-            <p className="estado-nueva-pregunta" role="status">
+            <p className="aviso estado-nueva-pregunta" role="status">
               No hay temáticas disponibles para añadir preguntas.
             </p>
           )}

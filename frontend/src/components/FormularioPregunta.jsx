@@ -127,12 +127,12 @@ function FormularioPregunta({
       </fieldset>
 
       {mensajeError && (
-        <p className="error-formulario-pregunta" role="alert">
+        <p className="aviso error-formulario-pregunta" role="alert">
           {mensajeError}
         </p>
       )}
       {mensajeExito && (
-        <p className="exito-formulario-pregunta" role="status">
+        <p className="aviso exito-formulario-pregunta" role="status">
           {mensajeExito}
         </p>
       )}

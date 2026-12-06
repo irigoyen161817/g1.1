@@ -157,7 +157,7 @@ g1.1/
 │       ├── useTematicas.js     carga y estado compartido de las temáticas
 │       ├── components/         un .jsx y un .css por componente
 │       ├── utils.js            funciones de formato compartidas y ruta de inicio de cada rol
-│       ├── index.css           reset, variables globales y botones compartidos
+│       ├── index.css           reset, variables globales, botones y avisos compartidos
 │       └── vistaDiseno.css     variables del diseño "Cognitive Clarity"
 ├── scripts/                    arranque único y validadores de los hooks
 ├── .github/                    workflow de CI y plantilla de pull request
