@@ -3,17 +3,30 @@ import './FormularioPregunta.css'
 
 const NUMERO_OPCIONES = 4
 // Mismos límites que backend/logica/validarPregunta.js; la validación real la hace el backend
+const LONGITUD_MINIMA_ENUNCIADO = 10
 const LONGITUD_MAXIMA_ENUNCIADO = 300
 const LONGITUD_MAXIMA_OPCION = 150
 const crearOpcionesVacias = () => Array(NUMERO_OPCIONES).fill('')
 
-function FormularioPregunta({ tematicas, textoBoton, alEnviar }) {
+function FormularioPregunta({
+  tematicas,
+  textoBoton,
+  textoEnviando = 'Guardando pregunta...',
+  alCambiar,
+  alEnviar,
+}) {
   const [tematicaId, setTematicaId] = useState('')
   const [enunciado, setEnunciado] = useState('')
   const [opciones, setOpciones] = useState(crearOpcionesVacias)
   const [respuestaCorrecta, setRespuestaCorrecta] = useState(null)
   const [mensajeError, setMensajeError] = useState('')
   const [estaEnviando, setEstaEnviando] = useState(false)
+
+  const actualizarCampo = (actualizar) => {
+    setMensajeError('')
+    alCambiar?.()
+    actualizar()
+  }
 
   const enviarFormulario = async (evento) => {
     evento.preventDefault()
@@ -22,7 +35,6 @@ function FormularioPregunta({ tematicas, textoBoton, alEnviar }) {
 
     try {
       await alEnviar({ tematicaId, enunciado, opciones, respuestaCorrecta })
-      setTematicaId('')
       setEnunciado('')
       setOpciones(crearOpcionesVacias())
       setRespuestaCorrecta(null)
@@ -40,7 +52,7 @@ function FormularioPregunta({ tematicas, textoBoton, alEnviar }) {
         <select
           id="tematica-pregunta"
           value={tematicaId}
-          onChange={(evento) => setTematicaId(evento.target.value)}
+          onChange={(evento) => actualizarCampo(() => setTematicaId(evento.target.value))}
           required
         >
           <option value="" disabled>
@@ -59,7 +71,8 @@ function FormularioPregunta({ tematicas, textoBoton, alEnviar }) {
         <textarea
           id="enunciado-pregunta"
           value={enunciado}
-          onChange={(evento) => setEnunciado(evento.target.value)}
+          onChange={(evento) => actualizarCampo(() => setEnunciado(evento.target.value))}
+          minLength={LONGITUD_MINIMA_ENUNCIADO}
           maxLength={LONGITUD_MAXIMA_ENUNCIADO}
           required
           rows={4}
@@ -78,9 +91,11 @@ function FormularioPregunta({ tematicas, textoBoton, alEnviar }) {
                 type="text"
                 value={opcion}
                 onChange={(evento) =>
-                  setOpciones((opcionesActuales) =>
-                    opcionesActuales.map((opcionActual, indiceActual) =>
-                      indiceActual === indice ? evento.target.value : opcionActual,
+                  actualizarCampo(() =>
+                    setOpciones((opcionesActuales) =>
+                      opcionesActuales.map((opcionActual, indiceActual) =>
+                        indiceActual === indice ? evento.target.value : opcionActual,
+                      ),
                     ),
                   )
                 }
@@ -95,7 +110,7 @@ function FormularioPregunta({ tematicas, textoBoton, alEnviar }) {
                 value={indice}
                 aria-label={`Marcar la opción ${indice + 1} como correcta`}
                 checked={respuestaCorrecta === indice}
-                onChange={() => setRespuestaCorrecta(indice)}
+                onChange={() => actualizarCampo(() => setRespuestaCorrecta(indice))}
                 required
               />
               Correcta
@@ -111,7 +126,7 @@ function FormularioPregunta({ tematicas, textoBoton, alEnviar }) {
       )}
 
       <button className="boton-principal" type="submit" disabled={estaEnviando}>
-        {estaEnviando ? 'Guardando pregunta...' : textoBoton}
+        {estaEnviando ? textoEnviando : textoBoton}
       </button>
     </form>
   )

@@ -3,7 +3,7 @@ import AccesoHistorial from './AccesoHistorial'
 import Encabezado from './Encabezado'
 import TarjetaTematica from './TarjetaTematica'
 import { obtenerRutaCuestionario } from '../utils'
-import useTematicas from '../hooks/useTematicas'
+import useTematicas from '../useTematicas'
 import './SeleccionTematica.css'
 
 function SeleccionTematica() {

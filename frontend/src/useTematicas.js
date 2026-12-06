@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useApi } from '../api'
+import { useApi } from './api'
 
 function useTematicas() {
   const peticion = useApi()

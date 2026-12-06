@@ -154,6 +154,7 @@ g1.1/
 │       ├── ProveedorSesion.jsx sesión del usuario guardada en localStorage
 │       ├── contextoSesion.js   contexto de la sesión y hook useSesion
 │       ├── useEnvioAutenticacion.js  envío común de los formularios de login y registro
+│       ├── useTematicas.js     carga y estado compartido de las temáticas
 │       ├── components/         un .jsx y un .css por componente
 │       ├── utils.js            funciones de formato compartidas y ruta de inicio de cada rol
 │       ├── index.css           reset, variables globales y botones compartidos
