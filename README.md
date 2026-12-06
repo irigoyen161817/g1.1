@@ -284,7 +284,7 @@ Solo para alumnos: con sesión de alumno (cabecera `Authorization: Bearer <token
 
 #### `GET /api/propuestas` y `PATCH /api/propuestas/:id`
 
-Ambos endpoints requieren sesión de `docente` (`401` sin sesión, `403` si el usuario es alumno). `GET /api/propuestas` devuelve solo las propuestas pendientes, ordenadas por fecha de creación ascendente. Cada elemento contiene `id`, `tematicaId`, `tematicaNombre`, `enunciado`, `opciones`, `respuestaCorrecta`, `autorNombre` y `fechaCreacion`.
+Ambos endpoints requieren sesión de `docente` (`401` sin sesión, `403` si el usuario es alumno). `GET /api/propuestas` devuelve solo las propuestas pendientes, ordenadas por fecha de creación ascendente. Cada elemento contiene `id`, `tematicaId`, `tematicaNombre`, `enunciado`, `opciones`, `respuestaCorrecta`, `autorNombre` y `fechaCreacion`; `autorNombre` es `null` si la cuenta del autor se ha borrado.
 
 `PATCH /api/propuestas/:id` acepta `{ "estado": "aprobada" }` o `{ "estado": "rechazada" }` y devuelve `200` con `{ "id", "estado" }`. Responde `400` si el estado no es válido y `404` con `{ "error": "La propuesta no existe o ya fue revisada" }` si no existe o ya se había revisado. Al aprobarla, la pregunta pasa a formar parte de las preguntas disponibles de su temática; las propuestas pendientes o rechazadas no se sirven ni se corrigen como parte de un cuestionario.
 
