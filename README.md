@@ -78,7 +78,7 @@ Cada fichero `*.test.js` de la API cubre un endpoint y prueba todos los códigos
 | `preguntas.test.js`     | `GET /api/preguntas`                | `200` y `404`                                                                 |
 | `crearPregunta.test.js` | `POST /api/preguntas`               | `201`, `400`, `401`, `403`, `404` y `500`                                     |
 | `corregir.test.js`      | `POST /api/corregir`                | `200`, `400`, `401`, `403`, `404` y `500`                                     |
-| `propuestas.test.js`    | `POST`, `GET` y `PATCH /api/propuestas` | Envío (`201`, `400`, `401`, `403`, `404` y `500`; las pendientes no se sirven ni corrigen), listado de pendientes y aprobación o rechazo (`200`, `400`, `401`, `403` y `404`). |
+| `propuestas.test.js`    | `POST`, `GET` y `PATCH /api/propuestas` | Envío (`201`, `400`, `401`, `403`, `404` y `500`; las pendientes no se sirven ni corrigen), listado de pendientes y aprobación o rechazo (`200`, `400`, `401`, `403`, `404` y `500`). |
 | `historial.test.js`     | `GET /api/historial`                | `200`, `401` y `403`                                                          |
 | `logros.test.js`        | Logros y `GET /api/progreso`         | Condiciones y umbrales, logros nuevos, racha vigente y `GET /api/progreso` (`200`, `401`, `403`, `500`). |
 | `persistencia.test.js`  | Persistencia y SQLite               | Migraciones (`user_version`), carga inicial sin duplicados y reinicio.        |
