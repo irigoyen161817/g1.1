@@ -78,6 +78,31 @@ const migraciones = [
         );
       `);
     }
+  },
+  {
+    version: 5,
+    nombre: 'anadir_estado_y_autor_a_preguntas',
+    ejecutar(baseDatos) {
+      // Las preguntas existentes quedan aprobadas por defecto para que sigan saliendo en los cuestionarios;
+      // si se borra al autor, la pregunta se conserva sin autor (SET NULL) en lugar de eliminarse.
+      // Los estados del CHECK se escriben a mano y no desde ESTADOS_PREGUNTA porque una migracion ya
+      // aplicada no debe cambiar si la constante cambia; un estado nuevo exigira otra migracion
+      baseDatos.exec(`
+        ALTER TABLE preguntas
+          ADD COLUMN estado TEXT NOT NULL DEFAULT 'aprobada'
+          CHECK (estado IN ('aprobada', 'pendiente', 'rechazada'));
+
+        ALTER TABLE preguntas
+          ADD COLUMN id_usuario INTEGER
+          CONSTRAINT fk_preguntas_usuario REFERENCES usuarios(id)
+          ON DELETE SET NULL;
+
+        ALTER TABLE preguntas ADD COLUMN fecha_creacion TEXT;
+
+        CREATE INDEX idx_preguntas_tematica_estado
+          ON preguntas(id_tematica, estado);
+      `);
+    }
   }
 ];
 
