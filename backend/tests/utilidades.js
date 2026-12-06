@@ -44,6 +44,34 @@ function obtenerMetadatosPregunta(aplicacion, idPregunta) {
     .get(idPregunta);
 }
 
+// Un trigger que aborta el INSERT simula un fallo de la base de datos solo para las preguntas del estado
+// indicado, sin tener que sustituir el repositorio ni cerrar la conexion
+function provocarFalloAlGuardarPregunta(aplicacion, estado) {
+  aplicacion.baseDatos.exec(`
+    CREATE TRIGGER provocar_fallo_${estado}
+    BEFORE INSERT ON preguntas
+    WHEN NEW.estado = '${estado}'
+    BEGIN
+      SELECT RAISE(ABORT, 'fallo provocado');
+    END;
+  `);
+}
+
+// Sustituye console.error mientras dura la accion para comprobar el registro del error
+// sin ensuciar la salida de los tests; se restaura aunque la accion falle
+async function capturarErroresConsola(accion) {
+  const errores = [];
+  const consoleErrorOriginal = console.error;
+  console.error = (...argumentos) => errores.push(argumentos);
+
+  try {
+    const resultado = await accion();
+    return { resultado, errores };
+  } finally {
+    console.error = consoleErrorOriginal;
+  }
+}
+
 function obtenerHistorial(aplicacion, token) {
   return conToken(request(aplicacion).get('/api/historial'), token);
 }
@@ -87,5 +115,7 @@ module.exports = {
   enviarPropuesta,
   obtenerMetadatosPregunta,
   obtenerHistorial,
+  provocarFalloAlGuardarPregunta,
+  capturarErroresConsola,
   registrarYEntrar
 };

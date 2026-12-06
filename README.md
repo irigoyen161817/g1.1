@@ -76,7 +76,7 @@ Cada fichero `*.test.js` de la API cubre un endpoint y prueba todos los códigos
 | :---------------------- | :---------------------------------- | :---------------------------------------------------------------------------- |
 | `tematicas.test.js`     | `GET /api/tematicas`                | `200`                                                                         |
 | `preguntas.test.js`     | `GET /api/preguntas`                | `200` y `404`                                                                 |
-| `crearPregunta.test.js` | `POST /api/preguntas`               | `201`, `400`, `401`, `403` y `404`                                            |
+| `crearPregunta.test.js` | `POST /api/preguntas`               | `201`, `400`, `401`, `403`, `404` y `500`                                     |
 | `corregir.test.js`      | `POST /api/corregir`                | `200`, `400`, `401`, `403`, `404` y `500`                                     |
 | `propuestas.test.js`    | `POST /api/propuestas`              | `201`, `400`, `401`, `403`, `404` y `500`; pendientes no se sirven ni corrigen. |
 | `historial.test.js`     | `GET /api/historial`                | `200`, `401` y `403`                                                          |
@@ -271,11 +271,11 @@ Responde `201` con la pregunta creada (los mismos campos más su `id`, con el fo
 - `opciones`: exactamente 4 textos de 1 a 150 caracteres, sin repetidos (sin distinguir mayúsculas).
 - `respuestaCorrecta`: entero entre 0 y 3.
 
-Si la temática no existe responde `404` `{ "error": "La tematica solicitada no existe" }`. La pregunta puede salir desde ese momento en los cuestionarios de la temática.
+Si la temática no existe responde `404` `{ "error": "La tematica solicitada no existe" }`, y si falla al guardarla responde `500` `{ "error": "No se pudo crear la pregunta" }`. La pregunta puede salir desde ese momento en los cuestionarios de la temática.
 
 #### `POST /api/propuestas`
 
-Solo para alumnos: con sesión de alumno (cabecera `Authorization: Bearer <token>`) envía una pregunta para revisión docente. Usa las mismas reglas de validación que `POST /api/preguntas`; sin sesión responde `401` y un docente recibe `403`. Al crearla responde `201` con los datos de la pregunta, su identificador y `estado: "pendiente"`. Las propuestas no aparecen en `GET /api/preguntas` ni se pueden usar en `POST /api/corregir` hasta que un docente las apruebe.
+Solo para alumnos: con sesión de alumno (cabecera `Authorization: Bearer <token>`) envía una pregunta para revisión docente. Usa las mismas reglas de validación que `POST /api/preguntas`; sin sesión responde `401` y un docente recibe `403`. Al crearla responde `201` con los datos de la pregunta, su identificador y `estado: "pendiente"`; si la temática no existe responde `404` y si falla al guardarla, `500` `{ "error": "No se pudo crear la pregunta" }`. Las propuestas no aparecen en `GET /api/preguntas` ni se pueden usar en `POST /api/corregir` hasta que un docente las apruebe.
 
 La migración añade a `preguntas` las columnas `estado`, `id_usuario` y `fecha_creacion`. Las preguntas creadas por docentes quedan aprobadas y atribuidas al docente; las propuestas quedan pendientes y atribuidas al alumno.
 
