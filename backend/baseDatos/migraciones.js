@@ -78,6 +78,22 @@ const migraciones = [
         );
       `);
     }
+  },
+  {
+    version: 5,
+    nombre: 'anadir_estado_y_autor_a_preguntas',
+    ejecutar(baseDatos) {
+      baseDatos.exec(`
+        ALTER TABLE preguntas ADD COLUMN estado TEXT NOT NULL DEFAULT 'aprobada'
+          CHECK (estado IN ('aprobada', 'pendiente', 'rechazada'));
+        ALTER TABLE preguntas ADD COLUMN id_usuario_autor INTEGER
+          REFERENCES usuarios(id);
+        ALTER TABLE preguntas ADD COLUMN fecha_creacion TEXT;
+        UPDATE preguntas SET fecha_creacion = CURRENT_TIMESTAMP WHERE fecha_creacion IS NULL;
+        CREATE INDEX IF NOT EXISTS idx_preguntas_estado_fecha_creacion
+          ON preguntas(estado, fecha_creacion);
+      `);
+    }
   }
 ];
 
