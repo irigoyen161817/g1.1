@@ -36,6 +36,13 @@
   resize: vertical;
 }
 
+/* Atenuados durante el envío, como .boton-principal:disabled de index.css, para que no parezcan editables */
+.campo-formulario-pregunta > :disabled,
+.selector-correcta-pregunta input:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 .campo-formulario-pregunta > input:focus-visible,
 .campo-formulario-pregunta > select:focus-visible,
 .campo-formulario-pregunta > textarea:focus-visible,
