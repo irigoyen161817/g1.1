@@ -1,0 +1,72 @@
+.pagina-revisar-propuestas {
+  padding: 24px 16px 48px;
+}
+
+.contenido-revisar-propuestas {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.enlace-volver-propuestas {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: 20px;
+  color: var(--color-acento);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.enlace-volver-propuestas:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 3px;
+}
+
+.contenido-revisar-propuestas h1 {
+  margin: 0;
+  font-size: 26px;
+  line-height: 34px;
+}
+
+.contenido-revisar-propuestas h1:focus {
+  outline: none;
+}
+
+.descripcion-revisar-propuestas {
+  margin: 8px 0 24px;
+  color: var(--color-texto-secundario);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.estado-revisar-propuestas,
+.contenido-revisar-propuestas > .aviso-error {
+  margin-bottom: 16px;
+}
+
+.estado-revisar-propuestas {
+  border-color: var(--color-texto-medio);
+}
+
+/* Vacío no tiene borde ni margen, así no deja hueco encima de la lista */
+.estado-vacio-propuestas {
+  margin: 0;
+}
+
+.lista-propuestas {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (min-width: 640px) {
+  .pagina-revisar-propuestas {
+    padding-top: 56px;
+  }
+
+  .contenido-revisar-propuestas h1 {
+    font-size: 32px;
+    line-height: 40px;
+  }
+}
