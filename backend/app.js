@@ -90,6 +90,34 @@ function crearAplicacion({
   aplicacion.post('/api/auth/registro', registrarUsuario);
   aplicacion.post('/api/auth/login', iniciarSesion);
 
+  function crearPregunta(peticion, respuesta, estado) {
+    const { error, datos } = validarDatosPregunta(peticion.body);
+
+    if (error) {
+      respuesta.status(400).json({ error });
+      return;
+    }
+
+    if (!repositorioTematicas.obtenerPorId(datos.tematicaId)) {
+      respuesta.status(404).json(ERROR_TEMATICA_NO_EXISTE);
+      return;
+    }
+
+    try {
+      const pregunta = repositorioPreguntas.crear({
+        ...datos,
+        estado,
+        idUsuarioAutor: peticion.usuario.id,
+        fechaCreacion: obtenerAhora()
+      });
+
+      respuesta.status(201).json(pregunta);
+    } catch (error) {
+      console.error('Error al crear la pregunta:', error);
+      respuesta.status(500).json({ error: 'No se pudo crear la pregunta' });
+    }
+  }
+
   function registrarPartida({ idUsuario, tematica, aciertos, total, nota, tematicasDisponibles }) {
     const ahora = obtenerAhora();
 
@@ -172,26 +200,16 @@ function crearAplicacion({
     requerirSesion,
     requerirRol('docente'),
     (peticion, respuesta) => {
-      const { error, datos } = validarDatosPregunta(peticion.body);
+      crearPregunta(peticion, respuesta, ESTADOS_PREGUNTA.aprobada);
+    }
+  );
 
-      if (error) {
-        respuesta.status(400).json({ error });
-        return;
-      }
-
-      if (!repositorioTematicas.obtenerPorId(datos.tematicaId)) {
-        respuesta.status(404).json(ERROR_TEMATICA_NO_EXISTE);
-        return;
-      }
-
-      respuesta.status(201).json(
-        repositorioPreguntas.crear({
-          ...datos,
-          estado: ESTADOS_PREGUNTA.aprobada,
-          idUsuarioAutor: peticion.usuario.id,
-          fechaCreacion: obtenerAhora()
-        })
-      );
+  aplicacion.post(
+    '/api/propuestas',
+    requerirSesion,
+    requerirRol('alumno'),
+    (peticion, respuesta) => {
+      crearPregunta(peticion, respuesta, ESTADOS_PREGUNTA.pendiente);
     }
   );
 
