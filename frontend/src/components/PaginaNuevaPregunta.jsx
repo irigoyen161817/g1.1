@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useApi } from '../api'
+import useTematicas from '../useTematicas'
 import Encabezado from './Encabezado'
 import FormularioPregunta from './FormularioPregunta'
-import useTematicas from '../hooks/useTematicas'
 import './PaginaNuevaPregunta.css'
 
 function PaginaNuevaPregunta() {
@@ -13,10 +13,11 @@ function PaginaNuevaPregunta() {
 
   const agregarPregunta = async (datos) => {
     setMensajeExito('')
+    const nombreTematica =
+      tematicas.find(({ id }) => id === datos.tematicaId)?.nombre ?? 'la temática'
     // El error se propaga a propósito: FormularioPregunta lo muestra y conserva lo escrito
     await peticion('/api/preguntas', { metodo: 'POST', cuerpo: datos })
-    const tematica = tematicas.find(({ id }) => id === datos.tematicaId)
-    setMensajeExito(`Pregunta añadida a ${tematica.nombre}`)
+    setMensajeExito(`Pregunta añadida a ${nombreTematica}`)
   }
 
   return (
@@ -57,6 +58,7 @@ function PaginaNuevaPregunta() {
               <FormularioPregunta
                 tematicas={tematicas}
                 textoBoton="Añadir pregunta"
+                alCambiar={() => setMensajeExito('')}
                 alEnviar={agregarPregunta}
               />
             </>
