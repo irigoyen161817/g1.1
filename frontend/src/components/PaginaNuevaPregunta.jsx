@@ -15,7 +15,8 @@ function PaginaNuevaPregunta() {
     setMensajeExito('')
     const nombreTematica =
       tematicas.find(({ id }) => id === datos.tematicaId)?.nombre ?? 'la temática'
-    // El error se propaga a propósito: FormularioPregunta lo muestra y conserva lo escrito
+    // El error se propaga a propósito: FormularioPregunta lo muestra y conserva lo escrito.
+    // Con la sesión caducada (401), useApi la cierra y RutaProtegida lleva a /login, así que lo escrito se pierde
     await peticion('/api/preguntas', { metodo: 'POST', cuerpo: datos })
     setMensajeExito(`Pregunta añadida a ${nombreTematica}`)
   }
