@@ -50,7 +50,7 @@ function PaginaNuevaPregunta({
   if (estaCargando) {
     textoEstado = 'Cargando temáticas...'
   } else if (!mensajeError && tematicas.length === 0) {
-    textoEstado = 'No hay temáticas disponibles para añadir preguntas.'
+    textoEstado = 'No hay temáticas disponibles.'
   }
 
   return (
