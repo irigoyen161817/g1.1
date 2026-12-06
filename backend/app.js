@@ -6,6 +6,8 @@ const { crearRepositorioPreguntas } = require('./baseDatos/repositorioPreguntas'
 const { crearRepositorioHistorial } = require('./baseDatos/repositorioHistorial');
 const { crearRepositorioProgreso } = require('./baseDatos/repositorioProgreso');
 const { actualizarProgreso } = require('./logica/progreso');
+const { obtenerRachaVigente } = require('./logica/racha');
+const { obtenerLogrosConEstado, obtenerLogrosNuevos } = require('./logica/logros');
 const { crearRutasAutenticacion } = require('./autenticacion/autenticacionControlador');
 const { requerirSesion, requerirRol } = require('./autenticacion/autenticacionMiddleware');
 const { validarDatosPregunta, NUMERO_OPCIONES } = require('./logica/validarPregunta');
@@ -44,6 +46,17 @@ function calcularEstadisticasHistorial(entradasHistorial) {
   );
 }
 
+function calcularEstadisticasLogros(entradasHistorial, progreso, tematicasDisponibles) {
+  return {
+    cuestionariosCompletados: entradasHistorial.length,
+    notaMaxima: entradasHistorial.reduce((notaMaxima, { nota }) => Math.max(notaMaxima, nota), 0),
+    mejorRacha: progreso?.mejorRacha ?? 0,
+    tematicasJugadas: [...new Set(entradasHistorial.map(({ tematicaId }) => tematicaId))],
+    tematicasDisponibles,
+    puntosTotales: progreso?.puntosTotales ?? 0
+  };
+}
+
 function crearAplicacion({
   rutaBaseDatos = RUTA_BASE_DATOS_MEMORIA,
   obtenerAhora = () => new Date()
@@ -77,12 +90,17 @@ function crearAplicacion({
   aplicacion.post('/api/auth/registro', registrarUsuario);
   aplicacion.post('/api/auth/login', iniciarSesion);
 
-  function registrarPartida({ idUsuario, tematica, aciertos, total, nota }) {
+  function registrarPartida({ idUsuario, tematica, aciertos, total, nota, tematicasDisponibles }) {
     const ahora = obtenerAhora();
 
     // Mantener progreso e historial juntos evita guardar racha o puntos sin la partida correspondiente.
     return baseDatos.transaction(() => {
       const progreso = repositorioProgreso.obtener(idUsuario);
+      const estadisticasAnteriores = calcularEstadisticasLogros(
+        repositorioHistorial.obtenerPorUsuario(idUsuario),
+        progreso,
+        tematicasDisponibles
+      );
       const resultadoProgreso = actualizarProgreso(progreso, aciertos, ahora);
 
       repositorioProgreso.guardar({
@@ -100,7 +118,19 @@ function crearAplicacion({
         idUsuario
       });
 
-      return resultadoProgreso;
+      const estadisticasActuales = calcularEstadisticasLogros(
+        repositorioHistorial.obtenerPorUsuario(idUsuario),
+        resultadoProgreso.progreso,
+        tematicasDisponibles
+      );
+
+      return {
+        ...resultadoProgreso,
+        gamificacion: {
+          ...resultadoProgreso.gamificacion,
+          logrosNuevos: obtenerLogrosNuevos(estadisticasAnteriores, estadisticasActuales)
+        }
+      };
     })();
   }
 
@@ -241,12 +271,14 @@ function crearAplicacion({
     let resultadoProgreso;
 
     try {
+      const tematicasDisponibles = repositorioTematicas.obtenerTodas().map(({ id }) => id);
       resultadoProgreso = registrarPartida({
         idUsuario: peticion.usuario.id,
         tematica,
         aciertos,
         total: detalle.length,
-        nota
+        nota,
+        tematicasDisponibles
       });
     } catch (error) {
       console.error('Error al guardar la correccion:', error);
@@ -273,6 +305,33 @@ function crearAplicacion({
       historial: listaHistorial,
       estadisticas
     });
+  });
+
+  aplicacion.get('/api/progreso', requerirSesion, requerirRol('alumno'), (peticion, respuesta) => {
+    try {
+      const progreso = repositorioProgreso.obtener(peticion.usuario.id);
+      const entradasHistorial = repositorioHistorial.obtenerPorUsuario(peticion.usuario.id);
+      const tematicasDisponibles = repositorioTematicas.obtenerTodas().map(({ id }) => id);
+      const estadisticas = calcularEstadisticasLogros(
+        entradasHistorial,
+        progreso,
+        tematicasDisponibles
+      );
+
+      respuesta.json({
+        puntosTotales: progreso?.puntosTotales ?? 0,
+        rachaActual: obtenerRachaVigente(
+          progreso?.rachaActual ?? 0,
+          progreso?.fechaUltimaPartida ?? null,
+          obtenerAhora()
+        ),
+        mejorRacha: progreso?.mejorRacha ?? 0,
+        logros: obtenerLogrosConEstado(estadisticas)
+      });
+    } catch (error) {
+      console.error('Error al obtener el progreso:', error);
+      respuesta.status(500).json({ error: 'No se pudo obtener el progreso' });
+    }
   });
 
   return aplicacion;
