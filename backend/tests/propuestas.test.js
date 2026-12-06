@@ -8,6 +8,8 @@ const {
   enviarCorreccion,
   enviarPropuesta,
   obtenerMetadatosPregunta,
+  provocarFalloAlGuardarPregunta,
+  capturarErroresConsola,
   registrarYEntrar
 } = require('./utilidades');
 
@@ -118,25 +120,11 @@ test('POST /api/propuestas responde 404 si la tematica no existe', async (t) => 
 test('POST /api/propuestas responde 500 si falla al guardar', async (t) => {
   const aplicacion = crearAplicacionDePrueba(t);
   const { token } = await registrarYEntrar(aplicacion);
-  aplicacion.baseDatos.exec(`
-    CREATE TRIGGER provocar_fallo_propuesta
-    BEFORE INSERT ON preguntas
-    WHEN NEW.estado = 'pendiente'
-    BEGIN
-      SELECT RAISE(ABORT, 'fallo provocado');
-    END;
-  `);
+  provocarFalloAlGuardarPregunta(aplicacion, 'pendiente');
 
-  const errores = [];
-  const consoleErrorOriginal = console.error;
-  console.error = (...argumentos) => errores.push(argumentos);
-
-  let respuesta;
-  try {
-    respuesta = await enviarPropuesta(aplicacion, PREGUNTA_VALIDA, token);
-  } finally {
-    console.error = consoleErrorOriginal;
-  }
+  const { resultado: respuesta, errores } = await capturarErroresConsola(() =>
+    enviarPropuesta(aplicacion, PREGUNTA_VALIDA, token)
+  );
 
   assert.equal(respuesta.status, 500);
   assert.deepEqual(respuesta.body, { error: 'No se pudo crear la pregunta' });

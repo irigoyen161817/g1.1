@@ -2,7 +2,13 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { crearAplicacion } = require('../app');
 const { crearRepositorioPreguntas } = require('../baseDatos/repositorioPreguntas');
-const { enviarPregunta, obtenerMetadatosPregunta, registrarYEntrar } = require('./utilidades');
+const {
+  enviarPregunta,
+  obtenerMetadatosPregunta,
+  provocarFalloAlGuardarPregunta,
+  capturarErroresConsola,
+  registrarYEntrar
+} = require('./utilidades');
 
 const PREGUNTA_VALIDA = {
   tematicaId: 'cat-filosofia',
@@ -81,6 +87,21 @@ test('POST /api/preguntas responde 404 si la tematica no existe', async () => {
 
   assert.equal(respuesta.status, 404);
   assert.equal(respuesta.body.error, 'La tematica solicitada no existe');
+});
+
+test('POST /api/preguntas responde 500 si falla al guardar', async () => {
+  const aplicacion = crearAplicacion();
+  const { token } = await registrarYEntrar(aplicacion, { rol: 'docente' });
+  provocarFalloAlGuardarPregunta(aplicacion, 'aprobada');
+
+  const { resultado: respuesta, errores } = await capturarErroresConsola(() =>
+    enviarPregunta(aplicacion, PREGUNTA_VALIDA, token)
+  );
+
+  assert.equal(respuesta.status, 500);
+  assert.deepEqual(respuesta.body, { error: 'No se pudo crear la pregunta' });
+  assert.equal(errores[0][0], 'Error al crear la pregunta:');
+  assert.ok(errores[0][1] instanceof Error);
 });
 
 const CASOS_INVALIDOS = [
