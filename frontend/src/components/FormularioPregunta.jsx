@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import './FormularioPregunta.css'
 
 const NUMERO_OPCIONES = 4
@@ -15,6 +15,8 @@ function FormularioPregunta({
   alCambiar,
   alEnviar,
 }) {
+  // Ids únicos por formulario: si se pinta más de uno en la misma página, los htmlFor no apuntan al primero
+  const idBase = useId()
   const [tematicaId, setTematicaId] = useState('')
   const [enunciado, setEnunciado] = useState('')
   const [opciones, setOpciones] = useState(crearOpcionesVacias)
@@ -50,9 +52,9 @@ function FormularioPregunta({
   return (
     <form className="formulario-pregunta" onSubmit={enviarFormulario}>
       <div className="campo-formulario-pregunta">
-        <label htmlFor="tematica-pregunta">Temática</label>
+        <label htmlFor={`${idBase}-tematica`}>Temática</label>
         <select
-          id="tematica-pregunta"
+          id={`${idBase}-tematica`}
           value={tematicaId}
           onChange={(evento) => actualizarCampo(() => setTematicaId(evento.target.value))}
           disabled={estaEnviando}
@@ -70,9 +72,9 @@ function FormularioPregunta({
       </div>
 
       <div className="campo-formulario-pregunta">
-        <label htmlFor="enunciado-pregunta">Enunciado</label>
+        <label htmlFor={`${idBase}-enunciado`}>Enunciado</label>
         <textarea
-          id="enunciado-pregunta"
+          id={`${idBase}-enunciado`}
           value={enunciado}
           onChange={(evento) => actualizarCampo(() => setEnunciado(evento.target.value))}
           minLength={LONGITUD_MINIMA_ENUNCIADO}
@@ -89,9 +91,9 @@ function FormularioPregunta({
         {opciones.map((opcion, indice) => (
           <div className="fila-opcion-pregunta" key={indice}>
             <div className="campo-formulario-pregunta">
-              <label htmlFor={`opcion-pregunta-${indice}`}>Opción {indice + 1}</label>
+              <label htmlFor={`${idBase}-opcion-${indice}`}>Opción {indice + 1}</label>
               <input
-                id={`opcion-pregunta-${indice}`}
+                id={`${idBase}-opcion-${indice}`}
                 type="text"
                 value={opcion}
                 onChange={(evento) =>
