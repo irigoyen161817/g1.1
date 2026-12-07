@@ -34,6 +34,7 @@ function App() {
                     descripcion="Un profesor la revisará antes de que aparezca en los cuestionarios."
                     textoBoton="Enviar propuesta"
                     textoEnviando="Enviando propuesta..."
+                    textoSinTematicas="No hay temáticas disponibles."
                     obtenerMensajeExito={() =>
                       'Gracias. Tu pregunta queda pendiente de revisión por un profesor.'
                     }
