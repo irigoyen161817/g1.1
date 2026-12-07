@@ -521,9 +521,9 @@ La gamificación está en `backend/logica/` como funciones puras, que `POST /api
 
 ### Frontend
 
-La aplicación cuenta con un sistema de rutas gestionado por `react-router-dom`:
+#### Rutas
 
-Así se pasa de una a otra:
+`App.jsx` define las rutas con `react-router-dom`. Así se pasa de una pantalla a otra:
 
 ```mermaid
 flowchart LR
@@ -539,65 +539,83 @@ flowchart LR
   H -->|repetir suspendido| C
 ```
 
-| Ruta                        | Acceso    | Pantalla           | Componente principal      | Qué muestra                                                                                              | Componentes hijos                                                                                                            |
-| :-------------------------- | :-------- | :----------------- | :------------------------ | :------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
-| `/`                         | `alumno`  | Temáticas          | `SeleccionTematica`       | Una tarjeta por temática, el botón para ver el historial y el enlace para proponer una pregunta          | `Encabezado`, `TarjetaTematica`, `AccesoHistorial`                                                                           |
-| `/cuestionario/:tematicaId` | `alumno`  | Cuestionario       | `PaginaCuestionario`      | Carga y muestra el cuestionario o 404                                                                    | `Encabezado`, `PantallaPregunta` (con `ProgresoCuestionario`, `TarjetaPregunta`, `ControlesPregunta`, `ResumenCuestionario`) |
-| —                           | `alumno`  | Resumen            | `ResumenCuestionario`     | La nota, los aciertos y fallos, las recompensas y el detalle de cada pregunta                            | `BloqueGamificacion`, `DetallePregunta`                                                                                      |
-| `/historial`                | `alumno`  | Historial          | `PanelHistorial`          | Resumen de partidas, dos gráficos, las últimas partidas y opción de repetir suspendidos                  | `Encabezado`, `EvolucionHistorial` (líneas), `EstadisticasCategorias` (barras)                                               |
-| `/logros`                   | `alumno`  | Logros             | `PaginaLogros`            | Los 6 logros con su estado ("Conseguido" o "Bloqueado") y cuántos lleva conseguidos                      | `Encabezado`, `TarjetaLogro`                                                                                                 |
-| `/proponer`                 | `alumno`  | Proponer pregunta  | `PaginaNuevaPregunta`     | El mismo formulario que el docente; la pregunta queda pendiente de revisión                              | `Encabezado`, `FormularioPregunta`                                                                                           |
-| `/docente`                  | `docente` | Panel docente      | `PanelDocente`            | Accesos a añadir preguntas (`/docente/preguntas/nueva`) y revisar propuestas (`/docente/propuestas`)     | `Encabezado`                                                                                                                 |
-| `/docente/preguntas/nueva`  | `docente` | Añadir pregunta    | `PaginaNuevaPregunta`     | Selección de temática, enunciado, cuatro opciones y respuesta correcta                                   | `Encabezado`, `FormularioPregunta`                                                                                           |
-| `/docente/propuestas`       | `docente` | Revisar propuestas | `PaginaRevisarPropuestas` | Las propuestas pendientes con su temática, autor, enunciado y opciones, y los botones Aprobar y Rechazar | `Encabezado`, `TarjetaPropuesta`                                                                                             |
-| `/login`                    | Público   | Inicio de sesión   | `PaginaInicioSesion`      | Formulario de correo y contraseña                                                                        | `TarjetaAutenticacion` (con `Encabezado`)                                                                                    |
-| `/registro`                 | Público   | Registro           | `PaginaRegistro`          | Formulario de nombre, correo, contraseña y rol (Alumno/Profesor)                                         | `TarjetaAutenticacion` (con `Encabezado`)                                                                                    |
+| Ruta                        | Acceso    | Componente                | Qué muestra                                                  | Hijos                                          |
+| :-------------------------- | :-------- | :------------------------ | :----------------------------------------------------------- | :--------------------------------------------- |
+| `/`                         | `alumno`  | `SeleccionTematica`       | Temáticas, acceso al historial y enlace para proponer        | `TarjetaTematica`, `AccesoHistorial`           |
+| `/cuestionario/:tematicaId` | `alumno`  | `PaginaCuestionario`      | El cuestionario, o un 404 si la temática no existe           | `PantallaPregunta`                             |
+| —                           | `alumno`  | `ResumenCuestionario`     | Nota, aciertos, recompensas y detalle de cada pregunta       | `BloqueGamificacion`, `DetallePregunta`        |
+| `/historial`                | `alumno`  | `PanelHistorial`          | Resumen, dos gráficos y últimas partidas                     | `EvolucionHistorial`, `EstadisticasCategorias` |
+| `/logros`                   | `alumno`  | `PaginaLogros`            | Los 6 logros con su estado y cuántos lleva conseguidos       | `TarjetaLogro`                                 |
+| `/proponer`                 | `alumno`  | `PaginaNuevaPregunta`     | El formulario de pregunta; queda pendiente de revisión       | `FormularioPregunta`                           |
+| `/docente`                  | `docente` | `PanelDocente`            | Accesos a añadir preguntas y a revisar propuestas            | —                                              |
+| `/docente/preguntas/nueva`  | `docente` | `PaginaNuevaPregunta`     | Temática, enunciado, cuatro opciones y respuesta correcta    | `FormularioPregunta`                           |
+| `/docente/propuestas`       | `docente` | `PaginaRevisarPropuestas` | Las propuestas pendientes con los botones Aprobar y Rechazar | `TarjetaPropuesta`                             |
+| `/login`                    | Público   | `PaginaInicioSesion`      | Formulario de correo y contraseña                            | `TarjetaAutenticacion`                         |
+| `/registro`                 | Público   | `PaginaRegistro`          | Nombre, correo, contraseña y rol                             | `TarjetaAutenticacion`                         |
 
-La redirección `*` → `/` lleva cualquier otra ruta a `/` (y `RutaProtegida` redirige desde ahí a `/login` si no hay sesión o a `/docente` si el rol es `docente`).
-
-- **Navegación:** gestionada mediante `react-router-dom` v7 con `BrowserRouter`, `Routes` y `Route` en `App.jsx`, permitiendo recargar o compartir la URL y usar el botón "atrás" del navegador. `SeleccionTematica` navega mediante `useNavigate`, mientras que `PanelHistorial` combina `useNavigate` (botón de volver a las temáticas) con `<Link>` (botón para repetir exámenes suspendidos). El resumen sigue siendo un estado dentro del cuestionario.
-- **Alta de preguntas (`/docente/preguntas/nueva`):** la pantalla `PaginaNuevaPregunta`, protegida para el rol `docente`, obtiene las temáticas con `useTematicas` y envía la nueva pregunta a `POST /api/preguntas` mediante `useApi`. El componente reutilizable `FormularioPregunta` recibe seis props: `tematicas`, `textoBoton`, `textoEnviando` (texto del botón durante el envío, por defecto `Guardando pregunta...`), `mensajeExito` (confirmación que se muestra junto al botón), `alCambiar` (se llama al editar cualquier campo, por ejemplo para ocultar esa confirmación) y `alEnviar` (recibe `{ tematicaId, enunciado, opciones, respuestaCorrecta }` y lanza un error si el envío falla). Permite elegir una temática, redactar el enunciado, completar cuatro opciones y marcar la respuesta correcta; los campos se bloquean durante el envío y, tras guardar, se vacían todos salvo la temática y el foco vuelve al enunciado sin desplazar la vista, para que en móvil se siga viendo la confirmación (si el envío falla, vuelve al botón). Mientras se guarda, el enlace "Volver al panel docente" queda desactivado para que el docente no salga sin ver la confirmación y repita la pregunta. Usa `required` en los campos, `minLength` en el enunciado y `maxLength` con los mismos límites que `validarPregunta.js`, aunque estos atributos no recortan espacios: un enunciado o una opción formados solo por espacios pasan la validación del navegador y es el backend quien los rechaza. Muestra los errores del backend sin perder lo escrito para poder reutilizarse en el formulario de propuestas del alumnado. Como limitación conocida, si el token ha caducado el backend responde `401`, `useApi` cierra la sesión y `RutaProtegida` redirige a `/login`, de modo que lo escrito se pierde; es poco probable porque el token dura 7 días. Tampoco se bloquean "Cerrar sesión" ni el botón atrás del navegador mientras se guarda: la pregunta se crea igualmente, pero el docente no ve la confirmación. Bloquearlos con `useBlocker` de react-router exigiría pasar de `BrowserRouter` a un router de datos (`createBrowserRouter`) en toda la aplicación.
-- **Propuestas del alumnado (`/proponer`):** la misma pantalla `PaginaNuevaPregunta`, protegida para el rol `alumno` y enlazada desde la selección de temática ("Proponer una pregunta"), envía la pregunta a `POST /api/propuestas`. Los textos, la ruta de envío y el enlace de vuelta llegan por props (`rutaEnvio`, `rutaVolver`, `textoVolver`, `titulo`, `descripcion`, `textoBoton`, `textoEnviando` y `obtenerMensajeExito(nombreTematica)`), cuyos valores por defecto son los del docente. Al enviarla bien muestra "Gracias. Tu pregunta queda pendiente de revisión por un profesor."; la pregunta no aparece en los cuestionarios hasta que un docente la aprueba.
-- **Revisión de propuestas (`/docente/propuestas`):** la pantalla `PaginaRevisarPropuestas`, protegida para el rol `docente`, pide `GET /api/propuestas` y muestra cada propuesta pendiente con `TarjetaPropuesta` (props `propuesta`, `estaRevisando` y `alRevisar(id, estado)`): temática, autor (o "un alumno que ya no existe" si se borró su cuenta), enunciado y las cuatro opciones, con la correcta marcada en verde y con el texto "Correcta" para no depender solo del color. "Aprobar" y "Rechazar" llaman a `PATCH /api/propuestas/:id`; si va bien, la tarjeta desaparece y se anuncia el resultado, y si falla (por ejemplo, porque otro docente ya la revisó) se muestra el mensaje del backend y se vuelve a pedir la lista. Mientras se revisa una propuesta se desactivan los botones de todas, y al terminar el foco pasa al título porque el botón pulsado puede haber desaparecido. Con la lista vacía muestra "No hay propuestas pendientes.".
-- **Utilidades compartidas (`src/utils.js`):** `formatearNota`, `formatearFecha`, `obtenerClaseNota` (color de la nota con umbrales en `NOTA_MINIMA_APROBADO = 5` y `NOTA_MINIMA_ALTA = 8`), `esNotaAprobada` y `obtenerRutaCuestionario` (construcción centralizada de la ruta del cuestionario para una temática) y `rutaInicioDeRol(rol)` (`/` para el alumno y `/docente` para el docente), para que los criterios de aprobado, formato y navegación sean consistentes en toda la aplicación.
+- **Cabecera:** todas las pantallas muestran `Encabezado`; en `/login` y `/registro` lo incluye `TarjetaAutenticacion`.
+- **Historial:** `EvolucionHistorial` es un gráfico de líneas con la evolución de las notas y `EstadisticasCategorias`, uno de barras por temática.
+- **Pantalla del cuestionario:** `PantallaPregunta` contiene `ProgresoCuestionario`, `TarjetaPregunta`, `ControlesPregunta` y `ResumenCuestionario`. El resumen es un estado dentro del cuestionario, no una ruta.
+- **Rutas desconocidas:** `*` redirige a `/`, y desde ahí `RutaProtegida` lleva a `/login` si no hay sesión o a `/docente` si el rol es `docente`.
+- **Navegación:** `BrowserRouter`, `Routes` y `Route` en `App.jsx`. `SeleccionTematica` navega con `useNavigate`, y `PanelHistorial` usa `useNavigate` para volver y `<Link>` para repetir un suspendido.
 
 #### Sesión e inicio de sesión
 
-- **`peticionApi(ruta, { metodo, cuerpo, token, senal })` (`src/api.js`):** envía el cuerpo como JSON y, si hay token, la cabecera `Authorization: Bearer <token>`. Si la respuesta no es correcta lanza un `Error` con el mensaje del backend (`error`) y el código HTTP en `estado`; si no hay conexión, el mensaje es "No se pudo conectar con el servidor", y si el error llega sin JSON (fallo no controlado o backend caído tras el proxy), "El servidor no pudo completar la petición".
-- **`useApi()` (`src/api.js`):** devuelve `peticion(ruta, { metodo, cuerpo, senal })`, construida sobre `peticionApi`, que añade `Authorization: Bearer <token>` si hay sesión. Si recibe un error con estado 401 teniendo sesión, llama a `cerrarSesion()` y relanza el error. `senal` es la `signal` de un `AbortController`, para cancelar la petición al desmontar el componente. Todas las llamadas al backend de los componentes usan `useApi`; no queda ningún `fetch` directo fuera de `api.js`. La función devuelta no cambia al iniciar o cerrar sesión (el token se lee de una ref), así los efectos que piden datos no se relanzan por un cambio de sesión.
-- **`useSesion()`:** devuelve `{ token, usuario, estaAutenticado, iniciarSesion, cerrarSesion }`. `ProveedorSesion` envuelve la aplicación en `App.jsx` y guarda la sesión en `localStorage` con la clave `eduquest-sesion`, así se conserva al recargar. Si `localStorage` falla o tiene datos corruptos, con un rol desconocido o con el token caducado, la aplicación arranca sin sesión y la sesión inválida se borra de `localStorage`. `esSesionValida(sesion)` (en `src/contextoSesion.js`) hace esa comprobación tanto para la sesión guardada como para la respuesta del backend; para la caducidad lee el campo `exp` del JWT sin verificar la firma, que la comprueba el backend.
-- **Cabecera (`Encabezado`):** con sesión iniciada muestra el nombre del usuario y el botón "Cerrar sesión", que cierra la sesión y lleva a `/login`. Si el usuario es alumno, muestra también `MarcadorProgreso` (ver [Marcador de progreso y logros](#marcador-de-progreso-y-logros)); en móvil, para que quepa, se ocultan el texto de la marca y el nombre del usuario.
-- **Pantallas `/login` y `/registro`:** llaman a `POST /api/auth/login` y `POST /api/auth/registro`; si van bien (y la respuesta trae `token` y un `usuario.rol` válido, `alumno` o `docente`) inician la sesión y navegan a la ruta de inicio del rol, y si fallan muestran el mensaje del backend (por ejemplo, "Ya existe una cuenta con ese correo"). Las dos comparten ese envío mediante el hook `useEnvioAutenticacion(ruta)` (`src/useEnvioAutenticacion.js`), que devuelve `{ enviar, estaEnviando, mensajeError }`. Cada pantalla enlaza con la otra. Con sesión iniciada, `/login` y `/registro` redirigen a la ruta de inicio del rol (componente `RutaSinSesion` en `src/components/RutaSinSesion.jsx`).
-- **Protección de rutas (`RutaProtegida` en `src/components/RutaProtegida.jsx`):** actúa como ruta de layout en `App.jsx` para restringir el acceso según la sesión y el rol. Si no hay sesión iniciada, redirige a `/login`; si el rol del usuario no coincide con el requerido (`alumno` para `/`, `/cuestionario/:tematicaId`, `/historial`, `/logros` y `/proponer`, o `docente` para `/docente`, `/docente/preguntas/nueva` y `/docente/propuestas`), redirige a `rutaInicioDeRol(usuario.rol)`.
+- **`peticionApi(ruta, { metodo, cuerpo, token, senal })` (`src/api.js`):** envía el cuerpo como JSON y, si hay token, la cabecera `Authorization`. Si la respuesta falla lanza un `Error` con el mensaje del backend y el código HTTP en `estado`:
+  - Sin conexión: "No se pudo conectar con el servidor".
+  - Error sin JSON (fallo no controlado o backend caído tras el proxy): "El servidor no pudo completar la petición".
+- **`useApi()` (`src/api.js`):** devuelve `peticion(ruta, { metodo, cuerpo, senal })`, que añade el token de la sesión. Ante un `401` con sesión, llama a `cerrarSesion()` y relanza el error.
+  - `senal` es la `signal` de un `AbortController`, para cancelar la petición al desmontar el componente.
+  - La función no cambia al iniciar o cerrar sesión (lee el token de una ref), así los efectos que piden datos no se relanzan.
+  - Todas las llamadas al backend pasan por `useApi`; no hay `fetch` directos fuera de `api.js`.
+- **`useSesion()`:** devuelve `{ token, usuario, estaAutenticado, iniciarSesion, cerrarSesion }`. `ProveedorSesion` guarda la sesión en `localStorage` (clave `eduquest-sesion`) para conservarla al recargar.
+- **Sesión inválida:** si `localStorage` falla o tiene datos corruptos, un rol desconocido o un token caducado, la aplicación arranca sin sesión y la borra. `esSesionValida(sesion)` (`src/contextoSesion.js`) lo comprueba leyendo el `exp` del JWT sin verificar la firma, que verifica el backend.
+- **Cabecera (`Encabezado`):** con sesión muestra el nombre del usuario y "Cerrar sesión", que lleva a `/login`. Al alumno le muestra también `MarcadorProgreso`; en móvil se ocultan el texto de la marca y el nombre del usuario para que quepa.
+- **`/login` y `/registro`:** llaman a `POST /api/auth/login` y `POST /api/auth/registro` mediante `useEnvioAutenticacion(ruta)`, que devuelve `{ enviar, estaEnviando, mensajeError }`.
+  - Si la respuesta trae `token` y un rol válido, inician la sesión y llevan a la ruta de inicio del rol.
+  - Si falla, muestran el mensaje del backend (por ejemplo, "Ya existe una cuenta con ese correo").
+  - Con sesión iniciada, `RutaSinSesion` redirige las dos a la ruta de inicio del rol.
+- **`RutaProtegida`:** ruta de layout que exige sesión y el rol de la ruta (ver la tabla de [rutas](#rutas)). Sin sesión redirige a `/login`, y con otro rol a `rutaInicioDeRol(usuario.rol)`.
 
-#### Racha y puntos
+#### Preguntas y propuestas
 
-La lógica de gamificación está en `backend/logica/` como funciones puras, sin sesión. `POST /api/corregir` usa estas funciones para actualizar el progreso:
+`PaginaNuevaPregunta` sirve para el alta de preguntas del docente (`/docente/preguntas/nueva`, envía a `POST /api/preguntas`) y para las propuestas del alumno (`/proponer`, envía a `POST /api/propuestas`).
 
-- `fechas.js`: `ZONA_HORARIA` (`Europe/Madrid`), `obtenerFechaLocal(fecha)` (día `AAAA-MM-DD` en hora de Madrid) y `diasEntre(fechaA, fechaB)`.
-- `racha.js`: `calcularNuevaRacha(rachaActual, fechaUltimaPartida, fechaHoy)` y `obtenerRachaVigente(rachaActual, fechaUltimaPartida, fechaHoy)`.
-- `puntos.js`: `PUNTOS_POR_ACIERTO` (10), `calcularMultiplicador(racha)` y `calcularPuntos(aciertos, racha)`.
-- `progreso.js`: `actualizarProgreso(progreso, aciertos, ahora)`, que combina racha y puntos y devuelve el progreso persistible junto con el objeto `gamificacion`.
-- `logros.js`: catálogo interno de seis logros con funciones puras para obtener su estado (`obtenerLogrosConEstado`), los cumplidos y los recién desbloqueados.
+- **Props de `PaginaNuevaPregunta`:** `rutaEnvio`, `rutaVolver`, `textoVolver`, `titulo`, `descripcion`, `textoBoton`, `textoEnviando` y `obtenerMensajeExito(nombreTematica)`. Los valores por defecto son los del docente.
+- **Propuesta enviada:** muestra "Gracias. Tu pregunta queda pendiente de revisión por un profesor.". La pregunta no sale en los cuestionarios hasta que un docente la aprueba.
+- **Props de `FormularioPregunta`:**
+  - `tematicas`: las que se pueden elegir, obtenidas con `useTematicas`.
+  - `textoBoton` y `textoEnviando` (por defecto `Guardando pregunta...`).
+  - `mensajeExito`: confirmación junto al botón; `alCambiar` se llama al editar cualquier campo, por ejemplo para ocultarla.
+  - `alEnviar`: recibe `{ tematicaId, enunciado, opciones, respuestaCorrecta }` y lanza un error si el envío falla.
+- **Durante el envío:** los campos y el enlace de vuelta se bloquean, para que no se salga sin ver la confirmación y se repita la pregunta.
+- **Tras guardar:** se vacían todos los campos salvo la temática y el foco vuelve al enunciado sin mover la vista, para que en móvil se siga viendo la confirmación. Si falla, el foco vuelve al botón y se muestra el error del backend sin perder lo escrito.
+- **Validación en el navegador:** `required`, `minLength` y `maxLength` con los límites de `validarPregunta.js`. No recortan espacios, así que un texto formado solo por espacios lo rechaza el backend.
+- **Limitaciones conocidas:**
+  - Si el token caduca, el backend responde `401`, `useApi` cierra la sesión y se pierde lo escrito. Es poco probable, porque el token dura 7 días.
+  - "Cerrar sesión" y el botón atrás del navegador no se bloquean al guardar: la pregunta se crea, pero no se ve la confirmación. Bloquearlos con `useBlocker` exigiría cambiar `BrowserRouter` por `createBrowserRouter` en toda la aplicación.
 
-`primer-cuestionario` requiere al menos una partida; `nota-perfecta`, nota máxima 10; `racha-3` y `racha-7`, mejor racha de al menos 3 y 7 días; `todas-tematicas`, haber jugado todas las temáticas disponibles; y `puntos-500`, al menos 500 puntos. Los logros no se guardan en una tabla propia: se calculan desde el historial y el progreso, por lo que tampoco se conserva la fecha de desbloqueo. Si en el futuro se añade una temática, quienes ya tenían «Explorador» lo perderán temporalmente y volverá a aparecer en `logrosNuevos` cuando jueguen esa nueva temática.
+`PaginaRevisarPropuestas` (`/docente/propuestas`) pide `GET /api/propuestas` y muestra cada propuesta con `TarjetaPropuesta` (props `propuesta`, `estaRevisando` y `alRevisar(id, estado)`):
 
-**Racha:** cuenta días naturales en hora de Madrid. La primera partida la deja en 1; jugar al día siguiente de la última partida suma 1, jugar el mismo día no la cambia y saltarse un día la reinicia a 1. La racha vigente es 0 si la última partida no fue hoy ni ayer.
-
-**Puntos:** `10 × aciertos × multiplicador`, redondeado al entero, con `multiplicador = min(1 + 0,1 × (racha − 1), 2)`. Con racha de 1 día es ×1 y llega a ×2 con 11 días o más; por ejemplo, 3 aciertos con racha de 4 días dan `30 × 1,3 = 39` puntos.
-
-El progreso se persiste por usuario en `progreso_usuarios`; su esquema y claves se detallan en [Backend](#backend).
-
-`POST /api/corregir` incluye el objeto `gamificacion` en sus respuestas exitosas (véase el [ejemplo de respuesta](#post-apicorregir)). La racha corresponde a la partida recién registrada; el multiplicador se calcula con esa racha y los puntos totales acumulan las partidas anteriores. `logrosNuevos` contiene únicamente los logros que pasan a cumplirse con esa partida. `GET /api/progreso` calcula el estado de los seis logros al consultar el historial y el progreso guardado. `backend/tests/logros.test.js` prueba estas condiciones, el endpoint y los logros nuevos.
-
-`BloqueGamificacion` (`frontend/src/components/BloqueGamificacion.jsx`) muestra en el resumen los puntos ganados en la partida, el multiplicador solo cuando supera ×1 y cada logro nuevo recibido en `gamificacion.logrosNuevos`. El bloque solo aparece cuando la respuesta de corrección incluye `gamificacion`; si `logrosNuevos` aún no está disponible, los puntos y la racha se muestran igualmente sin logros.
+- **Tarjeta:** temática, autor ("un alumno que ya no existe" si se borró su cuenta), enunciado y las cuatro opciones. La correcta se marca en verde y con el texto "Correcta", para no depender solo del color.
+- **Aprobar o rechazar:** llama a `PATCH /api/propuestas/:id`. Si va bien, la tarjeta desaparece y se anuncia el resultado; si falla (por ejemplo, porque otro docente ya la revisó), se muestra el mensaje del backend y se vuelve a pedir la lista.
+- **Foco y botones:** mientras se revisa una propuesta se desactivan los botones de todas, y al terminar el foco pasa al título, porque el botón pulsado puede haber desaparecido.
+- **Sin propuestas:** muestra "No hay propuestas pendientes.".
 
 #### Marcador de progreso y logros
 
-- **`useProgreso()` (`src/contextoProgreso.js`):** devuelve `{ progreso, estaCargando, mensajeError, recargarProgreso }`, donde `progreso` es la respuesta de `GET /api/progreso`. `ProveedorProgreso` envuelve la aplicación dentro de `ProveedorSesion` y solo pide el progreso si la sesión es de un alumno; con un docente o sin sesión `progreso` es `null` y no se hace ninguna petición. Al cambiar de sesión se descartan los datos del usuario anterior.
-- **Actualización al terminar un cuestionario:** `PantallaPregunta` llama a `recargarProgreso()` cuando `POST /api/corregir` responde bien, así la cabecera muestra la nueva racha y los nuevos puntos sin recargar la página.
+- **`useProgreso()` (`src/contextoProgreso.js`):** devuelve `{ progreso, estaCargando, mensajeError, recargarProgreso }`, con `progreso` igual a la respuesta de `GET /api/progreso`. `ProveedorProgreso` solo lo pide si la sesión es de un alumno; si no, vale `null`. Al cambiar de sesión descarta los datos del usuario anterior.
+- **Al terminar un cuestionario:** `PantallaPregunta` llama a `recargarProgreso()` cuando `POST /api/corregir` responde bien, así la cabecera se actualiza sin recargar la página.
 - **`MarcadorProgreso`:** enlace a `/logros` en la cabecera con la racha vigente (`aria-label="Racha de N días"`) y los puntos totales.
-- **`PaginaLogros` y `TarjetaLogro`:** una tarjeta por logro con su nombre, su descripción y el texto "Conseguido" o "Bloqueado", para que el estado no dependa solo del color. Las bloqueadas se atenúan con colores más apagados en lugar de `opacity`, para mantener el contraste del texto. Una columna en móvil, dos desde 640 px y tres desde 900 px.
+- **`BloqueGamificacion`:** en el resumen, los puntos ganados, el multiplicador si supera ×1 y cada logro de `gamificacion.logrosNuevos`. Solo aparece si la corrección incluye `gamificacion`.
+- **`PaginaLogros` y `TarjetaLogro`:** una tarjeta por logro con su nombre, su descripción y "Conseguido" o "Bloqueado", para no depender solo del color. Las bloqueadas usan colores más apagados en lugar de `opacity`, para mantener el contraste. Una columna en móvil, dos desde 640 px y tres desde 900 px.
+
+#### Utilidades compartidas (`src/utils.js`)
+
+- `formatearNota` y `formatearFecha`.
+- `obtenerClaseNota` y `esNotaAprobada`, con los umbrales `NOTA_MINIMA_APROBADO = 5` y `NOTA_MINIMA_ALTA = 8`.
+- `obtenerRutaCuestionario(tematicaId)`: ruta del cuestionario de una temática.
+- `rutaInicioDeRol(rol)`: `/` para el alumno y `/docente` para el docente.
 
 ### Dependencias
 
