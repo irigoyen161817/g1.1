@@ -639,7 +639,7 @@ Ejemplo de cuerpo:
 }
 ```
 
-Ejemplo de respuesta (con el detalle de solo dos preguntas):
+Ejemplo de respuesta (con el detalle de solo una pregunta):
 
 ```json
 {
@@ -665,12 +665,6 @@ Ejemplo de respuesta (con el detalle de solo dos preguntas):
       "respuestaSeleccionada": 0,
       "respuestaCorrecta": 0,
       "esCorrecta": true
-    },
-    {
-      "idPregunta": "preg-fil-02",
-      "respuestaSeleccionada": 2,
-      "respuestaCorrecta": 0,
-      "esCorrecta": false
     }
   ]
 }
@@ -766,7 +760,7 @@ Devuelve lo que muestran el marcador de la cabecera y la pantalla de logros.
 - **Recibe:** nada.
 - **Responde 200:** los puntos acumulados, la racha actual, la mejor racha y los seis logros, indicando cuáles tiene desbloqueados. La racha actual vale 0 si no ha jugado ni hoy ni ayer, aunque la guardada sea mayor, porque la racha se rompe al saltarse un día.
 
-Ejemplo de respuesta:
+Ejemplo de respuesta (con solo dos de los seis logros, que siguen el mismo formato):
 
 ```json
 {
@@ -779,30 +773,6 @@ Ejemplo de respuesta:
       "nombre": "Primeros pasos",
       "descripcion": "Completa tu primer cuestionario",
       "desbloqueado": true
-    },
-    {
-      "id": "nota-perfecta",
-      "nombre": "Matrícula de honor",
-      "descripcion": "Saca un 10 en un cuestionario",
-      "desbloqueado": true
-    },
-    {
-      "id": "racha-3",
-      "nombre": "Constancia",
-      "descripcion": "Mantén una racha de 3 días",
-      "desbloqueado": false
-    },
-    {
-      "id": "racha-7",
-      "nombre": "Imparable",
-      "descripcion": "Mantén una racha de 7 días",
-      "desbloqueado": false
-    },
-    {
-      "id": "todas-tematicas",
-      "nombre": "Explorador",
-      "descripcion": "Completa un cuestionario de cada temática",
-      "desbloqueado": false
     },
     {
       "id": "puntos-500",
