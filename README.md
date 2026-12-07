@@ -80,41 +80,51 @@ El backend y el frontend tienen también sus propios scripts de lint y formato, 
 
 ## Tests
 
-Los tests están en `backend/tests/` y usan el runner nativo de Node.js con supertest, que hace las peticiones HTTP a la aplicación sin levantar el servidor en un puerto. Se ejecutan desde la raíz o desde el backend con `npm test`.
+Los tests son del backend y están en `backend/tests/`. Se ejecutan desde la raíz o desde la carpeta del backend con:
 
-Cada fichero de la API cubre un endpoint y prueba todos los códigos de estado que puede devolver:
+```bash
+npm test
+```
 
-| Fichero                 | Qué prueba                          | Casos                                                           |
-| :---------------------- | :---------------------------------- | :-------------------------------------------------------------- |
-| `autenticacion.test.js` | Registro, login y control de acceso | 200, 201, 400, 401, 403 y 409, y la comprobación de token y rol |
-| `tematicas.test.js`     | Listado de temáticas                | 200                                                             |
-| `preguntas.test.js`     | Preguntas de un cuestionario        | 200 y 404                                                       |
-| `crearPregunta.test.js` | Alta de preguntas del docente       | 201, 400, 401, 403, 404 y 500                                   |
-| `propuestas.test.js`    | Envío de propuestas del alumno      | 201, 400, 401, 403, 404 y 500; las pendientes no se usan        |
-| `propuestas.test.js`    | Listado y revisión de propuestas    | 200, 400, 401, 403, 404 y 500                                   |
-| `corregir.test.js`      | Corrección de un cuestionario       | 200, 400, 401, 403, 404 y 500                                   |
-| `historial.test.js`     | Historial del alumno                | 200, 401 y 403                                                  |
-| `logros.test.js`        | Logros y progreso del alumno        | Condiciones, logros nuevos, racha vigente, 200, 401, 403 y 500  |
-| `persistencia.test.js`  | Base de datos SQLite                | Migraciones, carga inicial sin duplicados y reinicio            |
-| `racha.test.js`         | Cálculo de la racha                 | Funciones puras, sin pasar por la API                           |
-| `puntos.test.js`        | Cálculo de los puntos               | Funciones puras, sin pasar por la API                           |
-| `progreso.test.js`      | Actualización del progreso          | Funciones puras, sin pasar por la API                           |
+Usan el runner que trae Node.js y supertest, que hace peticiones HTTP a la aplicación sin levantar el servidor. Cada test crea su propia aplicación con una base de datos en memoria, así ninguno depende de lo que haya hecho otro.
 
-Cada test crea su propia aplicación con una base de datos en memoria, para no depender del estado de otro test. El número de preguntas por cuestionario y de opciones por pregunta se toma de las constantes que exporta app.js, así los tests no se desincronizan si cambian.
+Hay tres tipos de tests:
 
-`backend/tests/utilidades.js` reúne lo que comparten los tests:
+### Tests de la API
 
-| Utilidad                                          | Qué hace                                                                    |
-| :------------------------------------------------ | :-------------------------------------------------------------------------- |
-| PREGUNTA_VALIDA                                   | Una pregunta válida para crear preguntas o propuestas.                      |
-| crearAplicacionDePrueba                           | Crea la aplicación y cierra su base de datos al terminar el test.           |
-| respuestasDeTematica                              | Prepara las respuestas de un cuestionario con tantos aciertos como se pida. |
-| enviarCorreccion, enviarPregunta, enviarPropuesta | Envían una corrección, una pregunta o una propuesta con el token indicado.  |
-| obtenerHistorial                                  | Pide el historial con el token indicado.                                    |
-| registrarYEntrar                                  | Registra un usuario con el rol indicado, inicia sesión y devuelve su token. |
-| obtenerMetadatosPregunta                          | Lee el estado, el autor y la fecha de creación de una pregunta.             |
-| capturarErroresConsola                            | Ejecuta una acción guardando lo que escribe en la consola de errores.       |
-| comprobarFalloAlGuardarPregunta                   | Simula un fallo de la base de datos y comprueba que la API responde 500.    |
+Hacen peticiones a los endpoints y comprueban tanto la respuesta correcta como cada error que pueden devolver: datos no válidos, falta de sesión, rol equivocado, recursos que no existen y fallos de la base de datos.
+
+- `autenticacion.test.js`: el registro y el login, que el correo se guarda normalizado y la contraseña cifrada, y que se rechazan tokens no válidos y roles equivocados.
+- `tematicas.test.js`: que se listan todas las temáticas sin sus preguntas.
+- `preguntas.test.js`: que las preguntas de un cuestionario llegan sin la respuesta correcta, buscando la temática por id o por nombre.
+- `crearPregunta.test.js`: que el docente puede añadir preguntas y que se aplica cada regla de validación.
+- `propuestas.test.js`: que las propuestas del alumno quedan pendientes y no se usan hasta que un docente las aprueba, y la revisión del docente.
+- `corregir.test.js`: la nota, los puntos y la racha de cada partida, incluidos el cambio de día en Madrid y que no se guarda nada si algo falla.
+- `historial.test.js`: que cada alumno ve solo sus partidas y sus estadísticas.
+- `logros.test.js`: cuándo se consigue cada logro, que la corrección avisa solo de los nuevos y lo que devuelve el endpoint de progreso.
+
+### Tests de la lógica
+
+Prueban las funciones de `backend/logica/` directamente, sin pasar por la API.
+
+- `racha.test.js`: cuándo sube, se mantiene o se reinicia la racha, también en el cambio de año y en el cambio de hora.
+- `puntos.test.js`: que el multiplicador sube 0,1 por día hasta ×2 y que los puntos se redondean.
+- `progreso.test.js`: que el progreso se crea en la primera partida y que acumula puntos y conserva la mejor racha.
+
+### Tests de la base de datos
+
+`persistencia.test.js` comprueba que las migraciones crean y actualizan las tablas sin perder datos, que la carga inicial no duplica nada y que los datos se conservan al cerrar y volver a abrir la base.
+
+### Utilidades compartidas
+
+`backend/tests/utilidades.js` reúne lo que repiten varios tests, para que cada uno solo contenga lo que prueba:
+
+- **Preparar la aplicación:** crear una aplicación de prueba que cierra su base de datos al terminar, y registrar un usuario con un rol e iniciar sesión para tener su token.
+- **Preparar datos:** una pregunta válida y las respuestas de un cuestionario con tantos aciertos como se pida.
+- **Hacer peticiones:** enviar una corrección, una pregunta o una propuesta, y pedir el historial, con el token indicado.
+- **Comprobar fallos:** simular un fallo de la base de datos al guardar una pregunta, comprobar que la API responde 500 y leer lo que se escribió en la consola de errores.
+
+El número de preguntas por cuestionario y de opciones por pregunta se toma de las constantes de app.js, así los tests no se desincronizan si cambian.
 
 ## Calidad y formato del código
 
