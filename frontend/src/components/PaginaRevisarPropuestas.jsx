@@ -18,6 +18,8 @@ function PaginaRevisarPropuestas() {
   const [errorRevision, setErrorRevision] = useState('')
   const [mensajeRevision, setMensajeRevision] = useState('')
   const [estaRevisando, setEstaRevisando] = useState(false)
+  // Mientras se recarga la lista tras un error, una revisión nueva podría quedar pisada por la respuesta antigua
+  const [estaRecargando, setEstaRecargando] = useState(false)
   // Cambiarlo vuelve a lanzar el efecto que pide la lista
   const [numeroRecarga, setNumeroRecarga] = useState(0)
   const referenciaTitulo = useRef(null)
@@ -41,6 +43,7 @@ function PaginaRevisarPropuestas() {
       } finally {
         if (!controlador.signal.aborted) {
           setEstaCargando(false)
+          setEstaRecargando(false)
         }
       }
     }
@@ -62,6 +65,7 @@ function PaginaRevisarPropuestas() {
     } catch (error) {
       // Otro docente puede haberla revisado ya: se recarga la lista para que la pantalla refleje el estado real
       setErrorRevision(error.message)
+      setEstaRecargando(true)
       setNumeroRecarga((numero) => numero + 1)
     } finally {
       setEstaRevisando(false)
@@ -113,7 +117,7 @@ function PaginaRevisarPropuestas() {
                 <TarjetaPropuesta
                   key={propuesta.id}
                   propuesta={propuesta}
-                  estaRevisando={estaRevisando}
+                  estaRevisando={estaRevisando || estaRecargando}
                   alRevisar={revisarPropuesta}
                 />
               ))}
