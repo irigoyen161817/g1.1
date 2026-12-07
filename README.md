@@ -285,15 +285,12 @@ Todas las rutas empiezan por `/api` y envían y reciben JSON.
 
 **Errores de sesión.** Son iguales en todas las rutas protegidas:
 
-| Código | Cuándo                                           | Mensaje                            |
-| :----- | :----------------------------------------------- | :--------------------------------- |
-| 401    | Falta el token, está caducado o se ha manipulado | Debes iniciar sesion               |
-| 403    | El token es de un usuario con otro rol           | No tienes permiso para esta accion |
-
-Ejemplo de respuesta de error (401):
-
-```json
+```jsonc
+// 401
 { "error": "Debes iniciar sesion" }
+
+// 403
+{ "error": "No tienes permiso para esta accion" }
 ```
 
 Cada endpoint se describe a continuación con el mismo esquema: qué hace, qué recibe, qué responde y qué errores puede devolver.
@@ -326,17 +323,20 @@ Ejemplo de respuesta:
 
 Errores:
 
-| Código | Cuándo                                    | Mensaje                                        |
-| :----- | :---------------------------------------- | :--------------------------------------------- |
-| 400    | El nombre no tiene de 2 a 50 caracteres   | El nombre debe tener entre 2 y 50 caracteres   |
-| 400    | El correo no tiene un formato válido      | El correo no es valido                         |
-| 400    | La contraseña tiene menos de 8 caracteres | La contrasena debe tener al menos 8 caracteres |
-| 400    | El rol no es alumno ni docente            | El rol debe ser alumno o docente               |
-| 409    | Ya hay una cuenta con ese correo          | Ya existe una cuenta con ese correo            |
+```jsonc
+// 400
+{ "error": "El nombre debe tener entre 2 y 50 caracteres" }
 
-Ejemplo de respuesta de error (409):
+// 400
+{ "error": "El correo no es valido" }
 
-```json
+// 400
+{ "error": "La contrasena debe tener al menos 8 caracteres" }
+
+// 400
+{ "error": "El rol debe ser alumno o docente" }
+
+// 409
 { "error": "Ya existe una cuenta con ese correo" }
 ```
 
@@ -354,13 +354,8 @@ El mensaje de error es el mismo tanto si el correo no existe como si la contrase
 
 Errores:
 
-| Código | Cuándo                                                                           | Mensaje                         |
-| :----- | :------------------------------------------------------------------------------- | :------------------------------ |
-| 401    | Falta el correo o la contraseña, el correo no existe o la contraseña no coincide | Correo o contrasena incorrectos |
-
-Ejemplo de respuesta de error (401):
-
-```json
+```jsonc
+// 401
 { "error": "Correo o contrasena incorrectos" }
 ```
 
@@ -411,13 +406,8 @@ Ejemplo de respuesta (solo la primera pregunta):
 
 Errores:
 
-| Código | Cuándo                                       | Mensaje                          |
-| :----- | :------------------------------------------- | :------------------------------- |
-| 404    | La temática no existe o no se indica ninguna | La tematica solicitada no existe |
-
-Ejemplo de respuesta de error (404):
-
-```json
+```jsonc
+// 404
 { "error": "La tematica solicitada no existe" }
 ```
 
@@ -431,7 +421,7 @@ El docente añade una pregunta a una temática, y desde ese momento puede salir 
 - **Recibe:** la temática, el enunciado, las cuatro opciones y la posición de la correcta (de 0 a 3).
 - **Responde 201:** la pregunta creada, con su id nuevo (preg- seguido de un identificador aleatorio) y el estado aprobada. Se guarda también quién la ha escrito y cuándo.
 
-Antes de guardarla se quitan los espacios del principio y del final de los textos, y se comprueban las reglas de la tabla de errores en ese orden.
+Antes de guardarla se quitan los espacios del principio y del final de los textos, y se comprueban las reglas en el orden de los errores de abajo.
 
 Ejemplo de cuerpo:
 
@@ -459,23 +449,36 @@ Ejemplo de respuesta:
 
 Errores:
 
-| Código | Cuándo                                             | Mensaje                                                     |
-| :----- | :------------------------------------------------- | :---------------------------------------------------------- |
-| 400    | Falta la temática                                  | Debes indicar la tematica de la pregunta                    |
-| 400    | Falta el enunciado                                 | El enunciado es obligatorio                                 |
-| 400    | El enunciado no tiene de 10 a 300 caracteres       | El enunciado debe tener entre 10 y 300 caracteres           |
-| 400    | No hay exactamente 4 opciones                      | La pregunta debe tener exactamente 4 opciones               |
-| 400    | Alguna opción no es un texto                       | Las opciones deben ser textos                               |
-| 400    | Alguna opción está vacía o pasa de 150 caracteres  | Cada opcion debe tener entre 1 y 150 caracteres             |
-| 400    | Hay opciones repetidas (sin distinguir mayúsculas) | Las opciones no pueden repetirse                            |
-| 400    | La respuesta correcta no es un entero de 0 a 3     | La respuesta correcta debe ser un numero entero entre 0 y 3 |
-| 404    | La temática no existe                              | La tematica solicitada no existe                            |
-| 500    | Falla la base de datos al guardarla                | No se pudo crear la pregunta                                |
+```jsonc
+// 400
+{ "error": "Debes indicar la tematica de la pregunta" }
 
-Ejemplo de respuesta de error (400):
+// 400
+{ "error": "El enunciado es obligatorio" }
 
-```json
+// 400
 { "error": "El enunciado debe tener entre 10 y 300 caracteres" }
+
+// 400
+{ "error": "La pregunta debe tener exactamente 4 opciones" }
+
+// 400
+{ "error": "Las opciones deben ser textos" }
+
+// 400
+{ "error": "Cada opcion debe tener entre 1 y 150 caracteres" }
+
+// 400
+{ "error": "Las opciones no pueden repetirse" }
+
+// 400
+{ "error": "La respuesta correcta debe ser un numero entero entre 0 y 3" }
+
+// 404
+{ "error": "La tematica solicitada no existe" }
+
+// 500
+{ "error": "No se pudo crear la pregunta" }
 ```
 
 ---
@@ -518,13 +521,8 @@ Ejemplo de respuesta:
 
 Errores:
 
-| Código | Cuándo                            | Mensaje                               |
-| :----- | :-------------------------------- | :------------------------------------ |
-| 500    | Falla la base de datos al leerlas | No se pudieron obtener las propuestas |
-
-Ejemplo de respuesta de error (500):
-
-```json
+```jsonc
+// 500
 { "error": "No se pudieron obtener las propuestas" }
 ```
 
@@ -546,16 +544,15 @@ Ejemplo de respuesta:
 
 Errores:
 
-| Código | Cuándo                                                                                  | Mensaje                                     |
-| :----- | :-------------------------------------------------------------------------------------- | :------------------------------------------ |
-| 400    | El estado no es aprobada ni rechazada                                                   | El estado debe ser 'aprobada' o 'rechazada' |
-| 404    | La propuesta no existe o ya se revisó, por ejemplo porque otro docente se ha adelantado | La propuesta no existe o ya fue revisada    |
-| 500    | Falla la base de datos al guardar la revisión                                           | No se pudo revisar la propuesta             |
+```jsonc
+// 400
+{ "error": "El estado debe ser 'aprobada' o 'rechazada'" }
 
-Ejemplo de respuesta de error (404):
-
-```json
+// 404
 { "error": "La propuesta no existe o ya fue revisada" }
+
+// 500
+{ "error": "No se pudo revisar la propuesta" }
 ```
 
 ---
@@ -625,20 +622,27 @@ Ejemplo de respuesta (con el detalle de solo dos preguntas):
 
 Errores:
 
-| Código | Cuándo                                                                      | Mensaje                                                        |
-| :----- | :-------------------------------------------------------------------------- | :------------------------------------------------------------- |
-| 400    | Falta la temática o la lista de respuestas, o no tienen el formato esperado | El cuerpo de la peticion es invalido                           |
-| 400    | Faltan o sobran respuestas (tiene que haber una por pregunta)               | Se esperaban 5 respuestas y se han recibido 3                  |
-| 400    | Hay una pregunta repetida                                                   | Las respuestas contienen preguntas duplicadas                  |
-| 400    | Alguna opción elegida no es un entero de 0 a 3                              | Los indices de respuesta deben ser numeros enteros entre 0 y 3 |
-| 404    | La temática no existe                                                       | La tematica solicitada no existe                               |
-| 404    | Alguna pregunta no existe                                                   | La pregunta solicitada no existe                               |
-| 500    | Falla la base de datos al guardar la partida                                | No se pudo guardar la correccion                               |
+```jsonc
+// 400
+{ "error": "El cuerpo de la peticion es invalido" }
 
-Ejemplo de respuesta de error (400):
-
-```json
+// 400
 { "error": "Se esperaban 5 respuestas y se han recibido 3" }
+
+// 400
+{ "error": "Las respuestas contienen preguntas duplicadas" }
+
+// 400
+{ "error": "Los indices de respuesta deben ser numeros enteros entre 0 y 3" }
+
+// 404
+{ "error": "La tematica solicitada no existe" }
+
+// 404
+{ "error": "La pregunta solicitada no existe" }
+
+// 500
+{ "error": "No se pudo guardar la correccion" }
 ```
 
 ---
@@ -737,13 +741,8 @@ Ejemplo de respuesta:
 
 Errores:
 
-| Código | Cuándo                                     | Mensaje                        |
-| :----- | :----------------------------------------- | :----------------------------- |
-| 500    | Falla la base de datos al leer el progreso | No se pudo obtener el progreso |
-
-Ejemplo de respuesta de error (500):
-
-```json
+```jsonc
+// 500
 { "error": "No se pudo obtener el progreso" }
 ```
 
