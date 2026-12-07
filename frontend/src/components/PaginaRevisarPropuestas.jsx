@@ -75,6 +75,11 @@ function PaginaRevisarPropuestas() {
     }
   }
 
+  const reintentarCarga = () => {
+    setEstaCargando(true)
+    setNumeroRecarga((numero) => numero + 1)
+  }
+
   const evitarSalidaDuranteRevision = (evento) => {
     if (estaRevisando) {
       evento.preventDefault()
@@ -117,11 +122,24 @@ function PaginaRevisarPropuestas() {
           >
             {textoEstado}
           </p>
-          {[errorRevision, errorCarga].filter(Boolean).map((mensaje) => (
-            <p key={mensaje} className="aviso aviso-error" role="alert">
-              {mensaje}
+          {errorRevision && (
+            <p className="aviso aviso-error" role="alert">
+              {errorRevision}
             </p>
-          ))}
+          )}
+          {errorCarga && (
+            <div className="aviso aviso-error" role="alert">
+              <p className="texto-error-carga">{errorCarga}</p>
+              <button
+                className="boton-secundario boton-reintentar-propuestas"
+                type="button"
+                onClick={reintentarCarga}
+                disabled={estaCargando}
+              >
+                Reintentar
+              </button>
+            </div>
+          )}
 
           {propuestas.length > 0 && (
             <section className="lista-propuestas" aria-labelledby="titulo-revisar-propuestas">
