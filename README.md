@@ -619,47 +619,56 @@ flowchart LR
 
 ### Dependencias
 
-| Aplicación | Dependencia                                                 | Uso                                                |
-| :--------- | :---------------------------------------------------------- | :------------------------------------------------- |
-| Backend    | `bcryptjs`                                                  | Cifrado seguro de contraseñas antes de guardarlas. |
-| Backend    | `jsonwebtoken`                                              | Firma y verificación de tokens JWT (`HS256`).      |
-| Backend    | `express`                                                   | Servidor HTTP y API.                               |
-| Backend    | `cors`                                                      | Permite peticiones desde otro origen.              |
-| Backend    | `better-sqlite3`                                            | Motor SQLite local y persistencia de datos.        |
-| Backend    | `nodemon` (desarrollo)                                      | Reinicio automático con `npm run dev`.             |
-| Backend    | `supertest` (desarrollo)                                    | Peticiones HTTP a la API en los tests.             |
-| Frontend   | `react`, `react-dom`                                        | Interfaz de usuario.                               |
-| Frontend   | `react-router-dom`                                          | Sistema de enrutamiento y navegación cliente.      |
-| Frontend   | `vite` (desarrollo)                                         | Servidor de desarrollo, proxy `/api` y build.      |
-| Frontend   | `recharts`                                                  | Gráficos del historial.                            |
-| Frontend   | `@fontsource/hanken-grotesk`, `@fontsource/space-grotesk`   | Fuentes servidas desde el propio proyecto.         |
-| Ambas      | `eslint`, `prettier`, `eslint-config-prettier` (desarrollo) | Calidad y formato del código.                      |
-| Raíz       | `husky` (desarrollo)                                        | Hooks de Git.                                      |
+| Aplicación | Dependencia                                                 | Uso                                           |
+| :--------- | :---------------------------------------------------------- | :-------------------------------------------- |
+| Backend    | `express`                                                   | Servidor HTTP y API.                          |
+| Backend    | `cors`                                                      | Permite peticiones desde otro origen.         |
+| Backend    | `better-sqlite3`                                            | Motor SQLite local y persistencia de datos.   |
+| Backend    | `bcryptjs`                                                  | Cifrado de contraseñas antes de guardarlas.   |
+| Backend    | `jsonwebtoken`                                              | Firma y verificación de tokens JWT (`HS256`). |
+| Backend    | `nodemon` (desarrollo)                                      | Reinicio automático con `npm run dev`.        |
+| Backend    | `supertest` (desarrollo)                                    | Peticiones HTTP a la API en los tests.        |
+| Frontend   | `react`, `react-dom`                                        | Interfaz de usuario.                          |
+| Frontend   | `react-router-dom`                                          | Rutas y navegación en el cliente.             |
+| Frontend   | `recharts`                                                  | Gráficos del historial.                       |
+| Frontend   | `@fontsource/hanken-grotesk`, `@fontsource/space-grotesk`   | Fuentes servidas desde el propio proyecto.    |
+| Frontend   | `vite` (desarrollo)                                         | Servidor de desarrollo, proxy `/api` y build. |
+| Ambas      | `eslint`, `prettier`, `eslint-config-prettier` (desarrollo) | Calidad y formato del código.                 |
+| Raíz       | `husky` (desarrollo)                                        | Hooks de Git.                                 |
 
 ### Decisiones técnicas
 
-- **Persistencia en SQLite con migraciones versionadas:** se utiliza SQLite local embebido mediante `better-sqlite3` para almacenar las temáticas, preguntas, historial y progreso en `backend/datos/eduquest.db` sin requerir servicios externos ni servidores adicionales. El esquema y las claves de `progreso_usuarios` se documentan en el apartado Backend. El esquema se gestiona mediante una lista ordenada de migraciones versionadas y controladas por `PRAGMA user_version`. Si la base de datos está vacía al arrancar, se carga inicialmente desde `datos/preguntas.json`. Los tests utilizan una base en memoria (`:memory:`) para asegurar el aislamiento entre ejecuciones y evitar colisiones de estado.
-- **Fecha inyectable para los tests:** `crearAplicacion({ obtenerAhora })` permite fijar la hora en los tests; por defecto usa la hora real. La misma marca temporal se usa para la racha y el historial de la partida.
-- **Actualización de gamificación e historial transaccional:** al corregir, el progreso y el historial se calculan y escriben dentro de una transacción SQLite, de modo que una escritura fallida no deje puntos o racha guardados sin su partida.
-- **5 preguntas aleatorias por cuestionario:** la constante `PREGUNTAS_POR_CUESTIONARIO` de `backend/app.js` fija cuántas preguntas sirve `GET /api/preguntas` y cuántas respuestas exige `POST /api/corregir`. Así cada partida es distinta aunque se repita la temática, y una temática puede tener más preguntas en `preguntas.json` sin dejar de poder corregirse. El backend nunca envía la respuesta correcta al cliente, solo en la corrección.
-- **Validación de preguntas en una función común del backend:** `validarDatosPregunta` (`backend/logica/validarPregunta.js`) concentra las reglas de una pregunta nueva para que las preguntas de los docentes y las propuestas de los alumnos sigan las mismas. El frontend no las repite: muestra el error que devuelve el backend.
-- **Aplicación separada del arranque (`app.js` e `index.js`):** `crearAplicacion()` monta las rutas sin hacer `listen`, así los tests usan la aplicación con `supertest` sin ocupar un puerto. Cada instancia crea su propio historial y abre su propia base de datos (usando `:memory:` en los tests), de modo que cada prueba parte de un estado vacío; el servidor real crea una sola aplicación, así que su comportamiento no cambia.
-- **Días de racha en hora de Madrid, restados en UTC:** la racha se cuenta por días naturales de España y no del servidor. Para restar días, cada fecha local se convierte a medianoche UTC, donde todos los días duran 24 h, así el cambio de hora no altera la cuenta.
+#### Backend
+
+- **SQLite con migraciones versionadas:** `better-sqlite3` guarda todos los datos en un fichero local, sin servicios externos. El esquema se crea con una lista ordenada de migraciones controladas por `PRAGMA user_version`, y si la base está vacía al arrancar se carga desde `datos/preguntas.json`.
+- **Aplicación separada del arranque (`app.js` e `index.js`):** `crearAplicacion()` monta las rutas sin hacer `listen`, así los tests usan `supertest` sin ocupar un puerto. Cada instancia abre su propia base de datos (`:memory:` en los tests), de modo que cada prueba parte de un estado vacío.
+- **Fecha inyectable:** `crearAplicacion({ obtenerAhora })` permite fijar la hora en los tests; por defecto usa la real. La misma marca temporal sirve para la racha y para el historial de la partida.
+- **Corrección en una transacción:** el progreso y el historial se escriben en una transacción SQLite, para que un fallo no deje puntos o racha guardados sin su partida.
+- **5 preguntas aleatorias por cuestionario:** `PREGUNTAS_POR_CUESTIONARIO` fija cuántas preguntas sirve `GET /api/preguntas` y cuántas respuestas exige `POST /api/corregir`. Cada partida es distinta aunque se repita la temática, y el backend solo envía la respuesta correcta en la corrección.
+- **Validación de preguntas en una función común:** `validarDatosPregunta` aplica las mismas reglas a las preguntas de los docentes y a las propuestas de los alumnos. El frontend no las repite: muestra el error del backend.
+- **Días de racha en hora de Madrid, restados en UTC:** la racha cuenta días naturales de España, no del servidor. Para restar días, cada fecha local se pasa a medianoche UTC, donde todos los días duran 24 h, así el cambio de hora no altera la cuenta.
+- **Autenticación sin estado con JWT:** los tokens se firman con `HS256` y `CLAVE_JWT` y caducan a los 7 días, sin guardar sesiones en el servidor; las contraseñas se cifran con `bcryptjs`. Como limitación conocida, el registro permite elegir el rol `docente` sin invitación ni aprobación.
+
+#### Frontend
+
 - **Proxy de Vite en lugar de URLs absolutas:** el frontend llama a `/api/...` y Vite lo reenvía al backend, así no hay que configurar la URL del backend en el cliente.
-- **Enrutamiento declarativo con `react-router-dom`:** cada pantalla dispone de su propia URL (`/`, `/cuestionario/:tematicaId`, `/historial`), lo que permite recargar la página directamente y utilizar el historial del navegador ("atrás" / "adelante").
+- **Enrutamiento declarativo con `react-router-dom`:** cada pantalla tiene su propia URL (ver la tabla de [rutas](#rutas)), así se puede recargar y usar "atrás" y "adelante" del navegador.
+- **Todas las peticiones pasan por `useApi`:** centraliza el token y el cierre de sesión ante un `401`, así proteger una ruta del backend no obliga a tocar cada componente. Al arrancar se descartan los tokens caducados leyendo su `exp`, para no mostrar como iniciada una sesión que el backend va a rechazar.
+- **Progreso en un contexto compartido:** el resumen del cuestionario no cambia de ruta, así que guardar el progreso en `ProveedorProgreso` permite actualizar el marcador al terminar la partida. `/logros` usa los datos ya cargados sin otra petición.
+- **Repetir suspendidos desde el historial:** cada partida suspendida (según `esNotaAprobada`) tiene un botón "Repetir" con `aria-label` que lleva al cuestionario de su temática sin pasar por el selector.
 - **Máximo de 10 partidas recientes:** el historial no está paginado y crece con cada cuestionario, así que el panel limita la lista (`MAXIMO_PARTIDAS_RECIENTES` en `PanelHistorial.jsx`).
-- **Un CSS por componente:** cada componente lleva sus estilos y media queries, y los colores repetidos se centralizan en variables globales para no duplicar valores.
-- **Variables de "Cognitive Clarity" con ámbito en `.vista-diseno`:** así el nuevo diseño se aplica solo a temáticas e historial sin cambiar el resto de pantallas.
+- **Un CSS por componente:** cada componente lleva sus estilos y media queries, y los colores repetidos se centralizan en variables globales.
+- **Variables de "Cognitive Clarity" con ámbito en `.vista-diseno`:** el diseño se aplica a todas las pantallas salvo el cuestionario, sin afectar a sus estilos.
 - **Fuentes locales con `@fontsource`:** evitan peticiones a servicios externos.
 - **Etiquetas de los gráficos en varias líneas:** el texto SVG no hace saltos de línea, así que los nombres largos de las temáticas se dividen para que no se solapen en móvil.
-- **Diseño mobile first con puntos de ruptura de 640 y 900 px:** los estilos base de los componentes se definen para móvil sin `@media (max-width)`. Las adaptaciones para pantallas más anchas se introducen progresivamente con `@media (min-width: 640px)` y `@media (min-width: 900px)`, garantizando que no haya desplazamiento horizontal a partir de 320–360 px y que los botones mantengan al menos 44 px de altura en móvil.
-- **Arranque único sin dependencias (`scripts/iniciar.js`):** funciona en un clon recién hecho antes de instalar nada. Al terminar detiene ambos servidores (en Windows con `taskkill /T` y en macOS/Linux con grupos de procesos) para no dejar puertos ocupados.
-- **Repetición de exámenes suspendidos desde el historial:** la función utilitaria `esNotaAprobada` de `src/utils.js` delimita las notas aprobadas. En la lista de partidas recientes de `PanelHistorial`, cada partida suspendida muestra un botón "Repetir" con `<Link>` accesible mediante `aria-label` que navega directamente a la ruta generada por `obtenerRutaCuestionario`, facilitando al estudiante volver a realizar el cuestionario de esa temática sin pasar por el selector inicial.
-- **Migración de GitLab a GitHub:** el repositorio, las issues, las etiquetas y los milestones se trasladaron a GitHub conservando la numeración de las issues, para que las referencias `#N` de los commits sigan siendo válidas. El pipeline de GitLab CI se sustituyó por un workflow de GitHub Actions con los mismos pasos, y la rama `main` está protegida: exige pull request con una aprobación y el CI en verde.
-- **Autenticación stateless con JWT (7 días) y limitación conocida de roles:** los tokens se firman con `HS256` mediante `CLAVE_JWT` y caducan a los 7 días, evitando almacenar sesiones en el servidor; las contraseñas se cifran con `bcryptjs`. Como limitación conocida de esta primera iteración, el endpoint de registro permite elegir libremente el rol `docente` sin código de invitación ni aprobación previa.
-- **Progreso en un contexto compartido:** la cabecera se monta en cada pantalla, pero el resumen del cuestionario no cambia de ruta. Guardar el progreso en `ProveedorProgreso` permite que el marcador se actualice al terminar la partida y que `/logros` muestre los datos ya cargados sin otra petición.
-- **Todas las peticiones pasan por `useApi`:** centraliza el envío del token y el cierre de la sesión ante un 401, para que proteger rutas en el backend no obligue a tocar cada componente. El frontend descarta al arrancar los tokens caducados leyendo su `exp`, sin verificar la firma: así no se muestra como iniciada una sesión que el backend va a rechazar.
+- **Mobile first con puntos de ruptura de 640 y 900 px:** los estilos base son los de móvil, sin `@media (max-width)`, y las pantallas anchas se adaptan con `@media (min-width: 640px)` y `@media (min-width: 900px)`. No hay desplazamiento horizontal desde 320 px y los botones miden al menos 44 px de alto en móvil.
+
+#### Calidad y repositorio
+
+- **Arranque único sin dependencias (`scripts/iniciar.js`):** funciona en un clon recién hecho antes de instalar nada. Al terminar detiene los dos servidores (`taskkill /T` en Windows y grupos de procesos en macOS y Linux) para no dejar puertos ocupados.
+- **Formato y lint comprobados en cada commit y en el CI:** los hooks de Husky y GitHub Actions ejecutan las mismas comprobaciones, así un error se detecta antes de subirlo y no puede llegar a `main`.
+- **Migración de GitLab a GitHub:** el repositorio, las issues, las etiquetas y los milestones se trasladaron conservando la numeración de las issues, para que las referencias `#N` de los commits sigan siendo válidas. GitLab CI se sustituyó por GitHub Actions con los mismos pasos, y `main` exige pull request con una aprobación y el CI en verde.
 
 ## Flujo de contribución
 
-El repositorio está alojado en GitHub: https://github.com/irigoyen161817/g1.1. Las ramas, commits y pull requests deben seguir las reglas definidas en `CONTRIBUTING.md`. Todo cambio debe revisarse mediante una pull request antes de incorporarse a `main`.
+El repositorio está alojado en GitHub: https://github.com/irigoyen161817/g1.1. Las ramas, commits y pull requests siguen las reglas de `CONTRIBUTING.md`, y todo cambio se revisa mediante una pull request antes de incorporarse a `main`.
