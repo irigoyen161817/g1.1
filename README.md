@@ -210,19 +210,95 @@ app.js también exporta dos constantes que usan las validaciones y los tests: PR
 
 #### Base de datos
 
-Solo los repositorios de `backend/baseDatos/` acceden a la base de datos, que tiene estas tablas:
+Los datos se guardan en una base SQLite de un solo fichero, `backend/datos/eduquest.db`, que se crea sola al arrancar el backend por primera vez. Solo los repositorios de `backend/baseDatos/` la leen y la escriben; el resto del backend les pide los datos a ellos.
 
-- **tematicas:** el id, el nombre, la descripción y la ruta del logo de cada temática.
-- **preguntas:** el id, la temática a la que pertenece, el enunciado, las opciones (guardadas como un array en JSON) y la posición de la correcta. Además:
-  - El estado: aprobada (por defecto), pendiente o rechazada. Solo las aprobadas salen en los cuestionarios y se aceptan al corregir.
-  - El autor, que se queda vacío si se borra su cuenta.
-  - La fecha de creación, en formato ISO 8601. Las preguntas anteriores a esta columna recibieron una al migrar.
-  - Dos índices, para buscar rápido las preguntas de una temática por estado y las propuestas pendientes por fecha.
-- **historial:** cada partida terminada, con la fecha, la temática y su nombre, el alumno, los aciertos, el total de preguntas y la nota. Cada alumno solo ve sus partidas; las jugadas antes de que existieran las cuentas no tienen alumno y no se muestran a nadie.
-- **progreso_usuarios:** una fila por alumno con sus puntos totales, su racha actual, su mejor racha y la fecha de su última partida.
-- **usuarios:** el id, el nombre, el correo (único y guardado en minúsculas), la contraseña cifrada con bcryptjs, el rol (alumno o docente) y la fecha de alta.
+Tiene cinco tablas: dos con el contenido de los cuestionarios (temáticas y preguntas), una con las cuentas (usuarios) y dos con la actividad de cada alumno (historial y progreso).
 
-Las relaciones entre tablas son claves foráneas: las preguntas y el historial apuntan a su temática, y las preguntas, el historial y el progreso apuntan a su usuario.
+```mermaid
+erDiagram
+  tematicas ||--o{ preguntas : "contiene"
+  tematicas ||--o{ historial : "se juega en"
+  usuarios |o--o{ preguntas : "escribe"
+  usuarios |o--o{ historial : "juega"
+  usuarios ||--o| progreso_usuarios : "acumula"
+
+  tematicas {
+    text id PK
+    text nombre
+    text descripcion
+    text logo
+  }
+  preguntas {
+    text id PK
+    text id_tematica FK
+    text enunciado
+    text opciones
+    integer respuesta_correcta
+    text estado
+    integer id_usuario FK
+    text fecha_creacion
+  }
+  usuarios {
+    integer id PK
+    text nombre
+    text correo
+    text hash_contrasena
+    text rol
+    text fecha_creacion
+  }
+  historial {
+    text id PK
+    text fecha
+    text id_tematica FK
+    text nombre_tematica
+    integer id_usuario FK
+    integer aciertos
+    integer total
+    real nota
+  }
+  progreso_usuarios {
+    integer id_usuario PK
+    integer puntos_totales
+    integer racha_actual
+    integer mejor_racha
+    text fecha_ultima_partida
+  }
+```
+
+| Tabla             | Qué guarda                                             | Cuándo se escribe                                                                      |
+| :---------------- | :----------------------------------------------------- | :------------------------------------------------------------------------------------- |
+| tematicas         | Las temáticas de los cuestionarios                     | Solo en la carga inicial                                                               |
+| preguntas         | Las preguntas de cada temática, también las propuestas | En la carga inicial, cuando un docente añade una y cuando un alumno propone otra       |
+| usuarios          | Las cuentas de alumnos y docentes                      | Al registrarse                                                                         |
+| historial         | Una fila por cada cuestionario terminado               | Al corregir un cuestionario                                                            |
+| progreso_usuarios | Una fila por alumno, con sus puntos y su racha         | Al corregir un cuestionario: se crea en la primera partida y se actualiza en las demás |
+
+**Temáticas y preguntas**
+
+- **Opciones:** las cuatro se guardan juntas, como un array en JSON. La respuesta correcta es la posición de una de ellas, de 0 a 3.
+- **Estado de una pregunta:** las de la carga inicial y las que añade un docente nacen aprobadas; las que propone un alumno nacen pendientes, y un docente las pasa a aprobadas o rechazadas. Solo las aprobadas salen en los cuestionarios y se aceptan al corregir.
+- **Autor:** las preguntas de la carga inicial no tienen autor. Si se borra la cuenta del autor, la pregunta se conserva sin autor.
+- **Índices:** aceleran las dos consultas más frecuentes: las preguntas aprobadas de una temática (al servir un cuestionario) y las propuestas pendientes por fecha (al revisarlas).
+
+**Usuarios y actividad**
+
+- **Usuarios:** el correo es único y se guarda en minúsculas, la contraseña se guarda cifrada con bcryptjs y la propia base solo admite los roles alumno y docente.
+- **Historial:** además de la temática, guarda una copia de su nombre, la nota y los aciertos sobre el total. Cada alumno solo ve sus partidas; las jugadas antes de que existieran las cuentas no tienen alumno y no se muestran a nadie.
+- **Progreso:** guarda los puntos acumulados, la racha actual, la mejor racha y el día de la última partida, que sirve para saber si la racha sigue viva. Los logros no se guardan: se calculan a partir del historial y del progreso.
+- **Fechas:** todas se guardan como texto en formato ISO 8601 (por ejemplo, 2026-12-01T09:15:00.000Z).
+
+**Cómo se crea y se actualiza el esquema**
+
+Al arrancar, el backend aplica en orden las migraciones de `backend/baseDatos/migraciones.js` que aún no tenga la base, y SQLite recuerda cuál fue la última. Así una base antigua se pone al día sin perder datos. Si después la base sigue sin temáticas, se cargan las de `backend/datos/preguntas.json` con sus preguntas.
+
+| Versión | Qué cambia                                                                             |
+| :------ | :------------------------------------------------------------------------------------- |
+| 1       | Crea las tablas de temáticas, preguntas e historial                                    |
+| 2       | Crea la tabla de usuarios                                                              |
+| 3       | Asigna cada partida del historial a un alumno                                          |
+| 4       | Crea la tabla de progreso de cada alumno                                               |
+| 5       | Añade a las preguntas su estado, su autor y su fecha de creación, y los índices nuevos |
+| 6       | Completa la fecha y los índices en las bases que ya tenían la versión 5                |
 
 #### API
 
