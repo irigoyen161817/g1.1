@@ -195,6 +195,7 @@ g1.1/
 │       ├── components/         un .jsx y un .css por componente
 │       ├── index.css           reset, variables globales, botones y avisos
 │       └── vistaDiseno.css     variables del diseño "Cognitive Clarity"
+├── docs/                       esquema de la base de datos
 ├── scripts/                    arranque único y validadores de los hooks
 ├── .github/                    workflow de CI y plantilla de pull request
 ├── .husky/                     hooks de Git
@@ -214,57 +215,7 @@ Los datos se guardan en una base SQLite de un solo fichero, `backend/datos/eduqu
 
 Tiene cinco tablas: dos con el contenido de los cuestionarios (temáticas y preguntas), una con las cuentas (usuarios) y dos con la actividad de cada alumno (historial y progreso).
 
-```mermaid
-classDiagram
-  direction LR
-  tematicas --> preguntas : contiene
-  tematicas --> historial : se juega en
-  usuarios --> preguntas : escribe
-  usuarios --> historial : juega
-  usuarios --> progreso_usuarios : acumula
-
-  class tematicas {
-    text id PK
-    text nombre
-    text descripcion
-    text logo
-  }
-  class preguntas {
-    text id PK
-    text id_tematica FK
-    text enunciado
-    text opciones
-    integer respuesta_correcta
-    text estado
-    integer id_usuario FK
-    text fecha_creacion
-  }
-  class usuarios {
-    integer id PK
-    text nombre
-    text correo
-    text hash_contrasena
-    text rol
-    text fecha_creacion
-  }
-  class historial {
-    text id PK
-    text fecha
-    text id_tematica FK
-    text nombre_tematica
-    integer id_usuario FK
-    integer aciertos
-    integer total
-    real nota
-  }
-  class progreso_usuarios {
-    integer id_usuario PK
-    integer puntos_totales
-    integer racha_actual
-    integer mejor_racha
-    text fecha_ultima_partida
-  }
-```
+![Esquema de la base de datos](docs/esquema-base-datos.svg)
 
 | Tabla             | Qué guarda                                             | Cuándo se escribe                                                                      |
 | :---------------- | :----------------------------------------------------- | :------------------------------------------------------------------------------------- |
