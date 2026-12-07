@@ -14,6 +14,7 @@ function PaginaNuevaPregunta({
   descripcion = 'Completa el enunciado y sus cuatro opciones de respuesta.',
   textoBoton = 'Añadir pregunta',
   textoEnviando,
+  textoSinTematicas = 'No hay temáticas disponibles para añadir preguntas.',
   obtenerMensajeExito = (nombreTematica) => `Pregunta añadida a ${nombreTematica}`,
 }) {
   const peticion = useApi()
@@ -50,7 +51,7 @@ function PaginaNuevaPregunta({
   if (estaCargando) {
     textoEstado = 'Cargando temáticas...'
   } else if (!mensajeError && tematicas.length === 0) {
-    textoEstado = 'No hay temáticas disponibles.'
+    textoEstado = textoSinTematicas
   }
 
   return (
