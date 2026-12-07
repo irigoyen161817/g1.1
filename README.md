@@ -214,55 +214,21 @@ Los datos se guardan en una base SQLite de un solo fichero, `backend/datos/eduqu
 
 Tiene cinco tablas: dos con el contenido de los cuestionarios (temáticas y preguntas), una con las cuentas (usuarios) y dos con la actividad de cada alumno (historial y progreso).
 
-```mermaid
-erDiagram
-  tematicas ||--o{ preguntas : "contiene"
-  tematicas ||--o{ historial : "se juega en"
-  usuarios |o--o{ preguntas : "escribe"
-  usuarios |o--o{ historial : "juega"
-  usuarios ||--o| progreso_usuarios : "acumula"
+Cada flecha va de una tabla a otra que depende de ella y se lee como una frase: por ejemplo, "una temática tiene muchas preguntas".
 
-  tematicas {
-    text id PK
-    text nombre
-    text descripcion
-    text logo
-  }
-  preguntas {
-    text id PK
-    text id_tematica FK
-    text enunciado
-    text opciones
-    integer respuesta_correcta
-    text estado
-    integer id_usuario FK
-    text fecha_creacion
-  }
-  usuarios {
-    integer id PK
-    text nombre
-    text correo
-    text hash_contrasena
-    text rol
-    text fecha_creacion
-  }
-  historial {
-    text id PK
-    text fecha
-    text id_tematica FK
-    text nombre_tematica
-    integer id_usuario FK
-    integer aciertos
-    integer total
-    real nota
-  }
-  progreso_usuarios {
-    integer id_usuario PK
-    integer puntos_totales
-    integer racha_actual
-    integer mejor_racha
-    text fecha_ultima_partida
-  }
+```mermaid
+flowchart LR
+  tematicas["tematicas<br/>(temáticas)"]
+  preguntas["preguntas<br/>(preguntas y propuestas)"]
+  usuarios["usuarios<br/>(cuentas)"]
+  historial["historial<br/>(partidas terminadas)"]
+  progreso["progreso_usuarios<br/>(puntos y racha)"]
+
+  tematicas -->|"tiene muchas"| preguntas
+  tematicas -->|"aparece en muchas"| historial
+  usuarios -->|"escribe muchas"| preguntas
+  usuarios -->|"juega muchas"| historial
+  usuarios -->|"tiene un"| progreso
 ```
 
 | Tabla             | Qué guarda                                             | Cuándo se escribe                                                                      |
