@@ -2,6 +2,22 @@
 
 Proyecto de desarrollo de la asignatura GPI1. EduQuest es una aplicación de cuestionarios por temáticas: el usuario elige una temática, responde a sus preguntas, recibe la corrección con su nota y puede consultar su historial y sus estadísticas.
 
+## Índice
+
+- [Requisitos](#requisitos)
+- [Inicio rápido](#inicio-rápido)
+- [Configuración](#configuración)
+- [Otros comandos](#otros-comandos)
+- [Tests](#tests)
+- [Calidad y formato del código](#calidad-y-formato-del-código)
+- [Arquitectura base](#arquitectura-base)
+  - [Estructura de carpetas](#estructura-de-carpetas)
+  - [Backend](#backend): [base de datos](#base-de-datos), [API](#api) y [racha, puntos y logros](#racha-puntos-y-logros)
+  - [Frontend](#frontend): [rutas](#rutas), [sesión](#sesión-e-inicio-de-sesión), [preguntas y propuestas](#preguntas-y-propuestas) y [progreso](#marcador-de-progreso-y-logros)
+  - [Dependencias](#dependencias)
+  - [Decisiones técnicas](#decisiones-técnicas)
+- [Flujo de contribución](#flujo-de-contribución)
+
 ## Requisitos
 
 - Node.js 22 o superior.
@@ -15,12 +31,12 @@ Desde la raíz del repositorio, con solo Node.js instalado:
 npm start
 ```
 
-Este comando instala o actualiza las dependencias de la raíz, `backend` y `frontend`, y después levanta los dos servidores en modo desarrollo en la misma terminal, con la salida de cada uno etiquetada como `[backend]` o `[frontend]`:
+Este comando instala o actualiza las dependencias de la raíz, `backend` y `frontend`, y después levanta los dos servidores en modo desarrollo en la misma terminal. La salida de cada uno aparece etiquetada como `[backend]` o `[frontend]`:
 
 - Backend: `http://localhost:3000`
 - Frontend: `http://localhost:5173`
 
-Pulsa `Ctrl+C` para detener los dos a la vez. Si uno de ellos se detiene de forma inesperada, el otro también se detiene. Se puede volver a ejecutar en cualquier momento, por ejemplo después de cambiar de rama, para sincronizar las dependencias con los `package-lock.json`.
+Pulsa `Ctrl+C` para detener los dos a la vez; si uno se detiene de forma inesperada, el otro también se detiene. Se puede volver a ejecutar en cualquier momento, por ejemplo después de cambiar de rama, para sincronizar las dependencias con los `package-lock.json`.
 
 ### Ejecución por separado
 
@@ -40,12 +56,12 @@ npm run dev
 
 ## Configuración
 
-| Elemento          | Dónde                     | Valor por defecto           | Descripción                                                                                                                               |
-| :---------------- | :------------------------ | :-------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
-| `PUERTO`          | Variable de entorno       | `3000`                      | Puerto en el que escucha el backend.                                                                                                      |
-| `RUTA_BASE_DATOS` | Variable de entorno       | `backend/datos/eduquest.db` | Ruta al fichero de base de datos SQLite local donde se persisten los datos.                                                               |
-| Proxy `/api`      | `frontend/vite.config.js` | `http://localhost:3000`     | En desarrollo, Vite reenvía al backend todas las peticiones que empiezan por `/api`, así que el frontend usa rutas relativas sin CORS.    |
-| `CLAVE_JWT`       | Variable de entorno       | _(clave de desarrollo)_     | Clave secreta con la que se firman y verifican los tokens JWT. Definir en producción; si falta, se usa una clave de desarrollo con aviso. |
+| Elemento          | Dónde                     | Valor por defecto           | Descripción                                                           |
+| :---------------- | :------------------------ | :-------------------------- | :-------------------------------------------------------------------- |
+| `PUERTO`          | Variable de entorno       | `3000`                      | Puerto en el que escucha el backend.                                  |
+| `RUTA_BASE_DATOS` | Variable de entorno       | `backend/datos/eduquest.db` | Fichero de la base de datos SQLite local.                             |
+| `CLAVE_JWT`       | Variable de entorno       | _(clave de desarrollo)_     | Firma de los tokens JWT. Definirla en producción; si falta, se avisa. |
+| Proxy `/api`      | `frontend/vite.config.js` | `http://localhost:3000`     | Vite reenvía al backend las peticiones a `/api`.                      |
 
 Si cambias `PUERTO`, actualiza también el `target` del proxy en `frontend/vite.config.js`.
 
@@ -64,44 +80,54 @@ Si cambias `PUERTO`, actualiza también el `target` del proxy en `frontend/vite.
 
 ## Tests
 
-Los tests de la API están en `backend/tests/` y usan el runner nativo de Node.js (`node:test`) con `supertest`, que hace las peticiones HTTP a la aplicación sin levantar el servidor en un puerto. Se ejecutan desde la raíz o desde `backend` con:
+Los tests están en `backend/tests/` y usan el runner nativo de Node.js (`node:test`) con `supertest`, que hace las peticiones HTTP a la aplicación sin levantar el servidor en un puerto. Se ejecutan desde la raíz o desde `backend` con `npm test`.
 
-```bash
-npm test
-```
+Cada fichero de la API cubre un endpoint y prueba todos los códigos de estado que puede devolver:
 
-Cada fichero `*.test.js` de la API cubre un endpoint y prueba todos los códigos de estado que puede devolver; `persistencia.test.js` prueba la base de datos:
+| Fichero                 | Endpoint o módulo                    | Casos                                                                  |
+| :---------------------- | :----------------------------------- | :--------------------------------------------------------------------- |
+| `autenticacion.test.js` | `POST /api/auth/registro` y `/login` | `200`, `201`, `400`, `401`, `403`, `409` y middleware de JWT y roles   |
+| `tematicas.test.js`     | `GET /api/tematicas`                 | `200`                                                                  |
+| `preguntas.test.js`     | `GET /api/preguntas`                 | `200` y `404`                                                          |
+| `crearPregunta.test.js` | `POST /api/preguntas`                | `201`, `400`, `401`, `403`, `404` y `500`                              |
+| `propuestas.test.js`    | `POST /api/propuestas`               | `201`, `400`, `401`, `403`, `404` y `500`; no se sirven ni se corrigen |
+| `propuestas.test.js`    | `GET` y `PATCH /api/propuestas`      | `200`, `400`, `401`, `403`, `404` y `500`                              |
+| `corregir.test.js`      | `POST /api/corregir`                 | `200`, `400`, `401`, `403`, `404` y `500`                              |
+| `historial.test.js`     | `GET /api/historial`                 | `200`, `401` y `403`                                                   |
+| `logros.test.js`        | Logros y `GET /api/progreso`         | Condiciones, logros nuevos, racha vigente, `200`, `401`, `403` y `500` |
+| `persistencia.test.js`  | Base de datos SQLite                 | Migraciones (`user_version`), carga inicial sin duplicados y reinicio  |
+| `racha.test.js`         | `logica/racha.js`                    | Funciones puras, sin pasar por la API                                  |
+| `puntos.test.js`        | `logica/puntos.js`                   | Funciones puras, sin pasar por la API                                  |
+| `progreso.test.js`      | `logica/progreso.js`                 | Funciones puras, sin pasar por la API                                  |
 
-| Fichero                 | Endpoint o módulo                       | Casos                                                                                                                                                                                 |
-| :---------------------- | :-------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `tematicas.test.js`     | `GET /api/tematicas`                    | `200`                                                                                                                                                                                 |
-| `preguntas.test.js`     | `GET /api/preguntas`                    | `200` y `404`                                                                                                                                                                         |
-| `crearPregunta.test.js` | `POST /api/preguntas`                   | `201`, `400`, `401`, `403`, `404` y `500`                                                                                                                                             |
-| `corregir.test.js`      | `POST /api/corregir`                    | `200`, `400`, `401`, `403`, `404` y `500`                                                                                                                                             |
-| `propuestas.test.js`    | `POST`, `GET` y `PATCH /api/propuestas` | Envío (`201`, `400`, `401`, `403`, `404` y `500`; las pendientes no se sirven ni corrigen), listado de pendientes y aprobación o rechazo (`200`, `400`, `401`, `403`, `404` y `500`). |
-| `historial.test.js`     | `GET /api/historial`                    | `200`, `401` y `403`                                                                                                                                                                  |
-| `logros.test.js`        | Logros y `GET /api/progreso`            | Condiciones y umbrales, logros nuevos, racha vigente y `GET /api/progreso` (`200`, `401`, `403`, `500`).                                                                              |
-| `persistencia.test.js`  | Persistencia y SQLite                   | Migraciones (`user_version`), carga inicial sin duplicados y reinicio.                                                                                                                |
-| `autenticacion.test.js` | `POST /api/auth/registro`, `/login`     | `201`, `200`, `400`, `401`, `403`, `409` y middleware de verificación de JWT.                                                                                                         |
+Cada test crea su propia aplicación con una base de datos en memoria, para no depender del estado de otro test. Toman el número de preguntas por cuestionario y de opciones por pregunta de las constantes que exporta `app.js` (`PREGUNTAS_POR_CUESTIONARIO` y `OPCIONES_POR_PREGUNTA`), así no se desincronizan si cambian.
 
-`racha.test.js` y `puntos.test.js` prueban las funciones puras de `backend/logica/` sin pasar por la API.
+`tests/utilidades.js` reúne lo que comparten:
 
-Cada test crea su propia aplicación con `crearAplicacion()`, con el historial vacío, para no depender del estado de otro test. `tests/utilidades.js` reúne las funciones compartidas:
-
-- `respuestasDeTematica(tematicaId, { correctas })`: genera un cuerpo válido para `POST /api/corregir` con tantas respuestas acertadas como indique `correctas` y el resto falladas. Lanza un error si la temática no existe en `datos/preguntas.json`.
-- `enviarCorreccion(aplicacion, cuerpo, token)`: envía el cuerpo a `POST /api/corregir` de esa aplicación, adjuntando `Authorization: Bearer <token>` si se indica.
-- `obtenerHistorial(aplicacion, token)`: consulta `GET /api/historial` adjuntando `Authorization: Bearer <token>` si se indica.
-- `registrarYEntrar(aplicacion, { rol, correo })`: registra un usuario de prueba con el rol indicado, hace login y devuelve `{ token, usuario }`. Sirve para obtener un token válido en los tests de endpoints protegidos.
-
-Los tests toman el número de preguntas por cuestionario y de opciones por pregunta de las constantes que exporta `app.js` (`PREGUNTAS_POR_CUESTIONARIO` y `OPCIONES_POR_PREGUNTA`), así no se desincronizan si cambian.
+| Utilidad                                                      | Qué hace                                                                                    |
+| :------------------------------------------------------------ | :------------------------------------------------------------------------------------------ |
+| `PREGUNTA_VALIDA`                                             | Cuerpo válido para crear una pregunta o una propuesta.                                      |
+| `crearAplicacionDePrueba(t, opciones)`                        | Crea la aplicación y cierra su base de datos al terminar el test.                           |
+| `respuestasDeTematica(tematicaId, { correctas })`             | Cuerpo para `POST /api/corregir` con `correctas` aciertos y el resto fallos.                |
+| `enviarCorreccion`, `enviarPregunta`, `enviarPropuesta`       | Envían un cuerpo a `POST /api/corregir`, `/api/preguntas` o `/api/propuestas` con el token. |
+| `obtenerHistorial(aplicacion, token)`                         | Consulta `GET /api/historial` con el token.                                                 |
+| `registrarYEntrar(aplicacion, { rol, correo })`               | Registra un usuario, inicia sesión y devuelve `{ token, usuario }`.                         |
+| `obtenerMetadatosPregunta(baseDatos, idPregunta)`             | Lee el estado, el autor y la fecha de creación de una pregunta.                             |
+| `capturarErroresConsola(accion)`                              | Ejecuta la acción capturando `console.error` para comprobar lo que registra.                |
+| `comprobarFalloAlGuardarPregunta(aplicacion, estado, enviar)` | Simula un fallo de la base de datos y comprueba que la API responde `500`.                  |
 
 ## Calidad y formato del código
 
-- **ESLint** detecta errores en cada aplicación y **Prettier** impone el formato, con `eslint-config-prettier` para que no choquen. La configuración de `.prettierrc.json` respeta el estilo de cada aplicación: el backend con punto y coma y sin comas finales, el frontend sin punto y coma y con comas finales. Ambas usan comillas simples, 2 espacios de sangría y un ancho de 100 columnas. `backend/datos/` queda excluido del formateo.
+- **ESLint** detecta errores en cada aplicación y **Prettier** impone el formato, con `eslint-config-prettier` para que no choquen.
+- **Estilo de Prettier:** el backend usa punto y coma y no usa comas finales; el frontend, al revés. Las dos usan comillas simples, 2 espacios de sangría y 100 columnas. `backend/datos/` queda fuera del formateo.
 - **Hooks de Husky** (se activan al ejecutar `npm install` en la raíz):
   - `pre-commit`: valida el nombre de la rama (`scripts/validarRama.js`), ejecuta ESLint en las dos aplicaciones y comprueba el formato.
   - `commit-msg`: valida el formato del mensaje de commit (`scripts/validarMensajeCommit.js`).
-- **GitHub Actions** (`.github/workflows/ci.yml`, Node.js 22): se ejecuta en cada pull request y en cada push a `main`. Lanza en paralelo cuatro jobs: `lint (frontend)` y `lint (backend)` ejecutan `lint` y `format:check` en cada aplicación, `build (frontend)` compila el frontend y `test (backend)` ejecuta los tests de la API. La protección de `main` exige los cuatro checks, así que una pull request con un test roto no puede fusionarse.
+- **GitHub Actions** (`.github/workflows/ci.yml`, Node.js 22): se ejecuta en cada pull request y en cada push a `main`, con cuatro jobs en paralelo:
+  - `lint (frontend)` y `lint (backend)`: `lint` y `format:check` de cada aplicación.
+  - `build (frontend)`: compila el frontend.
+  - `test (backend)`: ejecuta los tests de la API.
+- La protección de `main` exige los cuatro checks, así que una pull request con un test roto no puede fusionarse.
 
 Las convenciones de ramas y commits que validan los hooks están en `CONTRIBUTING.md`.
 
