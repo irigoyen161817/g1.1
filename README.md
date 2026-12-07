@@ -855,21 +855,22 @@ flowchart LR
   H -->|repetir suspendido| C
 ```
 
-| Ruta                        | Acceso     | Componente              | Qué muestra                                                  | Hijos                                      |
-| :-------------------------- | :--------- | :---------------------- | :----------------------------------------------------------- | :----------------------------------------- |
-| `/`                         | Alumno     | SeleccionTematica       | Temáticas, acceso al historial y enlace para proponer        | TarjetaTematica, AccesoHistorial           |
-| `/cuestionario/:tematicaId` | Alumno     | PaginaCuestionario      | El cuestionario, o un aviso si la temática no existe         | PantallaPregunta                           |
-| —                           | Alumno     | ResumenCuestionario     | Nota, aciertos, recompensas y detalle de cada pregunta       | BloqueGamificacion, DetallePregunta        |
-| `/historial`                | Alumno     | PanelHistorial          | Resumen, dos gráficos y últimas partidas                     | EvolucionHistorial, EstadisticasCategorias |
-| `/logros`                   | Alumno     | PaginaLogros            | Los 6 logros con su estado y cuántos lleva conseguidos       | TarjetaLogro                               |
-| `/proponer`                 | Alumno     | PaginaNuevaPregunta     | El formulario de pregunta; queda pendiente de revisión       | FormularioPregunta                         |
-| `/docente`                  | Docente    | PanelDocente            | Accesos a añadir preguntas y a revisar propuestas            | —                                          |
-| `/docente/preguntas/nueva`  | Docente    | PaginaNuevaPregunta     | Temática, enunciado, cuatro opciones y respuesta correcta    | FormularioPregunta                         |
-| `/docente/propuestas`       | Docente    | PaginaRevisarPropuestas | Las propuestas pendientes con los botones Aprobar y Rechazar | TarjetaPropuesta                           |
-| `/login`                    | Cualquiera | PaginaInicioSesion      | Formulario de correo y contraseña                            | TarjetaAutenticacion                       |
-| `/registro`                 | Cualquiera | PaginaRegistro          | Nombre, correo, contraseña y rol                             | TarjetaAutenticacion                       |
+| Ruta                        | Acceso     | Componente              | Qué muestra                                                  |
+| :-------------------------- | :--------- | :---------------------- | :----------------------------------------------------------- |
+| `/`                         | Alumno     | SeleccionTematica       | Temáticas, acceso al historial y enlace para proponer        |
+| `/cuestionario/:tematicaId` | Alumno     | PaginaCuestionario      | El cuestionario, o un aviso si la temática no existe         |
+| —                           | Alumno     | ResumenCuestionario     | Nota, aciertos, recompensas y detalle de cada pregunta       |
+| `/historial`                | Alumno     | PanelHistorial          | Resumen, dos gráficos y últimas partidas                     |
+| `/logros`                   | Alumno     | PaginaLogros            | Los 6 logros con su estado y cuántos lleva conseguidos       |
+| `/proponer`                 | Alumno     | PaginaNuevaPregunta     | El formulario de pregunta; queda pendiente de revisión       |
+| `/docente`                  | Docente    | PanelDocente            | Accesos a añadir preguntas y a revisar propuestas            |
+| `/docente/preguntas/nueva`  | Docente    | PaginaNuevaPregunta     | Temática, enunciado, cuatro opciones y respuesta correcta    |
+| `/docente/propuestas`       | Docente    | PaginaRevisarPropuestas | Las propuestas pendientes con los botones Aprobar y Rechazar |
+| `/login`                    | Cualquiera | PaginaInicioSesion      | Formulario de correo y contraseña                            |
+| `/registro`                 | Cualquiera | PaginaRegistro          | Nombre, correo, contraseña y rol                             |
 
 - **Cabecera:** todas las pantallas muestran el componente Encabezado; en el login y el registro lo incluye TarjetaAutenticacion.
+- **Otros componentes:** las temáticas se muestran con TarjetaTematica y el acceso al historial con AccesoHistorial; el resumen detalla cada pregunta con DetallePregunta, y la pantalla de logros pinta cada uno con TarjetaLogro.
 - **Historial:** EvolucionHistorial es un gráfico de líneas con la evolución de las notas, y EstadisticasCategorias uno de barras por temática.
 - **Pantalla del cuestionario:** PantallaPregunta muestra el progreso, la pregunta, los controles para avanzar y, al terminar, el resumen. El resumen no tiene ruta propia: es un estado dentro del cuestionario.
 - **Rutas desconocidas:** cualquier otra ruta lleva a la de inicio, y desde ahí se redirige al login si no hay sesión o al panel docente si el usuario es docente.
