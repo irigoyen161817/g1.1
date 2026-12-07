@@ -133,7 +133,7 @@ Las convenciones de ramas y commits que validan los hooks están en `CONTRIBUTIN
 
 ## Arquitectura base
 
-EduQuest está dividido en dos aplicaciones independientes que se ejecutan como procesos separados: un backend en Node.js con Express que sirve la API y los datos, y un frontend en React con Vite que consume esa API.
+EduQuest está dividido en dos aplicaciones que se ejecutan como procesos separados: un backend en Node.js con Express que sirve la API y los datos, y un frontend en React con Vite que consume esa API.
 
 ```mermaid
 flowchart LR
@@ -151,49 +151,49 @@ flowchart LR
 ```text
 g1.1/
 ├── backend/
-│   ├── autenticacion/          clave JWT, controlador de registro/login y middleware JWT de roles
-│   │   ├── claveJwt.js         lectura de CLAVE_JWT y aviso de clave de desarrollo
+│   ├── index.js                arranque del servidor
+│   ├── app.js                  aplicación Express y endpoints de la API
+│   ├── autenticacion/
+│   │   ├── claveJwt.js                  lectura de CLAVE_JWT y aviso de clave de desarrollo
 │   │   ├── autenticacionControlador.js  endpoints de registro e inicio de sesión
 │   │   └── autenticacionMiddleware.js   verificación de JWT y restricción por rol
-│   ├── app.js                  aplicación Express y endpoints de la API
-│   ├── index.js                arranque del servidor
-│   ├── baseDatos/              conexión SQLite, migraciones, carga inicial y repositorios
-│   │   ├── conexion.js         inicialización de la base de datos (claves foráneas y WAL)
-│   │   ├── migraciones.js      lista de migraciones versionadas y runner
-│   │   ├── cargaInicial.js     población inicial desde preguntas.json si la base está vacía
+│   ├── baseDatos/
+│   │   ├── conexion.js              inicialización de SQLite (claves foráneas y WAL)
+│   │   ├── migraciones.js           migraciones versionadas y su runner
+│   │   ├── cargaInicial.js          carga desde preguntas.json si la base está vacía
 │   │   ├── repositorioTematicas.js  consultas de temáticas
-│   │   ├── repositorioPreguntas.js  consultas de preguntas y opciones
-│   │   ├── repositorioHistorial.js  persistencia y lectura de partidas
-│   │   ├── repositorioProgreso.js   persistencia de racha y puntos por usuario
+│   │   ├── repositorioPreguntas.js  preguntas del cuestionario, alta de preguntas y propuestas, y su revisión
+│   │   ├── repositorioHistorial.js  guardado y lectura de partidas
+│   │   ├── repositorioProgreso.js   racha y puntos por usuario
 │   │   └── repositorioUsuarios.js   alta y búsqueda de usuarios por correo
-│   ├── tests/                  tests de la API, de la lógica, de persistencia y utilidades compartidas
 │   ├── logica/
 │   │   ├── fechas.js           fechas locales y diferencias de días
 │   │   ├── racha.js            cálculo y vigencia de la racha
 │   │   ├── puntos.js           cálculo de puntos y multiplicador
-│   │   ├── logros.js           catálogo y condiciones puras de los seis logros
 │   │   ├── progreso.js         actualización combinada de racha y puntos
+│   │   ├── logros.js           catálogo y condiciones de los seis logros
 │   │   └── validarPregunta.js  validación compartida de preguntas
+│   ├── tests/                  tests de la API, de la lógica y de persistencia, y utilidades
 │   └── datos/
 │       ├── preguntas.json      datos semilla para la carga inicial
-│       └── eduquest.db         base de datos SQLite local (ignorado en git)
+│       └── eduquest.db         base de datos SQLite local (ignorada en git)
 ├── frontend/
 │   ├── vite.config.js          configuración de Vite y proxy /api
 │   ├── public/
 │   │   └── tematicas/          logos de las temáticas
 │   └── src/
-│       ├── main.jsx            punto de entrada (importa las fuentes y index.css)
-│       ├── App.jsx             rutas principales de la aplicación (react-router-dom)
-│       ├── api.js              peticionApi y hook useApi: peticiones JSON a la API con el token de la sesión
-│       ├── ProveedorSesion.jsx sesión del usuario guardada en localStorage
-│       ├── contextoSesion.js   contexto de la sesión y hook useSesion
-│       ├── ProveedorProgreso.jsx  racha, puntos y logros del alumno (GET /api/progreso)
-│       ├── contextoProgreso.js contexto del progreso y hook useProgreso
-│       ├── useEnvioAutenticacion.js  envío común de los formularios de login y registro
-│       ├── useTematicas.js     carga y estado compartido de las temáticas
+│       ├── main.jsx            punto de entrada (importa las fuentes e index.css)
+│       ├── App.jsx             rutas de la aplicación (react-router-dom)
+│       ├── api.js              peticionApi y hook useApi
+│       ├── ProveedorSesion.jsx    sesión del usuario guardada en localStorage
+│       ├── contextoSesion.js      contexto de la sesión y hook useSesion
+│       ├── ProveedorProgreso.jsx  racha, puntos y logros del alumno
+│       ├── contextoProgreso.js    contexto del progreso y hook useProgreso
+│       ├── useEnvioAutenticacion.js  envío común de login y registro
+│       ├── useTematicas.js     carga de las temáticas
+│       ├── utils.js            formato de notas y fechas, y rutas compartidas
 │       ├── components/         un .jsx y un .css por componente
-│       ├── utils.js            funciones de formato compartidas y ruta de inicio de cada rol
-│       ├── index.css           reset, variables globales, botones y avisos compartidos
+│       ├── index.css           reset, variables globales, botones y avisos
 │       └── vistaDiseno.css     variables del diseño "Cognitive Clarity"
 ├── scripts/                    arranque único y validadores de los hooks
 ├── .github/                    workflow de CI y plantilla de pull request
