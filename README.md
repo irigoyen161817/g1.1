@@ -953,20 +953,20 @@ La pantalla de revisión del docente (PaginaRevisarPropuestas, en `/docente/prop
 
 #### Backend
 
-- **SQLite con migraciones versionadas:** better-sqlite3 guarda todos los datos en un fichero local, sin servicios externos. El esquema se crea con una lista ordenada de migraciones, y SQLite recuerda cuál fue la última aplicada. Si la base está vacía al arrancar, se carga con las preguntas de `backend/datos/preguntas.json`.
+- **SQLite con migraciones versionadas:** un fichero local no exige instalar ni configurar ningún servicio, y las migraciones ponen al día una base antigua sin perder datos (ver [Base de datos](#base-de-datos)).
 - **Aplicación separada del arranque:** app.js monta las rutas sin abrir un puerto e index.js arranca el servidor, así los tests usan la aplicación sin ocupar ninguno. Cada instancia abre su propia base de datos (en memoria en los tests), de modo que cada prueba parte de cero.
 - **Fecha inyectable:** los tests pueden fijar la hora de la aplicación; por defecto se usa la real. La misma hora sirve para la racha y para el historial de la partida.
 - **Corrección en una transacción:** el progreso y el historial se guardan juntos, para que un fallo no deje puntos o racha guardados sin su partida.
-- **5 preguntas aleatorias por cuestionario:** una constante fija cuántas preguntas se sirven y cuántas respuestas se exigen al corregir. Cada partida es distinta aunque se repita la temática, y el backend solo envía la respuesta correcta al corregir.
+- **Preguntas aleatorias y sin la respuesta correcta:** cada partida es distinta aunque se repita la temática, y el alumno no puede conocer la correcta antes de corregir (ver [API](#api)).
 - **Validación de preguntas en una función común:** las preguntas de los docentes y las propuestas de los alumnos siguen las mismas reglas (`backend/logica/validarPregunta.js`). El frontend no las repite: muestra el error del backend.
-- **Días de racha en hora de Madrid, restados en UTC:** la racha cuenta días naturales de España, no del servidor. Para restar días, cada fecha se pasa a medianoche UTC, donde todos los días duran 24 h, así el cambio de hora no altera la cuenta.
-- **Autenticación sin estado con JWT:** los tokens se firman con la clave del servidor y caducan a los 7 días, sin guardar sesiones en el servidor; las contraseñas se cifran con bcryptjs. Como limitación conocida, cualquiera puede registrarse como docente, sin invitación ni aprobación.
+- **Días de racha en hora de Madrid, restados en UTC:** la racha no depende de la zona horaria del servidor, y al restar días entre medianoches UTC, donde todos los días duran 24 h, el cambio de hora no altera la cuenta (ver [Racha, puntos y logros](#racha-puntos-y-logros)).
+- **Autenticación sin estado con JWT:** el servidor no guarda sesiones, así que no necesita una tabla para ellas ni limpiar las caducadas. Como limitación conocida, cualquiera puede registrarse como docente, sin invitación ni aprobación.
 
 #### Frontend
 
 - **Proxy de Vite en lugar de URLs absolutas:** el frontend llama a /api y Vite lo reenvía al backend, así no hay que configurar la dirección del backend en el cliente.
 - **Una URL por pantalla:** con react-router-dom se puede recargar cualquier pantalla y usar "atrás" y "adelante" del navegador (ver la tabla de [rutas](#rutas)).
-- **Todas las peticiones pasan por useApi:** centraliza el token y el cierre de sesión ante un 401, así proteger una ruta del backend no obliga a tocar cada componente. Al arrancar se descartan los tokens caducados, para no mostrar como iniciada una sesión que el backend va a rechazar.
+- **Todas las peticiones pasan por useApi:** proteger una ruta del backend no obliga a tocar cada componente, porque el token y el cierre de sesión ante un 401 están en un solo sitio (ver [Sesión](#sesión-e-inicio-de-sesión)).
 - **Progreso compartido:** el resumen del cuestionario no cambia de ruta, así que tener el progreso en un contexto común permite actualizar el marcador al terminar la partida. La pantalla de logros usa los datos ya cargados, sin otra petición.
 - **Repetir suspendidos desde el historial:** cada partida suspendida tiene un botón "Repetir" que lleva al cuestionario de su temática sin pasar por el selector, con un texto descriptivo para los lectores de pantalla.
 - **Máximo de 10 partidas recientes:** el historial no está paginado y crece con cada cuestionario, así que el panel limita la lista.
