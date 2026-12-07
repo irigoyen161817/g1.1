@@ -70,7 +70,14 @@ function PaginaRevisarPropuestas() {
     } finally {
       setEstaRevisando(false)
       // La tarjeta desaparece con el botón que tenía el foco (al revisarla o al recargar la lista tras un error): se lleva al título para no perderlo
-      referenciaTitulo.current.focus()
+      // Si el docente ha salido de la pantalla antes de la respuesta, el título ya no existe
+      referenciaTitulo.current?.focus()
+    }
+  }
+
+  const evitarSalidaDuranteRevision = (evento) => {
+    if (estaRevisando) {
+      evento.preventDefault()
     }
   }
 
@@ -89,7 +96,12 @@ function PaginaRevisarPropuestas() {
       <Encabezado />
       <main className="vista-diseno pagina-revisar-propuestas">
         <div className="contenido-revisar-propuestas">
-          <Link className="enlace-volver-propuestas" to="/docente">
+          <Link
+            className="enlace-volver-propuestas"
+            to="/docente"
+            aria-disabled={estaRevisando}
+            onClick={evitarSalidaDuranteRevision}
+          >
             Volver al panel docente
           </Link>
           <h1 id="titulo-revisar-propuestas" ref={referenciaTitulo} tabIndex={-1}>

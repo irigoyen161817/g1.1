@@ -18,6 +18,11 @@
   font-weight: 600;
 }
 
+.enlace-volver-propuestas[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 .enlace-volver-propuestas:focus-visible {
   outline: 3px solid var(--color-foco);
   outline-offset: 3px;
