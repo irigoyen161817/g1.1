@@ -261,8 +261,7 @@ Todas las rutas empiezan por `/api` y envían y reciben JSON.
 
 El token es un JWT firmado con la clave del servidor que caduca a los 7 días; el frontend lo guarda para las siguientes peticiones.
 
-<details>
-<summary>Ejemplo de respuesta</summary>
+Ejemplo de respuesta:
 
 ```json
 {
@@ -276,14 +275,11 @@ El token es un JWT firmado con la clave del servidor que caduca a los 7 días; e
 }
 ```
 
-</details>
-
 ##### Temáticas
 
 `GET /api/tematicas` devuelve todas las temáticas para la pantalla de inicio del alumno, cada una con su id, nombre, descripción y la ruta de su logo. No incluye las preguntas.
 
-<details>
-<summary>Ejemplo de respuesta</summary>
+Ejemplo de respuesta:
 
 ```json
 [
@@ -296,8 +292,6 @@ El token es un JWT firmado con la clave del servidor que caduca a los 7 días; e
 ]
 ```
 
-</details>
-
 ##### Preguntas de un cuestionario
 
 `GET /api/preguntas` prepara un cuestionario. La temática se indica en la URL por su id (`?id=cat-filosofia`) o por su nombre (`?tematica=Filosofía`, sin distinguir mayúsculas).
@@ -306,8 +300,7 @@ El token es un JWT firmado con la clave del servidor que caduca a los 7 días; e
 - Cada pregunta trae su id, el enunciado y las cuatro opciones, pero no cuál es la correcta: el alumno solo la conoce al corregir.
 - Responde 404 si la temática no existe o no se indica ninguna.
 
-<details>
-<summary>Ejemplo de respuesta (solo la primera pregunta)</summary>
+Ejemplo de respuesta (solo la primera pregunta):
 
 ```json
 [
@@ -318,8 +311,6 @@ El token es un JWT firmado con la clave del servidor que caduca a los 7 días; e
   }
 ]
 ```
-
-</details>
 
 ##### Crear o proponer una pregunta
 
@@ -338,8 +329,7 @@ Antes de guardarla se quitan los espacios del principio y del final de los texto
 
 Si falla alguna regla responde 400 con el motivo; si la temática no existe, 404, y si falla la base de datos, 500 con "No se pudo crear la pregunta".
 
-<details>
-<summary>Ejemplo de cuerpo</summary>
+Ejemplo de cuerpo:
 
 ```json
 {
@@ -349,8 +339,6 @@ Si falla alguna regla responde 400 con el motivo; si la temática no existe, 404
   "respuestaCorrecta": 0
 }
 ```
-
-</details>
 
 ##### Revisión de propuestas
 
@@ -379,8 +367,7 @@ Errores:
 - **404:** la temática o alguna de las preguntas no existe.
 - **500:** no se pudo guardar la corrección.
 
-<details>
-<summary>Ejemplo de cuerpo y de respuesta (con el detalle de solo dos preguntas)</summary>
+Ejemplo de cuerpo:
 
 ```json
 {
@@ -391,6 +378,8 @@ Errores:
   ]
 }
 ```
+
+Ejemplo de respuesta (con el detalle de solo dos preguntas):
 
 ```json
 {
@@ -427,14 +416,11 @@ Errores:
 }
 ```
 
-</details>
-
 ##### Historial
 
 `GET /api/historial` devuelve las partidas del alumno, de la más antigua a la más reciente, con la fecha, la temática, los aciertos sobre el total y la nota. Incluye también, por cada temática jugada, cuántos cuestionarios ha hecho y su nota media, que la pantalla de historial usa en sus gráficos. Si el alumno aún no ha jugado, las dos listas llegan vacías.
 
-<details>
-<summary>Ejemplo de respuesta</summary>
+Ejemplo de respuesta:
 
 ```json
 {
@@ -460,8 +446,6 @@ Errores:
 }
 ```
 
-</details>
-
 ##### Progreso
 
 `GET /api/progreso` devuelve los puntos acumulados del alumno, su racha actual, su mejor racha y los seis logros, indicando cuáles tiene desbloqueados. Lo usan el marcador de la cabecera y la pantalla de logros.
@@ -469,8 +453,7 @@ Errores:
 - La racha actual vale 0 si no ha jugado ni hoy ni ayer, aunque la guardada sea mayor: la racha se rompe al saltarse un día, aunque no haya jugado desde entonces.
 - Responde 500 con "No se pudo obtener el progreso" si falla la base de datos.
 
-<details>
-<summary>Ejemplo de respuesta</summary>
+Ejemplo de respuesta:
 
 ```json
 {
@@ -518,14 +501,11 @@ Errores:
 }
 ```
 
-</details>
-
 ##### Comprobación del servidor
 
 `GET /api/mensajes` responde siempre con un mensaje fijo y la hora del servidor. Sirve para comprobar a mano que el backend está levantado; el frontend no lo usa.
 
-<details>
-<summary>Ejemplo de respuesta</summary>
+Ejemplo de respuesta:
 
 ```json
 {
@@ -534,8 +514,6 @@ Errores:
   "marcaTiempo": "2026-10-16T10:30:00.000Z"
 }
 ```
-
-</details>
 
 #### Racha, puntos y logros
 
