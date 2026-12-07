@@ -113,7 +113,7 @@ Prueban las funciones de `backend/logica/` directamente, sin pasar por la API.
 
 ### Tests de la base de datos
 
-`persistencia.test.js` comprueba que las migraciones crean y actualizan las tablas sin perder datos, que la carga inicial no duplica nada y que los datos se conservan al cerrar y volver a abrir la base.
+- `persistencia.test.js`: que las migraciones crean y actualizan las tablas sin perder datos, que la carga inicial no duplica nada y que los datos se conservan al cerrar y volver a abrir la base.
 
 ### Utilidades compartidas
 
@@ -282,17 +282,15 @@ Todas las rutas empiezan por `/api` y envían y reciben JSON.
 | GET    | `/api/progreso`       | Alumno             | Consultar los puntos, la racha y los logros |
 | GET    | `/api/mensajes`       | Cualquiera         | Comprobar que el servidor responde          |
 
-**Cómo se identifica el usuario.** Las rutas de alumno o de docente necesitan el token que devuelven el registro y el login, enviado en la cabecera `Authorization: Bearer <token>` (el frontend lo añade solo con useApi). Sin token, o con uno caducado o manipulado, responden 401; si el token es de otro rol, responden 403. Estos dos errores no se repiten en cada endpoint.
+**Cómo se identifica el usuario.** Las rutas de alumno o de docente necesitan el token que devuelven el registro y el login, enviado en la cabecera `Authorization: Bearer <token>` (el frontend lo añade solo con useApi). Estos dos errores son iguales en todas ellas, así que no se repiten en cada endpoint:
 
-**Errores de sesión.** Son iguales en todas las rutas protegidas:
-
-**401 · Sin sesión**
+**401 · Sin token, o con uno caducado o manipulado**
 
 ```json
 { "error": "Debes iniciar sesion" }
 ```
 
-**403 · Rol sin permiso**
+**403 · Token de otro rol**
 
 ```json
 { "error": "No tienes permiso para esta accion" }
