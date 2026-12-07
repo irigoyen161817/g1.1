@@ -224,29 +224,42 @@ Los repositorios de `backend/baseDatos/` (`repositorioTematicas`, `repositorioPr
 
 #### API
 
-| Método | Ruta                  | Acceso           | Parámetros                                                           |
-| :----- | :-------------------- | :--------------- | :------------------------------------------------------------------- |
-| POST   | `/api/auth/registro`  | Público          | Body `{ nombre, correo, contrasena, rol }`                           |
-| POST   | `/api/auth/login`     | Público          | Body `{ correo, contrasena }`                                        |
-| GET    | `/api/tematicas`      | Público          | —                                                                    |
-| GET    | `/api/preguntas`      | Público          | Query `id` o `tematica` (nombre, sin distinguir mayúsculas)          |
-| POST   | `/api/preguntas`      | Sesión `docente` | Body `{ tematicaId, enunciado, opciones, respuestaCorrecta }`        |
-| POST   | `/api/propuestas`     | Sesión `alumno`  | Body `{ tematicaId, enunciado, opciones, respuestaCorrecta }`        |
-| GET    | `/api/propuestas`     | Sesión `docente` | —                                                                    |
-| PATCH  | `/api/propuestas/:id` | Sesión `docente` | Body `{ estado }`, con `aprobada` o `rechazada`                      |
-| POST   | `/api/corregir`       | Sesión `alumno`  | Body `{ tematicaId, respuestas: [{ idPregunta, indiceRespuesta }] }` |
-| GET    | `/api/historial`      | Sesión `alumno`  | —                                                                    |
-| GET    | `/api/progreso`       | Sesión `alumno`  | —                                                                    |
-| GET    | `/api/mensajes`       | Público          | —                                                                    |
+Todas las rutas empiezan por `/api` y envían y reciben JSON.
 
-- **Sesión:** los endpoints con sesión esperan la cabecera `Authorization: Bearer <token>`. Responden `401` sin token o con uno inválido o caducado, y `403` si el usuario tiene otro rol.
-- **Errores:** la respuesta lleva el código HTTP y un cuerpo con el motivo, por ejemplo `{ "error": "La tematica solicitada no existe" }`.
+| Método | Ruta                  | Quién puede usarla | Qué envía el cliente                                      |
+| :----- | :-------------------- | :----------------- | :-------------------------------------------------------- |
+| POST   | `/api/auth/registro`  | Cualquiera         | Nombre, correo, contraseña y rol                          |
+| POST   | `/api/auth/login`     | Cualquiera         | Correo y contraseña                                       |
+| GET    | `/api/tematicas`      | Cualquiera         | Nada                                                      |
+| GET    | `/api/preguntas`      | Cualquiera         | El id o el nombre de la temática, en la URL               |
+| POST   | `/api/preguntas`      | Docente            | Temática, enunciado, cuatro opciones y respuesta correcta |
+| POST   | `/api/propuestas`     | Alumno             | Lo mismo que para crear una pregunta                      |
+| GET    | `/api/propuestas`     | Docente            | Nada                                                      |
+| PATCH  | `/api/propuestas/:id` | Docente            | La decisión: aprobada o rechazada                         |
+| POST   | `/api/corregir`       | Alumno             | La temática y la opción elegida en cada pregunta          |
+| GET    | `/api/historial`      | Alumno             | Nada                                                      |
+| GET    | `/api/progreso`       | Alumno             | Nada                                                      |
+| GET    | `/api/mensajes`       | Cualquiera         | Nada                                                      |
 
-##### `POST /api/auth/registro` y `POST /api/auth/login`
+**Cómo se identifica el usuario.** Las rutas de alumno o de docente necesitan el token que devuelven el registro y el login, enviado en la cabecera `Authorization: Bearer <token>` (el frontend lo añade solo con useApi). Sin token, o con uno caducado o manipulado, responden 401; si el token es de otro rol, responden 403.
 
-- **Registro:** crea la cuenta (`rol` puede ser `alumno` o `docente`), cifra la contraseña con `bcryptjs` y responde `201`. Responde `400` si algún campo no tiene el formato correcto y `409` si el correo ya está registrado.
-- **Login:** responde `200` si las credenciales son correctas. Si el correo no existe o la contraseña no coincide, responde `401` con `{ "error": "Correo o contrasena incorrectos" }`.
-- **Respuesta de los dos:** un token JWT (`HS256`, válido 7 días) y los datos públicos del usuario, sin la contraseña.
+**Cómo se informa de un error.** Además del código HTTP, el cuerpo trae un campo error con el motivo, que el frontend muestra tal cual. Por ejemplo: `{ "error": "La tematica solicitada no existe" }`.
+
+##### Registro e inicio de sesión
+
+`POST /api/auth/registro` crea una cuenta nueva y deja al usuario con la sesión ya iniciada, sin tener que hacer login después.
+
+- Recibe el nombre (de 2 a 50 caracteres), el correo, la contraseña (al menos 8 caracteres) y el rol, que puede ser alumno o docente.
+- Guarda el correo en minúsculas y sin espacios, y la contraseña cifrada con bcryptjs, nunca en claro.
+- Responde 201 con un token y los datos públicos del usuario: id, nombre, correo y rol.
+- Responde 400 si algún dato no cumple las reglas, indicando cuál, y 409 si ya existe una cuenta con ese correo.
+
+`POST /api/auth/login` comprueba el correo y la contraseña de una cuenta existente.
+
+- Responde 200 con un token nuevo y los datos del usuario, igual que el registro.
+- Responde 401 con "Correo o contrasena incorrectos" tanto si el correo no existe como si la contraseña no coincide, para no revelar qué correos están registrados.
+
+El token es un JWT firmado con la clave del servidor que caduca a los 7 días; el frontend lo guarda para las siguientes peticiones.
 
 <details>
 <summary>Ejemplo de respuesta</summary>
@@ -265,9 +278,9 @@ Los repositorios de `backend/baseDatos/` (`repositorioTematicas`, `repositorioPr
 
 </details>
 
-##### `GET /api/tematicas`
+##### Temáticas
 
-Devuelve todas las temáticas, sin sus preguntas.
+`GET /api/tematicas` devuelve todas las temáticas para la pantalla de inicio del alumno, cada una con su id, nombre, descripción y la ruta de su logo. No incluye las preguntas.
 
 <details>
 <summary>Ejemplo de respuesta</summary>
@@ -285,9 +298,13 @@ Devuelve todas las temáticas, sin sus preguntas.
 
 </details>
 
-##### `GET /api/preguntas?id=cat-filosofia`
+##### Preguntas de un cuestionario
 
-Devuelve 5 preguntas aprobadas de la temática al azar (todas si tiene menos), sin `respuestaCorrecta` para que el cliente no vea la solución. Si la temática no existe responde `404`.
+`GET /api/preguntas` prepara un cuestionario. La temática se indica en la URL por su id (`?id=cat-filosofia`) o por su nombre (`?tematica=Filosofía`, sin distinguir mayúsculas).
+
+- Devuelve 5 preguntas aprobadas elegidas al azar, o todas si la temática tiene menos, para que cada partida sea distinta.
+- Cada pregunta trae su id, el enunciado y las cuatro opciones, pero no cuál es la correcta: el alumno solo la conoce al corregir.
+- Responde 404 si la temática no existe o no se indica ninguna.
 
 <details>
 <summary>Ejemplo de respuesta (solo la primera pregunta)</summary>
@@ -304,15 +321,22 @@ Devuelve 5 preguntas aprobadas de la temática al azar (todas si tiene menos), s
 
 </details>
 
-##### `POST /api/preguntas` y `POST /api/propuestas`
+##### Crear o proponer una pregunta
 
-- **`POST /api/preguntas` (docente):** añade la pregunta al banco de la temática `tematicaId`. Responde `201` con la pregunta, su `id` (`preg-<uuid>`) y `estado: "aprobada"`, y desde ese momento puede salir en los cuestionarios.
-- **`POST /api/propuestas` (alumno):** envía la pregunta para que la revise un docente. Responde `201` igual, pero con `estado: "pendiente"`. No aparece en `GET /api/preguntas` ni se acepta en `POST /api/corregir` hasta que se aprueba.
-- **Validación:** los dos usan `validarDatosPregunta` (`backend/logica/validarPregunta.js`), que recorta los espacios de los textos y responde `400` con el motivo si falla alguna regla:
-  - `enunciado`: de 10 a 300 caracteres.
-  - `opciones`: exactamente 4 textos de 1 a 150 caracteres, sin repetidos (sin distinguir mayúsculas).
-  - `respuestaCorrecta`: entero entre 0 y 3.
-- **Otros errores:** `404` si la temática no existe y `500` `{ "error": "No se pudo crear la pregunta" }` si falla al guardarla.
+`POST /api/preguntas` y `POST /api/propuestas` reciben lo mismo: la temática, el enunciado, las cuatro opciones y la posición de la correcta (de 0 a 3). Se diferencian en quién envía la pregunta y en qué pasa con ella:
+
+- **Docente (`POST /api/preguntas`):** la pregunta se guarda aprobada y desde ese momento puede salir en los cuestionarios.
+- **Alumno (`POST /api/propuestas`):** se guarda pendiente, y no sale en los cuestionarios ni se acepta al corregir hasta que un docente la aprueba.
+
+En los dos casos se guarda quién la ha escrito y cuándo, y se responde 201 con la pregunta creada, su id nuevo (preg- seguido de un identificador aleatorio) y su estado.
+
+Antes de guardarla se quitan los espacios del principio y del final de los textos y se comprueban estas reglas, comunes a los dos endpoints:
+
+- El enunciado tiene de 10 a 300 caracteres.
+- Hay exactamente 4 opciones, de 1 a 150 caracteres cada una y sin repetir (sin distinguir mayúsculas).
+- La respuesta correcta es un número entero de 0 a 3.
+
+Si falla alguna regla responde 400 con el motivo; si la temática no existe, 404, y si falla la base de datos, 500 con "No se pudo crear la pregunta".
 
 <details>
 <summary>Ejemplo de cuerpo</summary>
@@ -328,18 +352,32 @@ Devuelve 5 preguntas aprobadas de la temática al azar (todas si tiene menos), s
 
 </details>
 
-##### `GET /api/propuestas` y `PATCH /api/propuestas/:id`
+##### Revisión de propuestas
 
-- **`GET`:** devuelve solo las propuestas pendientes, de la más antigua a la más reciente. Cada una trae `id`, `tematicaId`, `tematicaNombre`, `enunciado`, `opciones`, `respuestaCorrecta`, `autorNombre` y `fechaCreacion`. `autorNombre` es `null` si se ha borrado la cuenta del autor.
-- **`PATCH`:** acepta `{ "estado": "aprobada" }` o `{ "estado": "rechazada" }` y responde `200` con `{ "id", "estado" }`. Al aprobarla, la pregunta pasa a las preguntas disponibles de su temática.
-- **Errores del `PATCH`:** `400` si el estado no es válido y `404` `{ "error": "La propuesta no existe o ya fue revisada" }` si no existe o ya se había revisado.
+Los dos endpoints los usa la pantalla de revisión del docente.
 
-##### `POST /api/corregir`
+- **`GET /api/propuestas`** devuelve las propuestas pendientes, de la más antigua a la más reciente, para revisarlas en el orden en que llegaron. Cada una trae la temática (id y nombre), el enunciado, las opciones, cuál es la correcta, el nombre del autor y la fecha de envío. Si el autor ha borrado su cuenta, el nombre llega vacío (null).
+- **`PATCH /api/propuestas/:id`** aprueba o rechaza la propuesta indicada en la ruta, con el cuerpo `{ "estado": "aprobada" }` o `{ "estado": "rechazada" }`. Responde 200 con el id y el nuevo estado. Una propuesta aprobada pasa a salir en los cuestionarios de su temática; una rechazada se conserva, pero no se usa.
 
-- **Qué hace:** corrige las respuestas, guarda la partida en el historial y actualiza la racha y los puntos del alumno. `indiceRespuesta` es la opción elegida, de 0 a 3.
-- **Respuesta:** `aciertos`, `fallos`, la `nota` sobre 10 con un decimal, el `detalle` de cada pregunta y `gamificacion` (ver [Racha, puntos y logros](#racha-puntos-y-logros)).
-- **`400`:** si el cuerpo no es válido, hay preguntas repetidas, algún índice no es un entero entre 0 y 3 o el número de respuestas no coincide con el cuestionario (5, o todas las de la temática si tiene menos).
-- **`404`:** si no existe la temática o alguna pregunta.
+El `PATCH` responde 400 si el estado no es ninguno de esos dos, y 404 con "La propuesta no existe o ya fue revisada" si no existe o ya se ha revisado, por ejemplo porque otro docente se ha adelantado. Los dos responden 500 si falla la base de datos.
+
+##### Corrección de un cuestionario
+
+`POST /api/corregir` lo envía el frontend cuando el alumno responde la última pregunta. Recibe la temática y, por cada pregunta, su id y la opción elegida (de 0 a 3). Con esa única petición, el backend:
+
+1. Corrige las respuestas y calcula la nota sobre 10, con un decimal.
+2. Guarda la partida en el historial del alumno.
+3. Actualiza su racha y sus puntos, y comprueba si ha desbloqueado algún logro (ver [Racha, puntos y logros](#racha-puntos-y-logros)).
+
+Los pasos 2 y 3 se guardan juntos: si algo falla, no se guarda nada.
+
+La respuesta trae los aciertos, los fallos, la nota, el detalle de cada pregunta (opción elegida, opción correcta y si ha acertado) y lo que ha ganado en la partida: racha, puntos, multiplicador, puntos acumulados y logros nuevos.
+
+Errores:
+
+- **400:** el cuerpo no tiene el formato esperado, faltan o sobran respuestas (tiene que haber 5, o tantas como preguntas tenga la temática si son menos), hay una pregunta repetida o alguna opción no es un entero de 0 a 3.
+- **404:** la temática o alguna de las preguntas no existe.
+- **500:** no se pudo guardar la corrección.
 
 <details>
 <summary>Ejemplo de cuerpo y de respuesta (con el detalle de solo dos preguntas)</summary>
@@ -391,9 +429,9 @@ Devuelve 5 preguntas aprobadas de la temática al azar (todas si tiene menos), s
 
 </details>
 
-##### `GET /api/historial`
+##### Historial
 
-Devuelve las partidas del alumno en orden cronológico ascendente y sus estadísticas por temática (`totalTests` y `notaMedia`). Sin partidas, los dos arrays llegan vacíos.
+`GET /api/historial` devuelve las partidas del alumno, de la más antigua a la más reciente, con la fecha, la temática, los aciertos sobre el total y la nota. Incluye también, por cada temática jugada, cuántos cuestionarios ha hecho y su nota media, que la pantalla de historial usa en sus gráficos. Si el alumno aún no ha jugado, las dos listas llegan vacías.
 
 <details>
 <summary>Ejemplo de respuesta</summary>
@@ -424,9 +462,12 @@ Devuelve las partidas del alumno en orden cronológico ascendente y sus estadís
 
 </details>
 
-##### `GET /api/progreso`
+##### Progreso
 
-Devuelve los puntos totales, la racha vigente, la mejor racha y los seis logros con su estado. `rachaActual` vale `0` si la última partida fue hace más de un día.
+`GET /api/progreso` devuelve los puntos acumulados del alumno, su racha actual, su mejor racha y los seis logros, indicando cuáles tiene desbloqueados. Lo usan el marcador de la cabecera y la pantalla de logros.
+
+- La racha actual vale 0 si no ha jugado ni hoy ni ayer, aunque la guardada sea mayor: la racha se rompe al saltarse un día, aunque no haya jugado desde entonces.
+- Responde 500 con "No se pudo obtener el progreso" si falla la base de datos.
 
 <details>
 <summary>Ejemplo de respuesta</summary>
@@ -479,9 +520,9 @@ Devuelve los puntos totales, la racha vigente, la mejor racha y los seis logros 
 
 </details>
 
-##### `GET /api/mensajes`
+##### Comprobación del servidor
 
-Sirve para comprobar que el backend responde; el frontend no lo usa.
+`GET /api/mensajes` responde siempre con un mensaje fijo y la hora del servidor. Sirve para comprobar a mano que el backend está levantado; el frontend no lo usa.
 
 <details>
 <summary>Ejemplo de respuesta</summary>
