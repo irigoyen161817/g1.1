@@ -283,7 +283,7 @@ Todas las rutas empiezan por `/api` y envían y reciben JSON.
 
 **Cómo se identifica el usuario.** Las rutas de alumno o de docente necesitan el token que devuelven el registro y el login, enviado en la cabecera `Authorization: Bearer <token>` (el frontend lo añade solo con useApi). Sin token, o con uno caducado o manipulado, responden 401; si el token es de otro rol, responden 403. Estos dos errores no se repiten en cada endpoint.
 
-**Cómo se informa de un error.** Además del código HTTP, el cuerpo trae un campo error con el motivo, que el frontend muestra tal cual. Los errores de sesión son iguales en todas las rutas protegidas:
+**Errores de sesión.** Son iguales en todas las rutas protegidas:
 
 | Código | Cuándo                                           | Mensaje                            |
 | :----- | :----------------------------------------------- | :--------------------------------- |
