@@ -204,18 +204,25 @@ g1.1/
 
 ### Backend
 
-El punto de entrada es `backend/index.js`, que arranca el servidor en `PUERTO` sobre la base de datos configurada en `RUTA_BASE_DATOS` (por defecto `backend/datos/eduquest.db`). La aplicación Express se define en `backend/app.js` mediante `crearAplicacion({ rutaBaseDatos, obtenerAhora })`, permitiendo que los tests ejecuten una base en memoria (`:memory:`) totalmente aislada y fijar la fecha mediante `obtenerAhora`.
-
-Los datos se gestionan a través de repositorios desacoplados (`repositorioTematicas`, `repositorioPreguntas`, `repositorioHistorial`, `repositorioProgreso`, `repositorioUsuarios`) que interactúan con las siguientes tablas SQLite:
-
-- `tematicas`: almacena el identificador (`id`), `nombre`, `descripcion` y la ruta del `logo`.
-- `preguntas`: almacena cada pregunta con su clave primaria (`id`), clave foránea `id_tematica` referenciando a `tematicas(id)`, el `enunciado`, las `opciones` (array serializado en JSON) y el índice de `respuesta_correcta`.
-- Cada pregunta incluye además `estado` (`aprobada`, `pendiente` o `rechazada`; por defecto `aprobada`), `id_usuario` (autor; clave foránea nullable a `usuarios(id)`, `fk_preguntas_autor`, que pasa a `NULL` si se borra el usuario) y `fecha_creacion` en formato ISO 8601. Los datos iniciales y las preguntas nuevas registran la fecha de creación; las filas antiguas reciben una fecha ISO mediante la migración. Solo las aprobadas se sirven en cuestionarios y se aceptan al corregir; los índices `idx_preguntas_tematica_estado` y `idx_preguntas_estado_fecha_creacion` optimizan las consultas.
-- `historial`: almacena cada partida completada con su clave primaria (`id`), `fecha`, claves foráneas `id_tematica` e `id_usuario`, `nombre_tematica`, `aciertos`, `total` y la `nota` obtenida. Las partidas anteriores a la migración quedan sin usuario (`NULL`) y no se muestran a ningún alumno.
-- `progreso_usuarios`: almacena el progreso por alumno, con `id_usuario` como clave primaria y clave foránea a `usuarios(id)` (`fk_progreso_usuarios_usuario`), además de `puntos_totales`, `racha_actual`, `mejor_racha` y `fecha_ultima_partida`.
-- `usuarios`: almacena cada cuenta registrada con su clave primaria autoincremental (`id`), `nombre`, `correo` (único y normalizado en minúsculas), `hash_contrasena` (cifrada con `bcryptjs`), `rol` (`alumno` o `docente`) y `fecha_creacion`.
+`backend/index.js` arranca el servidor en `PUERTO` sobre la base de datos de `RUTA_BASE_DATOS`. La aplicación se crea en `backend/app.js` con `crearAplicacion({ rutaBaseDatos, obtenerAhora })`: los tests le pasan una base en memoria (`:memory:`) y una fecha fija.
 
 `app.js` también exporta `PREGUNTAS_POR_CUESTIONARIO` (5) y `OPCIONES_POR_PREGUNTA` (4, tomada de `NUMERO_OPCIONES` de `logica/validarPregunta.js`), que usan las validaciones y los tests.
+
+#### Base de datos
+
+Los repositorios de `backend/baseDatos/` (`repositorioTematicas`, `repositorioPreguntas`, `repositorioHistorial`, `repositorioProgreso` y `repositorioUsuarios`) son los únicos que acceden a estas tablas SQLite:
+
+- **`tematicas`:** `id` (clave primaria), `nombre`, `descripcion` y `logo` (ruta del logo).
+- **`preguntas`:** `id` (clave primaria), `id_tematica` (→ `tematicas(id)`), `enunciado`, `opciones` (array en JSON) y `respuesta_correcta`, además de:
+  - `estado`: `aprobada` (por defecto), `pendiente` o `rechazada`. Solo las aprobadas se sirven en los cuestionarios y se aceptan al corregir.
+  - `id_usuario`: el autor (→ `usuarios(id)`, `fk_preguntas_autor`). Admite `NULL` y pasa a `NULL` si se borra el usuario.
+  - `fecha_creacion`: en ISO 8601. La registran los datos iniciales y las preguntas nuevas; la migración se la asignó a las filas antiguas.
+  - Índices `idx_preguntas_tematica_estado` e `idx_preguntas_estado_fecha_creacion`, para las consultas por temática y de propuestas pendientes.
+- **`historial`:** `id` (clave primaria), `fecha`, `id_tematica` (→ `tematicas(id)`), `id_usuario` (→ `usuarios(id)`), `nombre_tematica`, `aciertos`, `total` y `nota`. Cada alumno solo ve sus partidas; las anteriores a la migración que añadió `id_usuario` quedan sin usuario y no se muestran a nadie.
+- **`progreso_usuarios`:** `id_usuario` (clave primaria y foránea → `usuarios(id)`, `fk_progreso_usuarios_usuario`), `puntos_totales`, `racha_actual`, `mejor_racha` y `fecha_ultima_partida`.
+- **`usuarios`:** `id` (clave primaria autoincremental), `nombre`, `correo` (único y normalizado en minúsculas), `hash_contrasena` (cifrada con `bcryptjs`), `rol` (`alumno` o `docente`) y `fecha_creacion`.
+
+#### API
 
 | Método | Ruta                  | Acceso           | Parámetros                                                           |
 | :----- | :-------------------- | :--------------- | :------------------------------------------------------------------- |
@@ -225,18 +232,24 @@ Los datos se gestionan a través de repositorios desacoplados (`repositorioTemat
 | GET    | `/api/preguntas`      | Público          | Query `id` o `tematica` (nombre, sin distinguir mayúsculas)          |
 | POST   | `/api/preguntas`      | Sesión `docente` | Body `{ tematicaId, enunciado, opciones, respuestaCorrecta }`        |
 | POST   | `/api/propuestas`     | Sesión `alumno`  | Body `{ tematicaId, enunciado, opciones, respuestaCorrecta }`        |
-| GET    | `/api/propuestas`     | Sesión `docente` | Lista las propuestas pendientes, de la más antigua a la más reciente |
-| PATCH  | `/api/propuestas/:id` | Sesión `docente` | Body con `estado: aprobada` o `estado: rechazada`                    |
+| GET    | `/api/propuestas`     | Sesión `docente` | —                                                                    |
+| PATCH  | `/api/propuestas/:id` | Sesión `docente` | Body `{ estado }`, con `aprobada` o `rechazada`                      |
 | POST   | `/api/corregir`       | Sesión `alumno`  | Body `{ tematicaId, respuestas: [{ idPregunta, indiceRespuesta }] }` |
 | GET    | `/api/historial`      | Sesión `alumno`  | —                                                                    |
 | GET    | `/api/progreso`       | Sesión `alumno`  | —                                                                    |
 | GET    | `/api/mensajes`       | Público          | —                                                                    |
 
-Cuando una petición falla, la respuesta lleva el código de error HTTP y un cuerpo con el motivo, por ejemplo `{ "error": "La tematica solicitada no existe" }`.
+- **Sesión:** los endpoints con sesión esperan la cabecera `Authorization: Bearer <token>`. Responden `401` sin token o con uno inválido o caducado, y `403` si el usuario tiene otro rol.
+- **Errores:** la respuesta lleva el código HTTP y un cuerpo con el motivo, por ejemplo `{ "error": "La tematica solicitada no existe" }`.
 
-#### `POST /api/auth/registro`
+##### `POST /api/auth/registro` y `POST /api/auth/login`
 
-Crea una cuenta nueva (`rol` puede ser `alumno` o `docente`), cifra la contraseña con `bcryptjs` y devuelve `201` con un token JWT válido por 7 días y los datos públicos del usuario (sin contraseña). Responde `400` si algún campo incumple el formato y `409` si el correo ya está registrado.
+- **Registro:** crea la cuenta (`rol` puede ser `alumno` o `docente`), cifra la contraseña con `bcryptjs` y responde `201`. Responde `400` si algún campo no tiene el formato correcto y `409` si el correo ya está registrado.
+- **Login:** responde `200` si las credenciales son correctas. Si el correo no existe o la contraseña no coincide, responde `401` con `{ "error": "Correo o contrasena incorrectos" }`.
+- **Respuesta de los dos:** un token JWT (`HS256`, válido 7 días) y los datos públicos del usuario, sin la contraseña.
+
+<details>
+<summary>Ejemplo de respuesta</summary>
 
 ```json
 {
@@ -250,13 +263,14 @@ Crea una cuenta nueva (`rol` puede ser `alumno` o `docente`), cifra la contrase�
 }
 ```
 
-#### `POST /api/auth/login`
+</details>
 
-Verifica las credenciales del usuario y devuelve `200` con un nuevo token JWT (`HS256`, 7 días) y el objeto `usuario`. Si el correo no existe o la contraseña no coincide, responde `401` con `{ "error": "Correo o contrasena incorrectos" }`.
-
-#### `GET /api/tematicas`
+##### `GET /api/tematicas`
 
 Devuelve todas las temáticas, sin sus preguntas.
+
+<details>
+<summary>Ejemplo de respuesta</summary>
 
 ```json
 [
@@ -269,9 +283,14 @@ Devuelve todas las temáticas, sin sus preguntas.
 ]
 ```
 
-#### `GET /api/preguntas?id=cat-filosofia`
+</details>
 
-Devuelve 5 preguntas de la temática al azar (todas si tiene menos), sin `respuestaCorrecta` para que el cliente no pueda ver la solución. En el ejemplo se muestra solo la primera. Si la temática no existe responde `404`.
+##### `GET /api/preguntas?id=cat-filosofia`
+
+Devuelve 5 preguntas aprobadas de la temática al azar (todas si tiene menos), sin `respuestaCorrecta` para que el cliente no vea la solución. Si la temática no existe responde `404`.
+
+<details>
+<summary>Ejemplo de respuesta (solo la primera pregunta)</summary>
 
 ```json
 [
@@ -283,9 +302,20 @@ Devuelve 5 preguntas de la temática al azar (todas si tiene menos), sin `respue
 ]
 ```
 
-#### `POST /api/preguntas`
+</details>
 
-Solo para docentes: con sesión de docente (cabecera `Authorization: Bearer <token>`) añade una pregunta al banco de la temática indicada en `tematicaId`. Sin sesión responde `401` y a un alumno `403`.
+##### `POST /api/preguntas` y `POST /api/propuestas`
+
+- **`POST /api/preguntas` (docente):** añade la pregunta al banco de la temática `tematicaId`. Responde `201` con la pregunta, su `id` (`preg-<uuid>`) y `estado: "aprobada"`, y desde ese momento puede salir en los cuestionarios.
+- **`POST /api/propuestas` (alumno):** envía la pregunta para que la revise un docente. Responde `201` igual, pero con `estado: "pendiente"`. No aparece en `GET /api/preguntas` ni se acepta en `POST /api/corregir` hasta que se aprueba.
+- **Validación:** los dos usan `validarDatosPregunta` (`backend/logica/validarPregunta.js`), que recorta los espacios de los textos y responde `400` con el motivo si falla alguna regla:
+  - `enunciado`: de 10 a 300 caracteres.
+  - `opciones`: exactamente 4 textos de 1 a 150 caracteres, sin repetidos (sin distinguir mayúsculas).
+  - `respuestaCorrecta`: entero entre 0 y 3.
+- **Otros errores:** `404` si la temática no existe y `500` `{ "error": "No se pudo crear la pregunta" }` si falla al guardarla.
+
+<details>
+<summary>Ejemplo de cuerpo</summary>
 
 ```json
 {
@@ -296,27 +326,23 @@ Solo para docentes: con sesión de docente (cabecera `Authorization: Bearer <tok
 }
 ```
 
-Responde `201` con la pregunta creada (los mismos campos más su `id`, con el formato `preg-<uuid>`, y `estado: "aprobada"`). Antes de guardar, la función `validarDatosPregunta` de `backend/logica/validarPregunta.js` recorta los espacios del principio y del final de los textos y comprueba estas reglas; si alguna falla responde `400` con el motivo en `error`:
+</details>
 
-- `enunciado`: de 10 a 300 caracteres.
-- `opciones`: exactamente 4 textos de 1 a 150 caracteres, sin repetidos (sin distinguir mayúsculas).
-- `respuestaCorrecta`: entero entre 0 y 3.
+##### `GET /api/propuestas` y `PATCH /api/propuestas/:id`
 
-Si la temática no existe responde `404` `{ "error": "La tematica solicitada no existe" }`, y si falla al guardarla responde `500` `{ "error": "No se pudo crear la pregunta" }`. La pregunta puede salir desde ese momento en los cuestionarios de la temática.
+- **`GET`:** devuelve solo las propuestas pendientes, de la más antigua a la más reciente. Cada una trae `id`, `tematicaId`, `tematicaNombre`, `enunciado`, `opciones`, `respuestaCorrecta`, `autorNombre` y `fechaCreacion`. `autorNombre` es `null` si se ha borrado la cuenta del autor.
+- **`PATCH`:** acepta `{ "estado": "aprobada" }` o `{ "estado": "rechazada" }` y responde `200` con `{ "id", "estado" }`. Al aprobarla, la pregunta pasa a las preguntas disponibles de su temática.
+- **Errores del `PATCH`:** `400` si el estado no es válido y `404` `{ "error": "La propuesta no existe o ya fue revisada" }` si no existe o ya se había revisado.
 
-#### `POST /api/propuestas`
+##### `POST /api/corregir`
 
-Solo para alumnos: con sesión de alumno (cabecera `Authorization: Bearer <token>`) envía una pregunta para revisión docente. Usa las mismas reglas de validación que `POST /api/preguntas`; sin sesión responde `401` y un docente recibe `403`. Al crearla responde `201` con los datos de la pregunta, su identificador y `estado: "pendiente"`; si la temática no existe responde `404` y si falla al guardarla, `500` `{ "error": "No se pudo crear la pregunta" }`. Las propuestas no aparecen en `GET /api/preguntas` ni se pueden usar en `POST /api/corregir` hasta que un docente las apruebe.
+- **Qué hace:** corrige las respuestas, guarda la partida en el historial y actualiza la racha y los puntos del alumno. `indiceRespuesta` es la opción elegida, de 0 a 3.
+- **Respuesta:** `aciertos`, `fallos`, la `nota` sobre 10 con un decimal, el `detalle` de cada pregunta y `gamificacion` (ver [Racha, puntos y logros](#racha-puntos-y-logros)).
+- **`400`:** si el cuerpo no es válido, hay preguntas repetidas, algún índice no es un entero entre 0 y 3 o el número de respuestas no coincide con el cuestionario (5, o todas las de la temática si tiene menos).
+- **`404`:** si no existe la temática o alguna pregunta.
 
-#### `GET /api/propuestas` y `PATCH /api/propuestas/:id`
-
-Ambos endpoints requieren sesión de `docente` (`401` sin sesión, `403` si el usuario es alumno). `GET /api/propuestas` devuelve solo las propuestas pendientes, ordenadas por fecha de creación ascendente. Cada elemento contiene `id`, `tematicaId`, `tematicaNombre`, `enunciado`, `opciones`, `respuestaCorrecta`, `autorNombre` y `fechaCreacion`; `autorNombre` es `null` si la cuenta del autor se ha borrado.
-
-`PATCH /api/propuestas/:id` acepta `{ "estado": "aprobada" }` o `{ "estado": "rechazada" }` y devuelve `200` con `{ "id", "estado" }`. Responde `400` si el estado no es válido y `404` con `{ "error": "La propuesta no existe o ya fue revisada" }` si no existe o ya se había revisado. Al aprobarla, la pregunta pasa a formar parte de las preguntas disponibles de su temática; las propuestas pendientes o rechazadas no se sirven ni se corrigen como parte de un cuestionario.
-
-#### `POST /api/corregir`
-
-Requiere sesión de `alumno` (`Authorization: Bearer <token>`; `401` sin sesión, `403` si el rol es `docente`). Corrige las respuestas, registra la partida en el historial y actualiza la racha y los puntos del alumno autenticado (`id_usuario`). La respuesta incluye `gamificacion` con la racha, los puntos ganados, el multiplicador, el total acumulado y `logrosNuevos`, con los logros desbloqueados por primera vez en esa partida. Cada respuesta indica la pregunta y el índice de la opción elegida (de 0 a 3). Ejemplo de cuerpo:
+<details>
+<summary>Ejemplo de cuerpo y de respuesta (con el detalle de solo dos preguntas)</summary>
 
 ```json
 {
@@ -327,8 +353,6 @@ Requiere sesión de `alumno` (`Authorization: Bearer <token>`; `401` sin sesión
   ]
 }
 ```
-
-Respuesta (en el ejemplo, el detalle de solo dos preguntas):
 
 ```json
 {
@@ -365,11 +389,14 @@ Respuesta (en el ejemplo, el detalle de solo dos preguntas):
 }
 ```
 
-La `nota` es sobre 10 con un decimal. Responde `400` si el cuerpo no es válido, el número de respuestas no coincide con las preguntas del cuestionario (5, o todas las de la temática si tiene menos), hay preguntas repetidas o algún índice no es un entero entre 0 y 3, y `404` si no existe la temática o alguna pregunta.
+</details>
 
-#### `GET /api/historial`
+##### `GET /api/historial`
 
-Requiere sesión de `alumno` (`401` sin sesión, `403` si el rol es `docente`). Devuelve las partidas corregidas del alumno autenticado en orden cronológico ascendente y sus estadísticas por temática (`totalTests` y `notaMedia`). Con el historial vacío, los dos arrays llegan vacíos.
+Devuelve las partidas del alumno en orden cronológico ascendente y sus estadísticas por temática (`totalTests` y `notaMedia`). Sin partidas, los dos arrays llegan vacíos.
+
+<details>
+<summary>Ejemplo de respuesta</summary>
 
 ```json
 {
@@ -395,11 +422,14 @@ Requiere sesión de `alumno` (`401` sin sesión, `403` si el rol es `docente`). 
 }
 ```
 
-El historial se almacena en la base de datos SQLite local del backend (`backend/datos/eduquest.db`). Es persistente entre reinicios del servidor y cada alumno solo ve sus propias partidas; las anteriores a la incorporación de `id_usuario` quedan sin usuario y no se muestran a nadie.
+</details>
 
-#### `GET /api/progreso`
+##### `GET /api/progreso`
 
-Requiere sesión de `alumno` (`401` sin sesión, `403` si el rol es `docente`). Devuelve puntos totales, racha vigente, mejor racha y los seis logros con su estado. `rachaActual` vale `0` cuando la última partida fue hace más de un día.
+Devuelve los puntos totales, la racha vigente, la mejor racha y los seis logros con su estado. `rachaActual` vale `0` si la última partida fue hace más de un día.
+
+<details>
+<summary>Ejemplo de respuesta</summary>
 
 ```json
 {
@@ -447,9 +477,14 @@ Requiere sesión de `alumno` (`401` sin sesión, `403` si el rol es `docente`). 
 }
 ```
 
-#### `GET /api/mensajes`
+</details>
+
+##### `GET /api/mensajes`
 
 Sirve para comprobar que el backend responde; el frontend no lo usa.
+
+<details>
+<summary>Ejemplo de respuesta</summary>
 
 ```json
 {
@@ -458,6 +493,31 @@ Sirve para comprobar que el backend responde; el frontend no lo usa.
   "marcaTiempo": "2026-10-16T10:30:00.000Z"
 }
 ```
+
+</details>
+
+#### Racha, puntos y logros
+
+La gamificación está en `backend/logica/` como funciones puras, que `POST /api/corregir` usa para actualizar el progreso:
+
+| Módulo        | Exporta                                                                                               |
+| :------------ | :---------------------------------------------------------------------------------------------------- |
+| `fechas.js`   | `ZONA_HORARIA` (`Europe/Madrid`), `obtenerFechaLocal(fecha)` y `diasEntre(fechaA, fechaB)`            |
+| `racha.js`    | `calcularNuevaRacha` y `obtenerRachaVigente`, con `(rachaActual, fechaUltimaPartida, fechaHoy)`       |
+| `puntos.js`   | `PUNTOS_POR_ACIERTO` (10), `calcularMultiplicador(racha)` y `calcularPuntos(aciertos, racha)`         |
+| `progreso.js` | `actualizarProgreso(progreso, aciertos, ahora)`: el progreso a guardar y el objeto `gamificacion`     |
+| `logros.js`   | Catálogo de los seis logros, `obtenerLogrosConEstado` y el cálculo de los logros recién desbloqueados |
+
+- **Racha:** cuenta días naturales en hora de Madrid. La primera partida la deja en 1; jugar al día siguiente suma 1, jugar el mismo día no la cambia y saltarse un día la reinicia a 1. La racha vigente es 0 si la última partida no fue hoy ni ayer.
+- **Puntos:** `10 × aciertos × multiplicador`, redondeado al entero, con `multiplicador = min(1 + 0,1 × (racha − 1), 2)`. Por ejemplo, 3 aciertos con racha de 4 días dan `30 × 1,3 = 39` puntos; el multiplicador llega a ×2 con 11 días.
+- **Logros:**
+  - `primer-cuestionario`: al menos una partida.
+  - `nota-perfecta`: un 10 en un cuestionario.
+  - `racha-3` y `racha-7`: mejor racha de al menos 3 y 7 días.
+  - `todas-tematicas`: haber jugado todas las temáticas disponibles.
+  - `puntos-500`: al menos 500 puntos.
+- **Logros calculados, no guardados:** se obtienen del historial y del progreso, así que no hay tabla de logros ni fecha de desbloqueo. Si se añade una temática, quien tenía «Explorador» lo pierde hasta jugarla, y entonces vuelve a aparecer en `logrosNuevos`.
+- **`gamificacion` en `POST /api/corregir`:** trae la racha tras la partida, los puntos ganados con su multiplicador, los puntos totales acumulados y en `logrosNuevos` solo los logros que se cumplen por primera vez con esa partida.
 
 ### Frontend
 
