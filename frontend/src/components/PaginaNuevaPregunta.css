@@ -12,7 +12,7 @@
   background: var(--color-superficie);
 }
 
-.enlace-panel-docente {
+.enlace-volver-nueva-pregunta {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -22,12 +22,12 @@
   font-weight: 600;
 }
 
-.enlace-panel-docente:focus-visible {
+.enlace-volver-nueva-pregunta:focus-visible {
   outline: 3px solid var(--color-foco);
   outline-offset: 3px;
 }
 
-.enlace-panel-docente[aria-disabled='true'] {
+.enlace-volver-nueva-pregunta[aria-disabled='true'] {
   cursor: not-allowed;
   opacity: 0.6;
 }
