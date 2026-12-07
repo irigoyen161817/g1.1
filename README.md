@@ -214,57 +214,55 @@ Los datos se guardan en una base SQLite de un solo fichero, `backend/datos/eduqu
 
 Tiene cinco tablas: dos con el contenido de los cuestionarios (temáticas y preguntas), una con las cuentas (usuarios) y dos con la actividad de cada alumno (historial y progreso).
 
-Cada caja es una tabla con sus columnas (PK es la clave primaria y FK, una columna que apunta a otra tabla). Cada flecha se lee como una frase: por ejemplo, "una temática tiene muchas preguntas".
-
 ```mermaid
 classDiagram
   direction LR
-  tematicas --> preguntas : tiene muchas
-  tematicas --> historial : aparece en muchas
-  usuarios --> preguntas : escribe muchas
-  usuarios --> historial : juega muchas
-  usuarios --> progreso_usuarios : tiene un
+  tematicas --> preguntas : contiene
+  tematicas --> historial : se juega en
+  usuarios --> preguntas : escribe
+  usuarios --> historial : juega
+  usuarios --> progreso_usuarios : acumula
 
   class tematicas {
-    id PK
-    nombre
-    descripcion
-    logo
+    text id PK
+    text nombre
+    text descripcion
+    text logo
   }
   class preguntas {
-    id PK
-    id_tematica FK
-    enunciado
-    opciones
-    respuesta_correcta
-    estado
-    id_usuario FK
-    fecha_creacion
+    text id PK
+    text id_tematica FK
+    text enunciado
+    text opciones
+    integer respuesta_correcta
+    text estado
+    integer id_usuario FK
+    text fecha_creacion
   }
   class usuarios {
-    id PK
-    nombre
-    correo
-    hash_contrasena
-    rol
-    fecha_creacion
+    integer id PK
+    text nombre
+    text correo
+    text hash_contrasena
+    text rol
+    text fecha_creacion
   }
   class historial {
-    id PK
-    fecha
-    id_tematica FK
-    nombre_tematica
-    id_usuario FK
-    aciertos
-    total
-    nota
+    text id PK
+    text fecha
+    text id_tematica FK
+    text nombre_tematica
+    integer id_usuario FK
+    integer aciertos
+    integer total
+    real nota
   }
   class progreso_usuarios {
-    id_usuario PK, FK
-    puntos_totales
-    racha_actual
-    mejor_racha
-    fecha_ultima_partida
+    integer id_usuario PK
+    integer puntos_totales
+    integer racha_actual
+    integer mejor_racha
+    text fecha_ultima_partida
   }
 ```
 
