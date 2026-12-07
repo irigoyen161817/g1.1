@@ -214,21 +214,58 @@ Los datos se guardan en una base SQLite de un solo fichero, `backend/datos/eduqu
 
 Tiene cinco tablas: dos con el contenido de los cuestionarios (temáticas y preguntas), una con las cuentas (usuarios) y dos con la actividad de cada alumno (historial y progreso).
 
-Cada flecha va de una tabla a otra que depende de ella y se lee como una frase: por ejemplo, "una temática tiene muchas preguntas".
+Cada caja es una tabla con sus columnas (PK es la clave primaria y FK, una columna que apunta a otra tabla). Cada flecha se lee como una frase: por ejemplo, "una temática tiene muchas preguntas".
 
 ```mermaid
-flowchart LR
-  tematicas["tematicas<br/>(temáticas)"]
-  preguntas["preguntas<br/>(preguntas y propuestas)"]
-  usuarios["usuarios<br/>(cuentas)"]
-  historial["historial<br/>(partidas terminadas)"]
-  progreso["progreso_usuarios<br/>(puntos y racha)"]
+classDiagram
+  direction LR
+  tematicas --> preguntas : tiene muchas
+  tematicas --> historial : aparece en muchas
+  usuarios --> preguntas : escribe muchas
+  usuarios --> historial : juega muchas
+  usuarios --> progreso_usuarios : tiene un
 
-  tematicas -->|"tiene muchas"| preguntas
-  tematicas -->|"aparece en muchas"| historial
-  usuarios -->|"escribe muchas"| preguntas
-  usuarios -->|"juega muchas"| historial
-  usuarios -->|"tiene un"| progreso
+  class tematicas {
+    id PK
+    nombre
+    descripcion
+    logo
+  }
+  class preguntas {
+    id PK
+    id_tematica FK
+    enunciado
+    opciones
+    respuesta_correcta
+    estado
+    id_usuario FK
+    fecha_creacion
+  }
+  class usuarios {
+    id PK
+    nombre
+    correo
+    hash_contrasena
+    rol
+    fecha_creacion
+  }
+  class historial {
+    id PK
+    fecha
+    id_tematica FK
+    nombre_tematica
+    id_usuario FK
+    aciertos
+    total
+    nota
+  }
+  class progreso_usuarios {
+    id_usuario PK, FK
+    puntos_totales
+    racha_actual
+    mejor_racha
+    fecha_ultima_partida
+  }
 ```
 
 | Tabla             | Qué guarda                                             | Cuándo se escribe                                                                      |
