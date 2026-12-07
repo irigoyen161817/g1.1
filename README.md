@@ -283,7 +283,18 @@ Todas las rutas empiezan por `/api` y envían y reciben JSON.
 
 **Cómo se identifica el usuario.** Las rutas de alumno o de docente necesitan el token que devuelven el registro y el login, enviado en la cabecera `Authorization: Bearer <token>` (el frontend lo añade solo con useApi). Sin token, o con uno caducado o manipulado, responden 401; si el token es de otro rol, responden 403. Estos dos errores no se repiten en cada endpoint.
 
-**Cómo se informa de un error.** Además del código HTTP, el cuerpo trae un campo error con el motivo, que el frontend muestra tal cual. Por ejemplo: `{ "error": "La tematica solicitada no existe" }`.
+**Cómo se informa de un error.** Además del código HTTP, el cuerpo trae un campo error con el motivo, que el frontend muestra tal cual. Los errores de sesión son iguales en todas las rutas protegidas:
+
+| Código | Cuándo                                           | Mensaje                            |
+| :----- | :----------------------------------------------- | :--------------------------------- |
+| 401    | Falta el token, está caducado o se ha manipulado | Debes iniciar sesion               |
+| 403    | El token es de un usuario con otro rol           | No tienes permiso para esta accion |
+
+Ejemplo de respuesta de error (401):
+
+```json
+{ "error": "Debes iniciar sesion" }
+```
 
 Cada endpoint se describe a continuación con el mismo esquema: qué hace, qué recibe, qué responde y qué errores puede devolver.
 
@@ -296,7 +307,6 @@ Crea una cuenta nueva y deja al usuario con la sesión ya iniciada, sin tener qu
 - **Acceso:** cualquiera.
 - **Recibe:** el nombre (de 2 a 50 caracteres), el correo, la contraseña (al menos 8 caracteres) y el rol, que puede ser alumno o docente.
 - **Responde 201:** un token y los datos públicos del usuario (id, nombre, correo y rol). El correo se guarda en minúsculas y sin espacios, y la contraseña cifrada con bcryptjs, nunca en claro.
-- **Errores:** 400 si algún dato no cumple las reglas, indicando cuál; 409 si ya existe una cuenta con ese correo.
 
 El token es un JWT firmado con la clave del servidor que caduca a los 7 días; el frontend lo guarda para las siguientes peticiones.
 
@@ -314,6 +324,22 @@ Ejemplo de respuesta:
 }
 ```
 
+Errores:
+
+| Código | Cuándo                                    | Mensaje                                        |
+| :----- | :---------------------------------------- | :--------------------------------------------- |
+| 400    | El nombre no tiene de 2 a 50 caracteres   | El nombre debe tener entre 2 y 50 caracteres   |
+| 400    | El correo no tiene un formato válido      | El correo no es valido                         |
+| 400    | La contraseña tiene menos de 8 caracteres | La contrasena debe tener al menos 8 caracteres |
+| 400    | El rol no es alumno ni docente            | El rol debe ser alumno o docente               |
+| 409    | Ya hay una cuenta con ese correo          | Ya existe una cuenta con ese correo            |
+
+Ejemplo de respuesta de error (409):
+
+```json
+{ "error": "Ya existe una cuenta con ese correo" }
+```
+
 ---
 
 ##### `POST /api/auth/login` · Iniciar sesión
@@ -323,7 +349,20 @@ Comprueba el correo y la contraseña de una cuenta existente.
 - **Acceso:** cualquiera.
 - **Recibe:** el correo y la contraseña.
 - **Responde 200:** un token nuevo y los datos del usuario, con el mismo formato que el registro.
-- **Errores:** 401 con "Correo o contrasena incorrectos", tanto si el correo no existe como si la contraseña no coincide, para no revelar qué correos están registrados.
+
+El mensaje de error es el mismo tanto si el correo no existe como si la contraseña no coincide, para no revelar qué correos están registrados.
+
+Errores:
+
+| Código | Cuándo                                                                           | Mensaje                         |
+| :----- | :------------------------------------------------------------------------------- | :------------------------------ |
+| 401    | Falta el correo o la contraseña, el correo no existe o la contraseña no coincide | Correo o contrasena incorrectos |
+
+Ejemplo de respuesta de error (401):
+
+```json
+{ "error": "Correo o contrasena incorrectos" }
+```
 
 ---
 
@@ -357,7 +396,6 @@ Prepara un cuestionario de una temática.
 - **Acceso:** cualquiera.
 - **Recibe:** la temática en la URL, por su id (`?id=cat-filosofia`) o por su nombre (`?tematica=Filosofía`, sin distinguir mayúsculas).
 - **Responde 200:** 5 preguntas aprobadas elegidas al azar, o todas si la temática tiene menos, para que cada partida sea distinta. Cada pregunta trae su id, el enunciado y las cuatro opciones, pero no cuál es la correcta: el alumno solo la conoce al corregir.
-- **Errores:** 404 si la temática no existe o no se indica ninguna.
 
 Ejemplo de respuesta (solo la primera pregunta):
 
@@ -371,6 +409,18 @@ Ejemplo de respuesta (solo la primera pregunta):
 ]
 ```
 
+Errores:
+
+| Código | Cuándo                                       | Mensaje                          |
+| :----- | :------------------------------------------- | :------------------------------- |
+| 404    | La temática no existe o no se indica ninguna | La tematica solicitada no existe |
+
+Ejemplo de respuesta de error (404):
+
+```json
+{ "error": "La tematica solicitada no existe" }
+```
+
 ---
 
 ##### `POST /api/preguntas` · Añadir una pregunta
@@ -380,13 +430,8 @@ El docente añade una pregunta a una temática, y desde ese momento puede salir 
 - **Acceso:** docente.
 - **Recibe:** la temática, el enunciado, las cuatro opciones y la posición de la correcta (de 0 a 3).
 - **Responde 201:** la pregunta creada, con su id nuevo (preg- seguido de un identificador aleatorio) y el estado aprobada. Se guarda también quién la ha escrito y cuándo.
-- **Errores:** 400 si falla alguna de las reglas de abajo, con el motivo; 404 si la temática no existe; 500 con "No se pudo crear la pregunta" si falla la base de datos.
 
-Antes de guardarla se quitan los espacios del principio y del final de los textos y se comprueba que:
-
-- El enunciado tiene de 10 a 300 caracteres.
-- Hay exactamente 4 opciones, de 1 a 150 caracteres cada una y sin repetir (sin distinguir mayúsculas).
-- La respuesta correcta es un número entero de 0 a 3.
+Antes de guardarla se quitan los espacios del principio y del final de los textos, y se comprueban las reglas de la tabla de errores en ese orden.
 
 Ejemplo de cuerpo:
 
@@ -412,6 +457,27 @@ Ejemplo de respuesta:
 }
 ```
 
+Errores:
+
+| Código | Cuándo                                             | Mensaje                                                     |
+| :----- | :------------------------------------------------- | :---------------------------------------------------------- |
+| 400    | Falta la temática                                  | Debes indicar la tematica de la pregunta                    |
+| 400    | Falta el enunciado                                 | El enunciado es obligatorio                                 |
+| 400    | El enunciado no tiene de 10 a 300 caracteres       | El enunciado debe tener entre 10 y 300 caracteres           |
+| 400    | No hay exactamente 4 opciones                      | La pregunta debe tener exactamente 4 opciones               |
+| 400    | Alguna opción no es un texto                       | Las opciones deben ser textos                               |
+| 400    | Alguna opción está vacía o pasa de 150 caracteres  | Cada opcion debe tener entre 1 y 150 caracteres             |
+| 400    | Hay opciones repetidas (sin distinguir mayúsculas) | Las opciones no pueden repetirse                            |
+| 400    | La respuesta correcta no es un entero de 0 a 3     | La respuesta correcta debe ser un numero entero entre 0 y 3 |
+| 404    | La temática no existe                              | La tematica solicitada no existe                            |
+| 500    | Falla la base de datos al guardarla                | No se pudo crear la pregunta                                |
+
+Ejemplo de respuesta de error (400):
+
+```json
+{ "error": "El enunciado debe tener entre 10 y 300 caracteres" }
+```
+
 ---
 
 ##### `POST /api/propuestas` · Proponer una pregunta
@@ -432,7 +498,6 @@ Devuelve las propuestas que el docente tiene que revisar.
 - **Acceso:** docente.
 - **Recibe:** nada.
 - **Responde 200:** las propuestas pendientes, de la más antigua a la más reciente, para revisarlas en el orden en que llegaron. Cada una trae la temática (id y nombre), el enunciado, las opciones, cuál es la correcta, el nombre del autor y la fecha de envío. Si el autor ha borrado su cuenta, el nombre llega vacío (null).
-- **Errores:** 500 si falla la base de datos.
 
 Ejemplo de respuesta:
 
@@ -451,6 +516,18 @@ Ejemplo de respuesta:
 ]
 ```
 
+Errores:
+
+| Código | Cuándo                            | Mensaje                               |
+| :----- | :-------------------------------- | :------------------------------------ |
+| 500    | Falla la base de datos al leerlas | No se pudieron obtener las propuestas |
+
+Ejemplo de respuesta de error (500):
+
+```json
+{ "error": "No se pudieron obtener las propuestas" }
+```
+
 ---
 
 ##### `PATCH /api/propuestas/:id` · Aprobar o rechazar una propuesta
@@ -460,12 +537,25 @@ El docente decide qué pasa con una propuesta pendiente.
 - **Acceso:** docente.
 - **Recibe:** el id de la propuesta en la ruta y la decisión en el cuerpo: `{ "estado": "aprobada" }` o `{ "estado": "rechazada" }`.
 - **Responde 200:** el id y el nuevo estado. Una propuesta aprobada pasa a salir en los cuestionarios de su temática; una rechazada se conserva, pero no se usa.
-- **Errores:** 400 si el estado no es ninguno de esos dos; 404 con "La propuesta no existe o ya fue revisada", por ejemplo si otro docente se ha adelantado; 500 si falla la base de datos.
 
 Ejemplo de respuesta:
 
 ```json
 { "id": "preg-3f2b8c1e-6a4d-4e0b-9c5a-2d7f1e8b0a91", "estado": "aprobada" }
+```
+
+Errores:
+
+| Código | Cuándo                                                                                  | Mensaje                                     |
+| :----- | :-------------------------------------------------------------------------------------- | :------------------------------------------ |
+| 400    | El estado no es aprobada ni rechazada                                                   | El estado debe ser 'aprobada' o 'rechazada' |
+| 404    | La propuesta no existe o ya se revisó, por ejemplo porque otro docente se ha adelantado | La propuesta no existe o ya fue revisada    |
+| 500    | Falla la base de datos al guardar la revisión                                           | No se pudo revisar la propuesta             |
+
+Ejemplo de respuesta de error (404):
+
+```json
+{ "error": "La propuesta no existe o ya fue revisada" }
 ```
 
 ---
@@ -483,10 +573,6 @@ Los pasos 2 y 3 se guardan juntos: si algo falla, no se guarda nada.
 - **Acceso:** alumno.
 - **Recibe:** la temática y, por cada pregunta, su id y la opción elegida (de 0 a 3).
 - **Responde 200:** los aciertos, los fallos, la nota, el detalle de cada pregunta (opción elegida, opción correcta y si ha acertado) y lo que ha ganado en la partida: racha, puntos, multiplicador, puntos acumulados y logros nuevos.
-- **Errores:**
-  - 400 si el cuerpo no tiene el formato esperado, faltan o sobran respuestas (tiene que haber 5, o tantas como preguntas tenga la temática si son menos), hay una pregunta repetida o alguna opción no es un entero de 0 a 3.
-  - 404 si la temática o alguna de las preguntas no existe.
-  - 500 si no se pudo guardar la corrección.
 
 Ejemplo de cuerpo:
 
@@ -537,6 +623,24 @@ Ejemplo de respuesta (con el detalle de solo dos preguntas):
 }
 ```
 
+Errores:
+
+| Código | Cuándo                                                                      | Mensaje                                                        |
+| :----- | :-------------------------------------------------------------------------- | :------------------------------------------------------------- |
+| 400    | Falta la temática o la lista de respuestas, o no tienen el formato esperado | El cuerpo de la peticion es invalido                           |
+| 400    | Faltan o sobran respuestas (tiene que haber una por pregunta)               | Se esperaban 5 respuestas y se han recibido 3                  |
+| 400    | Hay una pregunta repetida                                                   | Las respuestas contienen preguntas duplicadas                  |
+| 400    | Alguna opción elegida no es un entero de 0 a 3                              | Los indices de respuesta deben ser numeros enteros entre 0 y 3 |
+| 404    | La temática no existe                                                       | La tematica solicitada no existe                               |
+| 404    | Alguna pregunta no existe                                                   | La pregunta solicitada no existe                               |
+| 500    | Falla la base de datos al guardar la partida                                | No se pudo guardar la correccion                               |
+
+Ejemplo de respuesta de error (400):
+
+```json
+{ "error": "Se esperaban 5 respuestas y se han recibido 3" }
+```
+
 ---
 
 ##### `GET /api/historial` · Consultar las partidas
@@ -582,7 +686,6 @@ Devuelve lo que muestran el marcador de la cabecera y la pantalla de logros.
 - **Acceso:** alumno.
 - **Recibe:** nada.
 - **Responde 200:** los puntos acumulados, la racha actual, la mejor racha y los seis logros, indicando cuáles tiene desbloqueados. La racha actual vale 0 si no ha jugado ni hoy ni ayer, aunque la guardada sea mayor, porque la racha se rompe al saltarse un día.
-- **Errores:** 500 con "No se pudo obtener el progreso" si falla la base de datos.
 
 Ejemplo de respuesta:
 
@@ -630,6 +733,18 @@ Ejemplo de respuesta:
     }
   ]
 }
+```
+
+Errores:
+
+| Código | Cuándo                                     | Mensaje                        |
+| :----- | :----------------------------------------- | :----------------------------- |
+| 500    | Falla la base de datos al leer el progreso | No se pudo obtener el progreso |
+
+Ejemplo de respuesta de error (500):
+
+```json
+{ "error": "No se pudo obtener el progreso" }
 ```
 
 ---
