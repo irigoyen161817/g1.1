@@ -54,6 +54,14 @@
   border-color: var(--color-texto-medio);
 }
 
+.texto-error-carga {
+  margin: 0 0 12px;
+}
+
+.boton-reintentar-propuestas {
+  width: auto;
+}
+
 /* Vacío no tiene borde ni margen, así no deja hueco encima de la lista */
 .estado-vacio-propuestas {
   margin: 0;
