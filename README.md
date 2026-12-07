@@ -285,13 +285,13 @@ Todas las rutas empiezan por `/api` y envían y reciben JSON.
 
 **Errores de sesión.** Son iguales en todas las rutas protegidas:
 
-**401**
+**401 · Sin sesión**
 
 ```json
 { "error": "Debes iniciar sesion" }
 ```
 
-**403**
+**403 · Rol sin permiso**
 
 ```json
 { "error": "No tienes permiso para esta accion" }
@@ -327,31 +327,31 @@ Ejemplo de respuesta:
 
 Errores:
 
-**400**
+**400 · Nombre no válido**
 
 ```json
 { "error": "El nombre debe tener entre 2 y 50 caracteres" }
 ```
 
-**400**
+**400 · Correo no válido**
 
 ```json
 { "error": "El correo no es valido" }
 ```
 
-**400**
+**400 · Contraseña demasiado corta**
 
 ```json
 { "error": "La contrasena debe tener al menos 8 caracteres" }
 ```
 
-**400**
+**400 · Rol no válido**
 
 ```json
 { "error": "El rol debe ser alumno o docente" }
 ```
 
-**409**
+**409 · Correo ya registrado**
 
 ```json
 { "error": "Ya existe una cuenta con ese correo" }
@@ -371,7 +371,7 @@ El mensaje de error es el mismo tanto si el correo no existe como si la contrase
 
 Errores:
 
-**401**
+**401 · Credenciales incorrectas**
 
 ```json
 { "error": "Correo o contrasena incorrectos" }
@@ -424,7 +424,7 @@ Ejemplo de respuesta (solo la primera pregunta):
 
 Errores:
 
-**404**
+**404 · Temática inexistente**
 
 ```json
 { "error": "La tematica solicitada no existe" }
@@ -468,61 +468,61 @@ Ejemplo de respuesta:
 
 Errores:
 
-**400**
+**400 · Falta la temática**
 
 ```json
 { "error": "Debes indicar la tematica de la pregunta" }
 ```
 
-**400**
+**400 · Falta el enunciado**
 
 ```json
 { "error": "El enunciado es obligatorio" }
 ```
 
-**400**
+**400 · Longitud del enunciado**
 
 ```json
 { "error": "El enunciado debe tener entre 10 y 300 caracteres" }
 ```
 
-**400**
+**400 · Número de opciones incorrecto**
 
 ```json
 { "error": "La pregunta debe tener exactamente 4 opciones" }
 ```
 
-**400**
+**400 · Opción que no es texto**
 
 ```json
 { "error": "Las opciones deben ser textos" }
 ```
 
-**400**
+**400 · Longitud de una opción**
 
 ```json
 { "error": "Cada opcion debe tener entre 1 y 150 caracteres" }
 ```
 
-**400**
+**400 · Opciones repetidas (sin distinguir mayúsculas)**
 
 ```json
 { "error": "Las opciones no pueden repetirse" }
 ```
 
-**400**
+**400 · Respuesta correcta fuera de rango**
 
 ```json
 { "error": "La respuesta correcta debe ser un numero entero entre 0 y 3" }
 ```
 
-**404**
+**404 · Temática inexistente**
 
 ```json
 { "error": "La tematica solicitada no existe" }
 ```
 
-**500**
+**500 · Fallo de la base de datos**
 
 ```json
 { "error": "No se pudo crear la pregunta" }
@@ -568,7 +568,7 @@ Ejemplo de respuesta:
 
 Errores:
 
-**500**
+**500 · Fallo de la base de datos**
 
 ```json
 { "error": "No se pudieron obtener las propuestas" }
@@ -592,19 +592,19 @@ Ejemplo de respuesta:
 
 Errores:
 
-**400**
+**400 · Estado no válido**
 
 ```json
 { "error": "El estado debe ser 'aprobada' o 'rechazada'" }
 ```
 
-**404**
+**404 · Propuesta inexistente o ya revisada**
 
 ```json
 { "error": "La propuesta no existe o ya fue revisada" }
 ```
 
-**500**
+**500 · Fallo de la base de datos**
 
 ```json
 { "error": "No se pudo revisar la propuesta" }
@@ -677,43 +677,43 @@ Ejemplo de respuesta (con el detalle de solo dos preguntas):
 
 Errores:
 
-**400**
+**400 · Cuerpo mal formado**
 
 ```json
 { "error": "El cuerpo de la peticion es invalido" }
 ```
 
-**400**
+**400 · Número de respuestas incorrecto**
 
 ```json
 { "error": "Se esperaban 5 respuestas y se han recibido 3" }
 ```
 
-**400**
+**400 · Pregunta repetida**
 
 ```json
 { "error": "Las respuestas contienen preguntas duplicadas" }
 ```
 
-**400**
+**400 · Opción elegida fuera de rango**
 
 ```json
 { "error": "Los indices de respuesta deben ser numeros enteros entre 0 y 3" }
 ```
 
-**404**
+**404 · Temática inexistente**
 
 ```json
 { "error": "La tematica solicitada no existe" }
 ```
 
-**404**
+**404 · Pregunta inexistente**
 
 ```json
 { "error": "La pregunta solicitada no existe" }
 ```
 
-**500**
+**500 · Fallo de la base de datos**
 
 ```json
 { "error": "No se pudo guardar la correccion" }
@@ -815,7 +815,7 @@ Ejemplo de respuesta:
 
 Errores:
 
-**500**
+**500 · Fallo de la base de datos**
 
 ```json
 { "error": "No se pudo obtener el progreso" }
