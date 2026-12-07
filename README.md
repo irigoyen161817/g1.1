@@ -122,6 +122,7 @@ Prueban las funciones de `backend/logica/` directamente, sin pasar por la API.
 - **Preparar la aplicación:** crear una aplicación de prueba que cierra su base de datos al terminar, y registrar un usuario con un rol e iniciar sesión para tener su token.
 - **Preparar datos:** una pregunta válida y las respuestas de un cuestionario con tantos aciertos como se pida.
 - **Hacer peticiones:** enviar una corrección, una pregunta o una propuesta, y pedir el historial, con el token indicado.
+- **Leer la base de datos:** el estado, el autor y la fecha de creación de una pregunta, que la API no devuelve.
 - **Comprobar fallos:** simular un fallo de la base de datos al guardar una pregunta, comprobar que la API responde 500 y leer lo que se escribió en la consola de errores.
 
 El número de preguntas por cuestionario y de opciones por pregunta se toma de las constantes de app.js, así los tests no se desincronizan si cambian.
@@ -938,7 +939,9 @@ La pantalla de revisión del docente (PaginaRevisarPropuestas, en `/docente/prop
 
 - **Tarjeta:** temática, autor ("un alumno que ya no existe" si se borró su cuenta), enunciado y las cuatro opciones. La correcta se marca en verde y con el texto "Correcta", para no depender solo del color.
 - **Aprobar o rechazar:** si va bien, la tarjeta desaparece y se anuncia el resultado; si falla (por ejemplo, porque otro docente ya la revisó), se muestra el mensaje del backend y se vuelve a cargar la lista.
-- **Foco y botones:** mientras se revisa una propuesta se desactivan los botones de todas, y al terminar el foco pasa al título, porque el botón pulsado puede haber desaparecido.
+- **Botones bloqueados:** mientras se revisa una propuesta, o se recarga la lista tras un error, se desactivan los botones de todas las tarjetas y el enlace de vuelta. Así una lista antigua no puede volver a mostrar una propuesta que se acaba de revisar.
+- **Foco:** al terminar, pasa al título, porque el botón pulsado puede haber desaparecido.
+- **Si falla la carga:** se muestra el error con un botón "Reintentar".
 - **Sin propuestas:** muestra "No hay propuestas pendientes.".
 
 #### Marcador de progreso y logros
