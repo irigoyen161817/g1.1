@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1170" height="610" viewBox="0 0 1170 610" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<defs><marker id="flecha" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<g>
+<rect x="40" y="60" width="290" height="190" rx="6" fill="#ffffff" stroke="#94a3b8"/>
+<path d="M40 94 V66 a6 6 0 0 1 6 -6 H324 a6 6 0 0 1 6 6 V94 z" fill="#1e3a8a"/>
+<text x="52" y="82" fill="#ffffff" font-size="15" font-weight="600">usuarios</text>
+<rect x="41" y="94" width="288" height="26" fill="#fef3c7"/>
+<text x="52" y="111" font-size="13" fill="#0f172a" font-weight="600">id</text>
+<text x="230" y="111" font-size="12" fill="#64748b">integer</text>
+<text x="318" y="111" font-size="11" font-weight="700" text-anchor="end" fill="#92400e">PK</text>
+<line x1="40" y1="120" x2="330" y2="120" stroke="#e2e8f0"/>
+<text x="52" y="137" font-size="13" fill="#0f172a">nombre</text>
+<text x="230" y="137" font-size="12" fill="#64748b">text</text>
+<line x1="40" y1="146" x2="330" y2="146" stroke="#e2e8f0"/>
+<text x="52" y="163" font-size="13" fill="#0f172a">correo</text>
+<text x="230" y="163" font-size="12" fill="#64748b">text</text>
+<line x1="40" y1="172" x2="330" y2="172" stroke="#e2e8f0"/>
+<text x="52" y="189" font-size="13" fill="#0f172a">hash_contrasena</text>
+<text x="230" y="189" font-size="12" fill="#64748b">text</text>
+<line x1="40" y1="198" x2="330" y2="198" stroke="#e2e8f0"/>
+<text x="52" y="215" font-size="13" fill="#0f172a">rol</text>
+<text x="230" y="215" font-size="12" fill="#64748b">text</text>
+<line x1="40" y1="224" x2="330" y2="224" stroke="#e2e8f0"/>
+<text x="52" y="241" font-size="13" fill="#0f172a">fecha_creacion</text>
+<text x="230" y="241" font-size="12" fill="#64748b">text</text>
+</g>
+<g>
+<rect x="40" y="340" width="290" height="164" rx="6" fill="#ffffff" stroke="#94a3b8"/>
+<path d="M40 374 V346 a6 6 0 0 1 6 -6 H324 a6 6 0 0 1 6 6 V374 z" fill="#1e3a8a"/>
+<text x="52" y="362" fill="#ffffff" font-size="15" font-weight="600">progreso_usuarios</text>
+<rect x="41" y="374" width="288" height="26" fill="#fef3c7"/>
+<text x="52" y="391" font-size="13" fill="#0f172a" font-weight="600">id_usuario</text>
+<text x="230" y="391" font-size="12" fill="#64748b">integer</text>
+<text x="318" y="391" font-size="11" font-weight="700" text-anchor="end" fill="#92400e">PK FK</text>
+<line x1="40" y1="400" x2="330" y2="400" stroke="#e2e8f0"/>
+<text x="52" y="417" font-size="13" fill="#0f172a">puntos_totales</text>
+<text x="230" y="417" font-size="12" fill="#64748b">integer</text>
+<line x1="40" y1="426" x2="330" y2="426" stroke="#e2e8f0"/>
+<text x="52" y="443" font-size="13" fill="#0f172a">racha_actual</text>
+<text x="230" y="443" font-size="12" fill="#64748b">integer</text>
+<line x1="40" y1="452" x2="330" y2="452" stroke="#e2e8f0"/>
+<text x="52" y="469" font-size="13" fill="#0f172a">mejor_racha</text>
+<text x="230" y="469" font-size="12" fill="#64748b">integer</text>
+<line x1="40" y1="478" x2="330" y2="478" stroke="#e2e8f0"/>
+<text x="52" y="495" font-size="13" fill="#0f172a">fecha_ultima_partida</text>
+<text x="230" y="495" font-size="12" fill="#64748b">text</text>
+</g>
+<g>
+<rect x="440" y="40" width="290" height="242" rx="6" fill="#ffffff" stroke="#94a3b8"/>
+<path d="M440 74 V46 a6 6 0 0 1 6 -6 H724 a6 6 0 0 1 6 6 V74 z" fill="#1e3a8a"/>
+<text x="452" y="62" fill="#ffffff" font-size="15" font-weight="600">preguntas</text>
+<rect x="441" y="74" width="288" height="26" fill="#fef3c7"/>
+<text x="452" y="91" font-size="13" fill="#0f172a" font-weight="600">id</text>
+<text x="630" y="91" font-size="12" fill="#64748b">text</text>
+<text x="718" y="91" font-size="11" font-weight="700" text-anchor="end" fill="#92400e">PK</text>
+<rect x="441" y="100" width="288" height="26" fill="#dbeafe"/>
+<line x1="440" y1="100" x2="730" y2="100" stroke="#e2e8f0"/>
+<text x="452" y="117" font-size="13" fill="#0f172a">id_tematica</text>
+<text x="630" y="117" font-size="12" fill="#64748b">text</text>
+<text x="718" y="117" font-size="11" font-weight="700" text-anchor="end" fill="#1d4ed8">FK</text>
+<line x1="440" y1="126" x2="730" y2="126" stroke="#e2e8f0"/>
+<text x="452" y="143" font-size="13" fill="#0f172a">enunciado</text>
+<text x="630" y="143" font-size="12" fill="#64748b">text</text>
+<line x1="440" y1="152" x2="730" y2="152" stroke="#e2e8f0"/>
+<text x="452" y="169" font-size="13" fill="#0f172a">opciones</text>
+<text x="630" y="169" font-size="12" fill="#64748b">text</text>
+<line x1="440" y1="178" x2="730" y2="178" stroke="#e2e8f0"/>
+<text x="452" y="195" font-size="13" fill="#0f172a">respuesta_correcta</text>
+<text x="630" y="195" font-size="12" fill="#64748b">integer</text>
+<line x1="440" y1="204" x2="730" y2="204" stroke="#e2e8f0"/>
+<text x="452" y="221" font-size="13" fill="#0f172a">estado</text>
+<text x="630" y="221" font-size="12" fill="#64748b">text</text>
+<rect x="441" y="230" width="288" height="26" fill="#dbeafe"/>
+<line x1="440" y1="230" x2="730" y2="230" stroke="#e2e8f0"/>
+<text x="452" y="247" font-size="13" fill="#0f172a">id_usuario</text>
+<text x="630" y="247" font-size="12" fill="#64748b">integer</text>
+<text x="718" y="247" font-size="11" font-weight="700" text-anchor="end" fill="#1d4ed8">FK</text>
+<line x1="440" y1="256" x2="730" y2="256" stroke="#e2e8f0"/>
+<text x="452" y="273" font-size="13" fill="#0f172a">fecha_creacion</text>
+<text x="630" y="273" font-size="12" fill="#64748b">text</text>
+</g>
+<g>
+<rect x="440" y="340" width="290" height="242" rx="6" fill="#ffffff" stroke="#94a3b8"/>
+<path d="M440 374 V346 a6 6 0 0 1 6 -6 H724 a6 6 0 0 1 6 6 V374 z" fill="#1e3a8a"/>
+<text x="452" y="362" fill="#ffffff" font-size="15" font-weight="600">historial</text>
+<rect x="441" y="374" width="288" height="26" fill="#fef3c7"/>
+<text x="452" y="391" font-size="13" fill="#0f172a" font-weight="600">id</text>
+<text x="630" y="391" font-size="12" fill="#64748b">text</text>
+<text x="718" y="391" font-size="11" font-weight="700" text-anchor="end" fill="#92400e">PK</text>
+<line x1="440" y1="400" x2="730" y2="400" stroke="#e2e8f0"/>
+<text x="452" y="417" font-size="13" fill="#0f172a">fecha</text>
+<text x="630" y="417" font-size="12" fill="#64748b">text</text>
+<rect x="441" y="426" width="288" height="26" fill="#dbeafe"/>
+<line x1="440" y1="426" x2="730" y2="426" stroke="#e2e8f0"/>
+<text x="452" y="443" font-size="13" fill="#0f172a">id_tematica</text>
+<text x="630" y="443" font-size="12" fill="#64748b">text</text>
+<text x="718" y="443" font-size="11" font-weight="700" text-anchor="end" fill="#1d4ed8">FK</text>
+<line x1="440" y1="452" x2="730" y2="452" stroke="#e2e8f0"/>
+<text x="452" y="469" font-size="13" fill="#0f172a">nombre_tematica</text>
+<text x="630" y="469" font-size="12" fill="#64748b">text</text>
+<rect x="441" y="478" width="288" height="26" fill="#dbeafe"/>
+<line x1="440" y1="478" x2="730" y2="478" stroke="#e2e8f0"/>
+<text x="452" y="495" font-size="13" fill="#0f172a">id_usuario</text>
+<text x="630" y="495" font-size="12" fill="#64748b">integer</text>
+<text x="718" y="495" font-size="11" font-weight="700" text-anchor="end" fill="#1d4ed8">FK</text>
+<line x1="440" y1="504" x2="730" y2="504" stroke="#e2e8f0"/>
+<text x="452" y="521" font-size="13" fill="#0f172a">aciertos</text>
+<text x="630" y="521" font-size="12" fill="#64748b">integer</text>
+<line x1="440" y1="530" x2="730" y2="530" stroke="#e2e8f0"/>
+<text x="452" y="547" font-size="13" fill="#0f172a">total</text>
+<text x="630" y="547" font-size="12" fill="#64748b">integer</text>
+<line x1="440" y1="556" x2="730" y2="556" stroke="#e2e8f0"/>
+<text x="452" y="573" font-size="13" fill="#0f172a">nota</text>
+<text x="630" y="573" font-size="12" fill="#64748b">real</text>
+</g>
+<g>
+<rect x="840" y="210" width="290" height="138" rx="6" fill="#ffffff" stroke="#94a3b8"/>
+<path d="M840 244 V216 a6 6 0 0 1 6 -6 H1124 a6 6 0 0 1 6 6 V244 z" fill="#1e3a8a"/>
+<text x="852" y="232" fill="#ffffff" font-size="15" font-weight="600">tematicas</text>
+<rect x="841" y="244" width="288" height="26" fill="#fef3c7"/>
+<text x="852" y="261" font-size="13" fill="#0f172a" font-weight="600">id</text>
+<text x="1030" y="261" font-size="12" fill="#64748b">text</text>
+<text x="1118" y="261" font-size="11" font-weight="700" text-anchor="end" fill="#92400e">PK</text>
+<line x1="840" y1="270" x2="1130" y2="270" stroke="#e2e8f0"/>
+<text x="852" y="287" font-size="13" fill="#0f172a">nombre</text>
+<text x="1030" y="287" font-size="12" fill="#64748b">text</text>
+<line x1="840" y1="296" x2="1130" y2="296" stroke="#e2e8f0"/>
+<text x="852" y="313" font-size="13" fill="#0f172a">descripcion</text>
+<text x="1030" y="313" font-size="12" fill="#64748b">text</text>
+<line x1="840" y1="322" x2="1130" y2="322" stroke="#e2e8f0"/>
+<text x="852" y="339" font-size="13" fill="#0f172a">logo</text>
+<text x="1030" y="339" font-size="12" fill="#64748b">text</text>
+</g>
+<polyline points="440,243 395,243 395,102 330,102" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#flecha)"/>
+<polyline points="440,491 375,491 375,112 330,112" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#flecha)"/>
+<polyline points="40,387 18,387 18,107 40,107" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#flecha)"/>
+<polyline points="730,113 775,113 775,252 840,252" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#flecha)"/>
+<polyline points="730,439 795,439 795,262 840,262" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#flecha)"/>
+</svg>
